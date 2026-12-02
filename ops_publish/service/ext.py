@@ -304,7 +304,7 @@ class PlatformService(CoreMixin, AlertMixin, SysMixin, SREMixin, ConfigCenterMix
         g = lambda k, d="": _q(qs, k, d)
         if path.startswith(SRE_PILOT_PREFIX):
             return 200, self.sre_pilot.handle("GET", path[len(SRE_PILOT_PREFIX):], tenant,
-                                              user, {"service": g("service")})
+                                              user, {"service": g("service"), "month": g("month")})
 
         # 报表中心「汇总图表中心」：聚合各业务模块的原始汇总图表
         if path == "/api/ext/report/charts":

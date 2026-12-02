@@ -52,6 +52,7 @@ async function loadServices(selected) {
   if (directory.some(service => service.code === selected)) el("services").value = selected;
   el("diagnose").disabled = !directory.length;
   fillEditor();
+  renderReview();
   if (!directory.length) failed(new Error("当前租户尚未登记服务。"));
   await render();
 }
@@ -100,6 +101,7 @@ function renderIncident(container, incident, service) {
             {...payload, service, ref: incident.ref, state: next});
           el("message").textContent = "已保存。";
           await render();
+          renderReview();
         } catch (error) { failed(error); }
         finally { submit.disabled = false; }
       });
@@ -111,6 +113,34 @@ function renderIncident(container, incident, service) {
     article.append(button);
   }
   container.append(article);
+}
+
+async function renderReview() {
+  const service = el("services").value;
+  const month = el("review-month").value;
+  if (!service || !el("review-panel").open) return;
+  el("review-summary").textContent = "正在读取月报…";
+  el("review-actions").replaceChildren();
+  try {
+    const query = new URLSearchParams({service, month});
+    const report = await request("review?" + query);
+    if (el("services").value !== service || el("review-month").value !== month) return;
+    const {slos, incidents, delivery} = report;
+    lines("review-summary", [
+      report.month + "（UTC） · 按当前 SLO 目标复算",
+      ...Object.entries(slos).map(([key, slo]) =>
+        `${names[key]} · 实测 ${percent(slo.actual)} · 目标 ${percent(slo.target)} · ${slo.total} 个事件 · 坏事件 ${slo.bad} / 预算 ${slo.budget_events.toFixed(2)}`),
+      `当月开启 ${incidents.opened} 起事故 · 已恢复 ${incidents.restored} 起 · 平均确认 ${seconds(incidents.mean_ack_seconds)} · 平均恢复 ${seconds(incidents.mean_restore_seconds)}`,
+      `发布 ${delivery.deployments} 次 · 变更失败率 ${percent(delivery.change_failure_rate)} · 失败部署恢复 ${seconds(delivery.failure_recovery_seconds)}`,
+      `期末待办 ${incidents.pending} 项 · 逾期 ${incidents.overdue} 项`
+    ]);
+    lines("review-actions", incidents.pending_actions.map(item =>
+      `${item.overdue ? "逾期 · " : ""}${item.action} · ${item.owner} · ${time(item.due)} · ${item.incident}`), "li");
+  } catch (error) {
+    if (el("services").value === service && el("review-month").value === month) {
+      el("review-summary").textContent = error.message;
+    }
+  }
 }
 
 async function render() {
@@ -171,8 +201,14 @@ async function runDiagnostics(ref) {
 el("services").addEventListener("change", () => {
   incidentReference = null;
   fillEditor();
+  renderReview();
   render().catch(failed);
 });
+const utcMonth = new Date().toISOString().slice(0, 7);
+el("review-month").value = utcMonth;
+el("review-month").max = utcMonth;
+el("review-month").addEventListener("change", renderReview);
+el("review-panel").addEventListener("toggle", renderReview);
 el("new-service").addEventListener("click", () => el("service-form").reset());
 el("diagnose").addEventListener("click", () => runDiagnostics());
 el("service-form").addEventListener("submit", async event => {

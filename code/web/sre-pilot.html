@@ -28,6 +28,13 @@
 </details>
 <p id="message" role="status"></p>
 <section><h2>错误预算</h2><div id="slos"></div><p id="release"></p></section>
+<section><h2>可靠性月度复盘</h2>
+<details id="review-panel">
+<summary>查看月报与逾期整改</summary>
+<label>月份（UTC） <input id="review-month" type="month"></label>
+<div id="review-summary" aria-live="polite"></div>
+<ul id="review-actions"></ul>
+</details></section>
 <section><h2>值班与事故</h2><div id="incidents"></div></section>
 <section><h2>发布效能</h2><div id="delivery"></div></section>
 <section><h2>诊断证据</h2><button id="diagnose" type="button">执行只读诊断</button><ul id="evidence"></ul><details><summary>执行记录</summary><ul id="runs"></ul></details></section>

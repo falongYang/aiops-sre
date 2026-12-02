@@ -99,6 +99,17 @@ class PilotTests(unittest.TestCase):
             self.assertEqual(len(run["result"]["evidence"]), 2)
             self.assertEqual(pilot.read("delivery", "hq", {"code": "checkout"}, clock[0])[
                 "failure_recovery_seconds"], 40)
+            clock[0] += 1
+            path = "/api/ext/sre/pilot/review"
+            status, report = platform.api_get(path, {"service": ["checkout"]},
+                                              {"tenant": "hq", "user": "tester"})
+            self.assertEqual(status, 200)
+            self.assertEqual(report["delivery"]["failed"], 1)
+            self.assertEqual(report["slos"]["availability"]["bad"], 100)
+            self.assertEqual(report["incidents"]["pending"], 0)
+            with self.assertRaises(ValueError):
+                platform.api_get(path, {"service": ["checkout"]},
+                                 {"tenant": "different-tenant", "user": "tester"})
             repo.conn.close()
 
     def test_budget_exposes_quality_and_daily_history(self):

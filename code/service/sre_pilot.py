@@ -10,6 +10,8 @@ import time
 from urllib.error import URLError
 from urllib.request import Request, urlopen
 
+from service.sre_review import month_window, release_at, review_incidents, review_slis
+
 DAY = 86400
 SLIS = ("availability", "latency")
 WINDOWS = {"5m": 300, "30m": 1800, "1h": 3600, "6h": 21600}
@@ -78,6 +80,10 @@ def transition(previous, state):
 
 def delivery(events, now, days):
     events = [event for event in events if now - days * DAY < event["ts"] <= now]
+    return delivery_metrics(events, days)
+
+
+def delivery_metrics(events, days):
     failures = [event for event in events if event["failed"]]
 
     def mean(rows, key):
@@ -133,7 +139,7 @@ class Pilot:
             row["created"] = data["created"]
         return self.platform.save_entity(tenant, "pilot_" + kind, row, user)
 
-    def rows(self, tenant, kind, service=None, since=None):
+    def rows(self, tenant, kind, service=None, since=None, until=None):
         filters = {"kind": "pilot_" + kind, "code": service}
         limit = 300000 if kind == "sample" else 10000
         if since is None:
@@ -144,6 +150,9 @@ class Pilot:
             if service is not None:
                 sql += " AND code=?"
                 params.append(service)
+            if until is not None:
+                sql += " AND created<?"
+                params.append(until)
             rows = self.platform.repo._q(sql + " LIMIT ?", (*params, limit + 1))
         if len(rows) > limit:
             raise ValueError("试点统计窗口记录超过 %d 条，请缩短窗口或汇总事件批次" % limit)
@@ -267,8 +276,21 @@ class Pilot:
             if service is None:
                 raise ValueError("请先登记此服务")
             if method == "GET":
+                if action == "review":
+                    return self.review(tenant, service, now, payload.get("month"))
                 return self.read(action, tenant, service, now)
             return self.write(action, tenant, service, payload, now, user)
+
+    def review(self, tenant, service, now, value):
+        month, start, end = month_window(value, now)
+        key = service["code"]
+        samples = self.rows(tenant, "sample", key, start, end)
+        events = self.rows(tenant, "deployment", key, start, end)
+        releases = [release_at(row, end) for row in events]
+        return {"month": month, "from": start, "to": end, "timezone": "UTC",
+                "slos": review_slis(samples, {sli: service[sli] for sli in SLIS}, service["min_events"]),
+                "incidents": review_incidents(self.incidents(tenant, key), start, end),
+                "delivery": delivery_metrics(releases, max(1, (end - start) / DAY))}
 
     def read(self, action, tenant, service, now):
         key = service["code"]
@@ -314,8 +336,12 @@ class Pilot:
                 outcome["recovery_seconds"] = recovery
             if previous == outcome:
                 return existing
+            timestamps = {"failed_at": existing.get("failed_at", existing.get("outcome_ts", now))}
+            if "recovery_seconds" in outcome:
+                timestamps["recovered_at"] = existing.get("recovered_at",
+                    existing.get("outcome_ts", now) if "recovery_seconds" in previous else now)
             return self.put(tenant, "deployment", external, {
-                "outcome": outcome, "outcome_by": user, "outcome_ts": now,
+                "outcome": outcome, "outcome_by": user, "outcome_ts": now, **timestamps,
             }, user)
         if action == "evaluate":
             return self.assess(tenant, service, now, user)
