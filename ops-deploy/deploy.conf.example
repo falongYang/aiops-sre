@@ -1,0 +1,28 @@
+# =============================================================================
+# 智能运维监控平台 —— 部署配置样例
+# -----------------------------------------------------------------------------
+# 用法： ./install.sh install --config deploy.conf
+# 说明： 所有项均可省略，省略时取默认值（见注释）。也可在命令行用 KEY=VALUE 覆盖。
+# =============================================================================
+
+# 安装根目录（应用代码放在 $INSTALL_DIR/app，运行时数据在 $INSTALL_DIR/app/data）
+INSTALL_DIR=/opt/ops-platform
+
+# 服务监听端口
+PORT=8080
+
+# 持久化后端：sqlite（零依赖，单机/离线） | mysql（需预先建库并可选安装 pymysql）
+DB_TYPE=sqlite
+
+# 仅当 DB_TYPE=mysql 时填写，格式： mysql://用户:密码@主机:端口/库名
+# DATABASE_URL=mysql://root:ops123456@127.0.0.1:3306/ops
+
+# 初始超级管理员口令（覆盖默认 admin/Admin@123，仅在首次无用户时生效）
+# 留空则使用内置默认口令（便于离线演示，生产环境务必设置）
+OPS_ADMIN_PASSWORD=ChangeMe@123
+
+# 是否注册为 systemd 服务：auto（root 且有 systemd 时自动注册） | yes | no
+ENABLE_SYSTEMD=auto
+
+# 以哪个系统用户运行服务（留空=当前用户/root）；仅 systemd 模式生效
+RUN_USER=

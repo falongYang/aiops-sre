@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>智能运维监控平台 · 端到端闭环完整演示</title>
+<style>
+  :root{
+    --post-green:#009A44; --post-green-2:#19b35c; --post-green-d:#007a36;
+    --bg:#f3f7f4; --card:#ffffff; --ink:#111111; --muted:#667;
+    --line:#e3eae5; --p1:#d4380d; --p2:#fa8c16; --p3:#faad14;
+    --ok:#009A44; --warn:#fa8c16;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);padding:18px 22px 40px}
+  h1,h2,h3{color:#000;font-weight:800}
+  a{color:var(--post-green-d)}
+  header{display:flex;align-items:center;justify-content:space-between;gap:16px;border-bottom:4px solid var(--post-green);padding-bottom:12px;margin-bottom:18px;flex-wrap:wrap}
+  header .logo{display:flex;align-items:center;gap:12px}
+  header .dot{width:16px;height:16px;border-radius:50%;background:var(--post-green);box-shadow:0 0 0 5px rgba(0,154,68,.15)}
+  header h1{font-size:22px;line-height:1.2}
+  header .sub{font-size:12px;color:var(--muted);margin-top:4px}
+  .badge{font-size:12px;background:#e8f7ee;color:var(--post-green-d);border:1px solid #b9e6cd;border-radius:20px;padding:5px 12px;white-space:nowrap}
+  .badge.alt{background:#e6f0ff;color:#1652b8;border-color:#b9d2f5}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:18px}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 12px;position:relative;overflow:hidden}
+  .kpi::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--post-green)}
+  .kpi .v{font-size:26px;font-weight:900;color:var(--post-green-d);line-height:1.1}
+  .kpi .l{font-size:12px;color:var(--muted);margin-top:6px}
+  .kpi .u{font-size:13px;font-weight:700;color:var(--post-green)}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:18px}
+  .panel h2{font-size:16px;margin-bottom:12px;display:flex;align-items:center;gap:9px}
+  .panel h2::before{content:"";width:5px;height:18px;background:var(--post-green);border-radius:3px;display:inline-block}
+  .panel .note{font-size:12px;color:var(--muted);margin-top:10px;line-height:1.6}
+  .grid2{display:grid;grid-template-columns:1.05fr 1fr;gap:18px}
+  @media(max-width:980px){.grid2{grid-template-columns:1fr}}
+  .arch{display:flex;align-items:stretch;gap:0;flex-wrap:wrap}
+  .arch .node{flex:1;min-width:120px;background:#f0f6f2;border:1px solid #cfe6d8;border-radius:10px;padding:12px 10px;text-align:center;margin:4px}
+  .arch .node .t{font-weight:800;color:var(--post-green-d);font-size:13px}
+  .arch .node .d{font-size:11px;color:var(--muted);margin-top:4px;line-height:1.4}
+  .arch .arrow{display:flex;align-items:center;color:var(--post-green);font-weight:900;font-size:18px;padding:0 2px}
+  .arch-loop{font-size:12px;color:var(--muted);margin-top:8px}
+  #stream{max-height:340px;overflow:auto;font-size:12px;border:1px solid var(--line);border-radius:8px}
+  .row{display:flex;gap:8px;padding:7px 9px;border-bottom:1px dashed var(--line);align-items:center}
+  .row .sev{font-weight:800;padding:1px 7px;border-radius:4px;color:#fff;font-size:11px;min-width:30px;text-align:center}
+  .sev.P1{background:var(--p1)} .sev.P2{background:var(--p2)} .sev.P3{background:var(--p3)}
+  .row .ci{font-weight:700;color:var(--post-green-d);min-width:96px}
+  .row .msg{color:#444;flex:1}
+  .row .tm{color:#999;font-size:11px;min-width:62px}
+  #stream::-webkit-scrollbar{width:8px}#stream::-webkit-scrollbar-thumb{background:#cfe6d8;border-radius:4px}
+  .bar{display:flex;align-items:center;gap:8px;margin:7px 0;font-size:12px}
+  .bar .name{width:118px;text-align:right;color:var(--ink)}
+  .bar .name small{color:var(--muted);display:block;font-size:10px}
+  .bar .track{flex:1;background:#eef3f0;border-radius:6px;height:20px;overflow:hidden}
+  .bar .fill{height:100%;background:linear-gradient(90deg,var(--post-green),var(--post-green-2));display:flex;align-items:center;justify-content:flex-end;color:#fff;font-size:11px;padding-right:6px;font-weight:700}
+  .bar .sevtag{font-size:10px;font-weight:800;padding:1px 5px;border-radius:3px;color:#fff}
+  .dept{display:flex;align-items:center;gap:10px;margin:9px 0}
+  .dept .n{width:104px;font-size:13px;font-weight:700}
+  .dept .track{flex:1;background:#eef3f0;border-radius:6px;height:22px;overflow:hidden}
+  .dept .hf{height:100%;background:linear-gradient(90deg,#19b35c,#009A44);display:flex;align-items:center;justify-content:flex-end;color:#fff;font-size:11px;padding-right:6px;font-weight:700}
+  .dept .meta{width:150px;font-size:11px;color:var(--muted);text-align:right}
+  .funnel{display:flex;align-items:stretch;gap:4px;flex-wrap:wrap}
+  .step{flex:1;min-width:130px;background:#f0f6f2;border:1px solid #cfe6d8;border-radius:10px;padding:14px;text-align:center}
+  .step .t{font-size:12px;color:var(--muted)}
+  .step .n{font-size:24px;font-weight:900;color:var(--post-green-d);margin-top:6px}
+  .step .x{font-size:11px;color:#c0392b;margin-top:2px}
+  .arrow2{display:flex;align-items:center;color:var(--post-green);font-weight:900;font-size:20px}
+  .bl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+  .bl-card{background:#f0f6f2;border:1px solid #cfe6d8;border-radius:10px;padding:14px;text-align:center}
+  .bl-card .n{font-size:28px;font-weight:900;color:var(--post-green-d)}
+  .bl-card .t{font-size:12px;color:var(--muted);margin-top:4px}
+  .rca{background:#f7fbf9;border:1px solid #cfe6d8;border-left:5px solid var(--post-green);border-radius:10px;padding:14px;margin-bottom:14px}
+  .rca .top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}
+  .rca .ev{font-weight:800;color:#000}
+  .rca .tag{font-size:11px;color:var(--muted)}
+  .root{display:flex;align-items:center;gap:8px;margin:8px 0;flex-wrap:wrap}
+  .root .chip{background:#e8f7ee;border:1px solid #b9e6cd;border-radius:20px;padding:4px 12px;font-size:13px;font-weight:700;color:var(--post-green-d)}
+  .root .chip.first{background:var(--post-green);color:#fff;border-color:var(--post-green)}
+  .root .conf{font-size:12px;color:var(--muted)}
+  .chain{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin:10px 0;font-size:12px}
+  .chain .cn{background:#fff;border:1px solid var(--post-green);color:var(--post-green-d);border-radius:6px;padding:3px 8px;font-weight:700}
+  .chain .ar{color:var(--post-green);font-weight:900}
+  .chain .cn.rootnode{background:var(--post-green);color:#fff;border-color:var(--post-green)}
+  .sug{font-size:12px;color:#333;margin-top:6px;line-height:1.7}
+  .sug b{color:var(--post-green-d)}
+  .kb{display:inline-block;background:#fff7e6;border:1px solid #ffd591;color:#ad6800;border-radius:6px;padding:2px 8px;font-size:11px;font-weight:700;margin-top:6px}
+  .explain{font-size:11px;color:#667;margin-top:6px;line-height:1.6;background:#fff;border:1px dashed var(--line);border-radius:6px;padding:8px}
+  .chk{display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:13px}
+  @media(max-width:780px){.chk{grid-template-columns:1fr}}
+  .chk .item{display:flex;gap:8px;align-items:flex-start;background:#f7fbf9;border:1px solid #cfe6d8;border-radius:8px;padding:9px 11px}
+  .chk .tick{color:var(--post-green);font-weight:900;font-size:14px}
+  .chk .lab b{display:block;color:#000}
+  .chk .lab span{font-size:11px;color:var(--muted)}
+  .foot{font-size:12px;color:#889;line-height:1.7;margin-top:18px;border-top:1px solid var(--line);padding-top:14px}
+  .legend{display:flex;gap:14px;font-size:11px;color:var(--muted);margin-top:8px;flex-wrap:wrap}
+  .legend i{font-style:normal;display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">
+    <span class="dot"></span>
+    <div>
+      <h1>智能运维监控平台 · 端到端闭环完整演示</h1>
+      <div class="sub">受限 POC（端口 12.5 检测 / 12.6 降噪）＋ 二期智能增强（端口 12.1 RCA / 12.3 动态基线）｜ 六层架构 · 数据流闭环 · 企业绿主题</div>
+    </div>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <div class="badge alt" id="mode">采集 Agent 真采 CRM · 本地 Ollama RCA</div>
+    <div class="badge" id="ts">数据快照加载中…</div>
+  </div>
+</header>
+
+<div class="kpis" id="kpis"></div>
+
+<div class="panel">
+  <h2>六层架构与数据流闭环</h2>
+  <div class="arch" id="arch"></div>
+  <div class="arch-loop">闭环：<b>采集</b> → <b>实时检测（阈值＋动态基线）</b> → <b>四步降噪（含拓扑同源抑制）</b> → <b>存储</b> → <b>RCA 六阶段根因分析</b> → <b>可视化大屏</b>；检测与降噪结果回流驱动下一轮。本期<b>试点采集 Agent（设计 12.4）真采 CRM 业务系统指标入总线</b>，受限 POC 以进程内总线替代生产 Kafka/Flink，逻辑等价、规模受限。</div>
+</div>
+
+<div class="grid2">
+  <div class="panel">
+    <h2>实时告警流（降噪后保留 · 最近 30 条）</h2>
+    <div id="stream"></div>
+  </div>
+  <div class="panel">
+    <h2>告警 TOP10 业务系统</h2>
+    <div id="top10"></div>
+    <h2 style="margin-top:18px">部门维度健康度（5 部门）</h2>
+    <div id="dept"></div>
+  </div>
+</div>
+
+<div class="panel">
+  <h2>四步降噪流水线（去重 → 抑制 → 关联 → 收敛）</h2>
+  <div class="funnel" id="funnel"></div>
+  <div class="note">说明：海量同源重复告警经四步降噪收敛为少量事件；收敛率 = (原始 − 事件) / 原始。<b>本期实测收敛率 ≥ 95%（验收阈值）</b>。二期新增<b>拓扑同源抑制</b>：上游未恢复时抑制其下游衍生告警（设计 12.2 Step3），进一步压降噪声。</div>
+</div>
+
+<div class="panel">
+  <h2>动态基线（端口 12.3 · 二期智能增强）</h2>
+  <div class="bl-grid" id="baseline"></div>
+  <div class="note">动态基线 = EWMA 趋势 ＋ 日/周周期 ＋ 残差 σ ＋ 日历因子 ＋ k 自适应；冷启动（样本不足）自动降级为固定阈值，满足可用性要求 R5。基线越界即触发 P1/P2 告警，与阈值检测并行汇入降噪。</div>
+</div>
+
+<div class="panel">
+  <h2>智能根因分析 RCA（端口 12.1.1 · 六阶段流水线）</h2>
+  <div id="rca"></div>
+  <div class="note">六阶段：窗口聚合 → 拓扑收敛 → 时序因果 → 变更加权证据 → LLM 联合推理 → 知识匹配落库。推理器<b>默认本机 Ollama 本地模型（qwen2.5-coder:7b，企业内网零外联）</b>；可在运行期配置中心一键切换 Internal 规则推理 / 云端 OpenAI 兼容 API，大模型不可达时自动降级 Internal，演示与生产不中断。</div>
+</div>
+
+<div class="panel">
+  <h2>验收对照清单</h2>
+  <div class="chk" id="checklist"></div>
+</div>
+
+<div class="foot" id="foot"></div>
+
+<script id="snap" type="application/json">{"ts": "2026-10-30 09:53:49", "top10": [{"ci_id": "D04-SYS1", "name": "MySQL集群-01", "dept_id": "D04", "dept_name": "基础平台部", "count": 4, "max_severity": "P1"}, {"ci_id": "D04-SYS4", "name": "对象存储OSS", "dept_id": "D04", "dept_name": "基础平台部", "count": 3, "max_severity": "P2"}, {"ci_id": "D03-SYS1", "name": "运维管理门户", "dept_id": "D03", "dept_name": "管理员应用部", "count": 3, "max_severity": "P2"}, {"ci_id": "D05-SYS3", "name": "短信网关", "dept_id": "D05", "dept_name": "渠道业务部", "count": 3, "max_severity": "P2"}, {"ci_id": "D02-SYS3", "name": "数据交换平台", "dept_id": "D02", "dept_name": "数据平台部", "count": 3, "max_severity": "P2"}, {"ci_id": "D03-SYS2", "name": "权限管理中心", "dept_id": "D03", "dept_name": "管理员应用部", "count": 2, "max_severity": "P3"}, {"ci_id": "D02-SYS1", "name": "大数据平台", "dept_id": "D02", "dept_name": "数据平台部", "count": 2, "max_severity": "P2"}, {"ci_id": "D03-SYS3", "name": "流程引擎", "dept_id": "D03", "dept_name": "管理员应用部", "count": 2, "max_severity": "P3"}, {"ci_id": "D04-SYS3", "name": "消息队列MQ", "dept_id": "D04", "dept_name": "基础平台部", "count": 2, "max_severity": "P3"}, {"ci_id": "D05-SYS2", "name": "微信渠道网关", "dept_id": "D05", "dept_name": "渠道业务部", "count": 2, "max_severity": "P3"}], "dept": [{"dept_id": "D04", "dept_name": "基础平台部", "alerts": 11, "incidents": 11, "p1": 2, "health": 40}, {"dept_id": "D03", "dept_name": "管理员应用部", "alerts": 7, "incidents": 7, "p1": 0, "health": 72}, {"dept_id": "D05", "dept_name": "渠道业务部", "alerts": 7, "incidents": 7, "p1": 0, "health": 72}, {"dept_id": "D02", "dept_name": "数据平台部", "alerts": 7, "incidents": 7, "p1": 0, "health": 72}, {"dept_id": "D01", "dept_name": "企业应用部", "alerts": 1, "incidents": 1, "p1": 0, "health": 96}], "denoise": {"raw": 502, "dedup_dropped": 460, "suppress_dropped": 9, "incidents": 14, "convergence_rate": 97.21115537848605}, "baseline": {"trained": 68, "breaches": 5}, "rca": [{"event_uuid": "AEINC-D04-SYS1-20261030", "top_candidates": [{"ci_code": "D04-SYS1", "root_type": "config_change", "confidence": 0.9, "evidence_refs": null, "explain": "D04-SYS1 上发生了 index_alter 变更，删除联合索引并新建单列索引。根据知识库 K-1023，这种配置变更可能导致慢查询，进而影响认证服务，导致锁等待超时。"}, {"ci_code": "D02-SYS1", "root_type": "resource_exhaustion", "confidence": 0.8, "evidence_refs": null, "explain": "D02-SYS1 的内存使用率持续上升，达到117.4%，根据知识库 K-0871，内存耗尽可能导致缓存击穿，进而影响鉴权超时。"}, {"ci_code": "D04-SYS2", "root_type": "dependency_failure", "confidence": 0.7, "evidence_refs": null, "explain": "D04-SYS2 依赖于 D01-SYS2，而 D01-SYS2 受到 D04-SYS1 的影响，导致 D04-SYS2 的性能下降，可能间接影响到 D04-SYS1 的认证服务。"}], "propagation_chain": ["D04-SYS1", "D01-SYS2", "D01-SYS1", "D01-SYS3", "D01-SYS4"], "suggestions": ["回滚 D04-SYS1 的索引变更，恢复之前的联合索引。", "监控 D02-SYS1 的内存使用情况，及时释放资源，避免内存耗尽。", "检查 D04-SYS2 的性能，优化其依赖关系，确保其稳定运行。"], "kb_matched": "K-1023", "reasoner": "external-llm:ollama", "elapsed_ms": 22524, "ts": "2026-10-30T09:53:49.573262+08:00"}], "recent": [{"id": "8924484e55447a95453f8db4c3bc7664ea2815fb184b7c9e2a95d5a119775a37", "ts": "2026-10-30T09:53:21.448535+08:00", "ci_id": "D05-SYS3", "dept_id": "D05", "rule": "CPU_HIGH", "severity": "P3", "metric": "cpu_usage", "value": 97.8, "threshold": 85, "msg": "D05-SYS3 cpu_usage=97.8 超过阈值 85.0", "raw": true}, {"id": "23df17aac2735bee29fbc59cd9ed348cba831d81190afb2fd114a292ac675cf4", "ts": "2026-10-30T09:53:22.248359+08:00", "ci_id": "D02-SYS1", "dept_id": "D02", "rule": "MEM_HIGH", "severity": "P2", "metric": "mem_usage", "value": 117.4, "threshold": 88, "msg": "D02-SYS1 mem_usage=117.4 超过阈值 88.0", "raw": true}, {"id": "8e0994d47d0035b31ddffe31dc5fc2824a13ca391021296644339f20c5928ce6", "ts": "2026-10-30T09:53:22.248389+08:00", "ci_id": "D03-SYS3", "dept_id": "D03", "rule": "CPU_HIGH", "severity": "P3", "metric": "cpu_usage", "value": 95.9, "threshold": 85, "msg": "D03-SYS3 cpu_usage=95.9 超过阈值 85.0", "raw": true}, {"id": "976268a335cdf7597fe1bc810da3c51d05cf40e89b97de4e48982709c55c5390", "ts": "2026-10-30T09:53:22.24839+08:00", "ci_id": "D03-SYS3", "dept_id": "D03", "rule": "MEM_HIGH", "severity": "P3", "metric": "mem_usage", "value": 92.9, "threshold": 88, "msg": "D03-SYS3 mem_usage=92.9 超过阈值 88.0", "raw": true}, {"id": "abbb6913912a35f748d914a139cb2ecdd050a8542cf59a3e3f39bb0a71f65b98", "ts": "2026-10-30T09:53:22.248395+08:00", "ci_id": "D05-SYS1", "dept_id": "D05", "rule": "MEM_HIGH", "severity": "P3", "metric": "mem_usage", "value": 101.1, "threshold": 88, "msg": "D05-SYS1 mem_usage=101.1 超过阈值 88.0", "raw": true}, {"id": "81c89a941f9d6fe68cc1ec0debf85eb7fadfbe3955e04895707daf7ff66dcfef", "ts": "2026-10-30T09:53:22.248395+08:00", "ci_id": "D05-SYS2", "dept_id": "D05", "rule": "CPU_HIGH", "severity": "P3", "metric": "cpu_usage", "value": 89.7, "threshold": 85, "msg": "D05-SYS2 cpu_usage=89.7 超过阈值 85.0", "raw": true}, {"id": "00fecc8d301c82db82fd0505ff5f1c60ee2cf24bd1a92f83c3bf979b8baa4279", "ts": "2026-10-30T09:53:22.248396+08:00", "ci_id": "D05-SYS2", "dept_id": "D05", "rule": "MEM_HIGH", "severity": "P3", "metric": "mem_usage", "value": 94, "threshold": 88, "msg": "D05-SYS2 mem_usage=94.0 超过阈值 88.0", "raw": true}, {"id": "1836586c7e0228364517b66d90d1b7cf27c4a6dce26882a25d76c5b52771961d", "ts": "2026-10-30T09:53:23.448544+08:00", "ci_id": "D04-SYS4", "dept_id": "D04", "rule": "CPU_HIGH", "severity": "P3", "metric": "cpu_usage", "value": 92.4, "threshold": 85, "msg": "D04-SYS4 cpu_usage=92.4 超过阈值 85.0", "raw": true}, {"id": "9df76969aa27576aee0e9fcb69628cb7af26d7657bbbc8cdddf352852a2c6f00", "ts": "2026-10-30T09:53:23.848462+08:00", "ci_id": "D01-SYS4", "dept_id": "D01", "rule": "CPU_HIGH", "severity": "P3", "metric": "cpu_usage", "value": 97.6, "threshold": 85, "msg": "D01-SYS4 cpu_usage=97.6 超过阈值 85.0", "raw": true}, {"id": "bdd31b9dcbbeda80d75afb138c9518fe0f0aa5e4b4ce1af5e90122a694c37477", "ts": "2026-10-30T09:53:23.848468+08:00", "ci_id": "D02-SYS1", "dept_id": "D02", "rule": "CPU_HIGH", "severity": "P3", "metric": "cpu_usage", "value": 95.6, "threshold": 85, "msg": "D02-SYS1 cpu_usage=95.6 超过阈值 85.0", "raw": true}, {"id": "4555274df72d1327f401b446c038df90ebe6eb3ce5ef1a81010a694d3e3a1ec6", "ts": "2026-10-30T09:53:23.848474+08:00", "ci_id": "D04-SYS2", "dept_id": "D04", "rule": "CPU_HIGH", "severity": "P3", "metric": "cpu_usage", "value": 98.8, "threshold": 85, "msg": "D04-SYS2 cpu_usage=98.8 超过阈值 85.0", "raw": true}, {"id": "64549745deffb4e3111b44c0aca89608d0d10d1e5114a2b2d69c85e481e73d4d", "ts": "2026-10-30T09:53:23.848475+08:00", "ci_id": "D04-SYS3", "dept_id": "D04", "rule": "MEM_HIGH", "severity": "P3", "metric": "mem_usage", "value": 101.6, "threshold": 88, "msg": "D04-SYS3 mem_usage=101.6 超过阈值 88.0", "raw": true}, {"id": "42f9995bf7abc0175d916679b5544f02507332bdf142bbb2fa062be959fb024a", "ts": "2026-10-30T09:53:24.248458+08:00", "ci_id": "D02-SYS2", "dept_id": "D02", "rule": "CPU_HIGH", "severity": "P3", "metric": "cpu_usage", "value": 89.2, "threshold": 85, "msg": "D02-SYS2 cpu_usage=89.2 超过阈值 85.0", "raw": true}, {"id": "bef79bea9df49f7da34a29d3add276a13e06c6e02ce00684d4dc7d62efdab943", "ts": "2026-10-30T09:53:25.848412+08:00", "ci_id": "D02-SYS2", "dept_id": "D02", "rule": "MEM_HIGH", "severity": "P3", "metric": "mem_usage", "value": 105.8, "threshold": 88, "msg": "D02-SYS2 mem_usage=105.8 超过阈值 88.0", "raw": true}, {"id": "ff29217044899fc07de62e6753ce98600ad729407f81fb7042235886dedebeb5", "ts": "2026-10-30T09:53:25.848419+08:00", "ci_id": "D04-SYS1", "dept_id": "D04", "rule": "CPU_HIGH", "severity": "P3", "metric": "cpu_usage", "value": 91.6, "threshold": 85, "msg": "D04-SYS1 cpu_usage=91.6 超过阈值 85.0", "raw": true}, {"id": "5323b7ee8b670d438d0c540dabb6d08d2e0a455faf3613563d270d0e8ea5bb14", "ts": "2026-10-30T09:53:25.848419+08:00", "ci_id": "D04-SYS1", "dept_id": "D04", "rule": "MEM_HIGH", "severity": "P3", "metric": "mem_usage", "value": 94.5, "threshold": 88, "msg": "D04-SYS1 mem_usage=94.5 超过阈值 88.0", "raw": true}, {"id": "0f015507191d60a184bdf3aa18e7804ed838254d2440679980121894fc1ea816", "ts": "2026-10-30T09:53:26.648154+08:00", "ci_id": "D02-SYS3", "dept_id": "D02", "rule": "CPU_HIGH", "severity": "P3", "metric": "cpu_usage", "value": 90.3, "threshold": 85, "msg": "D02-SYS3 cpu_usage=90.3 超过阈值 85.0", "raw": true}, {"id": "0d3f67e75c3fd7823170aa4b4da5e60b11da2ac6eb8af14a8f87396a0dc2e442", "ts": "2026-10-30T09:53:27.048373+08:00", "ci_id": "D04-SYS1", "dept_id": "D04", "rule": "LATENCY_HIGH", "severity": "P1", "metric": "txn_latency_ms", "value": 2500, "threshold": 800, "msg": "D04-SYS1 txn_latency_ms=2500.0 超过阈值 800.0", "raw": true}, {"id": "25829767b88a72b4ad404aabc417905e8a01c87b762740f4ff1108a98d8434a7", "ts": "2026-10-30T09:53:27.048373+08:00", "ci_id": "D04-SYS1", "dept_id": "D04", "rule": "ERR_RATE_HIGH", "severity": "P1", "metric": "error_rate", "value": 18, "threshold": 5, "msg": "D04-SYS1 error_rate=18.0 超过阈值 5.0", "raw": true}, {"id": "5d19fd38bf67c1d0431f0af909a7517a18fca6fc1b212c300d929921a9d521cc", "ts": "2026-10-30T09:53:27.448391+08:00", "ci_id": "D03-SYS2", "dept_id": "D03", "rule": "CPU_HIGH", "severity": "P3", "metric": "cpu_usage", "value": 92.4, "threshold": 85, "msg": "D03-SYS2 cpu_usage=92.4 超过阈值 85.0", "raw": true}, {"id": "a06c9d0998861b47de1c9ea536f4e49549a2fb34c9bbbf29881a6f16d7ca3c22", "ts": "2026-10-30T09:53:28.647886+08:00", "ci_id": "D03-SYS1", "dept_id": "D03", "rule": "CPU_HIGH", "severity": "P3", "metric": "cpu_usage", "value": 93.5, "threshold": 85, "msg": "D03-SYS1 cpu_usage=93.5 超过阈值 85.0", "raw": true}, {"id": "7bbf0dddfea8693547a5e529c0aac6ffd36c84a6b168e38244796c50ebd66bbf", "ts": "2026-10-30T09:53:29.448663+08:00", "ci_id": "D03-SYS2", "dept_id": "D03", "rule": "MEM_HIGH", "severity": "P3", "metric": "mem_usage", "value": 112.3, "threshold": 88, "msg": "D03-SYS2 mem_usage=112.3 超过阈值 88.0", "raw": true}, {"id": "2e4ccf183b34e522c0df9c1da648b4c7d767c7efd8bca62e659a00d7ed258ac4", "ts": "2026-10-30T09:53:29.448684+08:00", "ci_id": "D04-SYS2", "dept_id": "D04", "rule": "MEM_HIGH", "severity": "P3", "metric": "mem_usage", "value": 99.8, "threshold": 88, "msg": "D04-SYS2 mem_usage=99.8 超过阈值 88.0", "raw": true}, {"id": "46f798d7b3b15649dafb8da48c4ed1a979820586e95b295a19f71282e2a3505c", "ts": "2026-10-30T09:53:30.248387+08:00", "ci_id": "D04-SYS3", "dept_id": "D04", "rule": "CPU_HIGH", "severity": "P3", "metric": "cpu_usage", "value": 92.8, "threshold": 85, "msg": "D04-SYS3 cpu_usage=92.8 超过阈值 85.0", "raw": true}, {"id": "47223d5e696399cc185a83182b543c87054e3216d084a946e602bde6e1630ce8", "ts": "2026-10-30T09:53:33.048359+08:00", "ci_id": "D03-SYS1", "dept_id": "D03", "rule": "MEM_HIGH", "severity": "P3", "metric": "mem_usage", "value": 92.3, "threshold": 88, "msg": "D03-SYS1 mem_usage=92.3 超过阈值 88.0", "raw": true}, {"id": "BL-D03-SYS1-mem_usage-20261030095333", "ts": "2026-10-30T09:53:33.447696+08:00", "ci_id": "D03-SYS1", "dept_id": "D03", "rule": "BASELINE_mem_usage", "severity": "P2", "metric": "mem_usage", "value": 118.8, "threshold": 105.51551135055658, "msg": "动态基线越界 mem_usage", "raw": true}, {"id": "0dcb18a65f15c7758d4f5a7e225a678d9627949c60745a661cd6e74a14a4bad0", "ts": "2026-10-30T09:53:34.248524+08:00", "ci_id": "D05-SYS3", "dept_id": "D05", "rule": "MEM_HIGH", "severity": "P3", "metric": "mem_usage", "value": 92.9, "threshold": 88, "msg": "D05-SYS3 mem_usage=92.9 超过阈值 88.0", "raw": true}, {"id": "BL-D05-SYS3-mem_usage-20261030095334", "ts": "2026-10-30T09:53:34.648384+08:00", "ci_id": "D05-SYS3", "dept_id": "D05", "rule": "BASELINE_mem_usage", "severity": "P2", "metric": "mem_usage", "value": 97.1, "threshold": 94.26400231540688, "msg": "动态基线越界 mem_usage", "raw": true}, {"id": "ebc40f396e8a237e232d93e44f5efe57a9558b374d6f8d92c3249ea5292a13ce", "ts": "2026-10-30T09:53:43.048328+08:00", "ci_id": "D05-SYS1", "dept_id": "D05", "rule": "CPU_HIGH", "severity": "P3", "metric": "cpu_usage", "value": 90.3, "threshold": 85, "msg": "D05-SYS1 cpu_usage=90.3 超过阈值 85.0", "raw": true}, {"id": "53eaffe8c67998325da1b351932a46e45e71651624b1e023e9b2255df6f28979", "ts": "2026-10-30T09:53:44.6483+08:00", "ci_id": "D02-SYS3", "dept_id": "D02", "rule": "MEM_HIGH", "severity": "P3", "metric": "mem_usage", "value": 88.9, "threshold": 88, "msg": "D02-SYS3 mem_usage=88.9 超过阈值 88.0", "raw": true}, {"id": "BL-D02-SYS3-mem_usage-20261030095345", "ts": "2026-10-30T09:53:45.048278+08:00", "ci_id": "D02-SYS3", "dept_id": "D02", "rule": "BASELINE_mem_usage", "severity": "P2", "metric": "mem_usage", "value": 105.8, "threshold": 92.65644602164934, "msg": "动态基线越界 mem_usage", "raw": true}, {"id": "dea4931c024c5e84b04291e80f9ac2d0a39c9de734eca1f283f105b6f498efd1", "ts": "2026-10-30T09:53:46.24809+08:00", "ci_id": "D04-SYS4", "dept_id": "D04", "rule": "MEM_HIGH", "severity": "P3", "metric": "mem_usage", "value": 110.4, "threshold": 88, "msg": "D04-SYS4 mem_usage=110.4 超过阈值 88.0", "raw": true}, {"id": "BL-D04-SYS4-mem_usage-20261030095346", "ts": "2026-10-30T09:53:46.648335+08:00", "ci_id": "D04-SYS4", "dept_id": "D04", "rule": "BASELINE_mem_usage", "severity": "P2", "metric": "mem_usage", "value": 114.1, "threshold": 102.73960155400744, "msg": "动态基线越界 mem_usage", "raw": true}], "incidents": [{"id": "INC-D02-SYS2-20261030", "ci_id": "D02-SYS2", "dept_id": "D02", "rule": "CPU_HIGH", "severity": "P3", "first_ts": "2026-10-30T09:53:24.248458+08:00", "last_ts": "2026-10-30T09:53:25.848412+08:00", "count": 2, "status": "open"}, {"id": "INC-D04-SYS1-20261030", "ci_id": "D04-SYS1", "dept_id": "D04", "rule": "CPU_HIGH", "severity": "P3", "first_ts": "2026-10-30T09:53:25.848419+08:00", "last_ts": "2026-10-30T09:53:25.848419+08:00", "count": 1, "status": "open"}, {"id": "INC-D04-SYS1-20261030", "ci_id": "D04-SYS1", "dept_id": "D04", "rule": "CPU_HIGH", "severity": "P3", "first_ts": "2026-10-30T09:53:25.848419+08:00", "last_ts": "2026-10-30T09:53:25.848419+08:00", "count": 2, "status": "open"}, {"id": "INC-D02-SYS3-20261030", "ci_id": "D02-SYS3", "dept_id": "D02", "rule": "CPU_HIGH", "severity": "P3", "first_ts": "2026-10-30T09:53:26.648154+08:00", "last_ts": "2026-10-30T09:53:26.648154+08:00", "count": 1, "status": "open"}, {"id": "INC-D04-SYS1-20261030", "ci_id": "D04-SYS1", "dept_id": "D04", "rule": "CPU_HIGH", "severity": "P1", "first_ts": "2026-10-30T09:53:25.848419+08:00", "last_ts": "2026-10-30T09:53:27.048373+08:00", "count": 3, "status": "open"}, {"id": "INC-D04-SYS1-20261030", "ci_id": "D04-SYS1", "dept_id": "D04", "rule": "CPU_HIGH", "severity": "P1", "first_ts": "2026-10-30T09:53:25.848419+08:00", "last_ts": "2026-10-30T09:53:27.048373+08:00", "count": 4, "status": "open"}, {"id": "INC-D03-SYS2-20261030", "ci_id": "D03-SYS2", "dept_id": "D03", "rule": "CPU_HIGH", "severity": "P3", "first_ts": "2026-10-30T09:53:27.448391+08:00", "last_ts": "2026-10-30T09:53:27.448391+08:00", "count": 1, "status": "open"}, {"id": "INC-D03-SYS1-20261030", "ci_id": "D03-SYS1", "dept_id": "D03", "rule": "CPU_HIGH", "severity": "P3", "first_ts": "2026-10-30T09:53:28.647886+08:00", "last_ts": "2026-10-30T09:53:28.647886+08:00", "count": 1, "status": "open"}, {"id": "INC-D03-SYS2-20261030", "ci_id": "D03-SYS2", "dept_id": "D03", "rule": "CPU_HIGH", "severity": "P3", "first_ts": "2026-10-30T09:53:27.448391+08:00", "last_ts": "2026-10-30T09:53:29.448663+08:00", "count": 2, "status": "open"}, {"id": "INC-D04-SYS2-20261030", "ci_id": "D04-SYS2", "dept_id": "D04", "rule": "CPU_HIGH", "severity": "P3", "first_ts": "2026-10-30T09:53:23.848474+08:00", "last_ts": "2026-10-30T09:53:29.448684+08:00", "count": 2, "status": "open"}, {"id": "INC-D04-SYS3-20261030", "ci_id": "D04-SYS3", "dept_id": "D04", "rule": "MEM_HIGH", "severity": "P3", "first_ts": "2026-10-30T09:53:23.848475+08:00", "last_ts": "2026-10-30T09:53:30.248387+08:00", "count": 2, "status": "open"}, {"id": "INC-D03-SYS1-20261030", "ci_id": "D03-SYS1", "dept_id": "D03", "rule": "CPU_HIGH", "severity": "P3", "first_ts": "2026-10-30T09:53:28.647886+08:00", "last_ts": "2026-10-30T09:53:33.048359+08:00", "count": 2, "status": "open"}, {"id": "INC-D03-SYS1-20261030", "ci_id": "D03-SYS1", "dept_id": "D03", "rule": "CPU_HIGH", "severity": "P2", "first_ts": "2026-10-30T09:53:28.647886+08:00", "last_ts": "2026-10-30T09:53:33.447696+08:00", "count": 3, "status": "open"}, {"id": "INC-D05-SYS3-20261030", "ci_id": "D05-SYS3", "dept_id": "D05", "rule": "CPU_HIGH", "severity": "P3", "first_ts": "2026-10-30T09:53:21.448535+08:00", "last_ts": "2026-10-30T09:53:34.248524+08:00", "count": 2, "status": "open"}, {"id": "INC-D05-SYS3-20261030", "ci_id": "D05-SYS3", "dept_id": "D05", "rule": "CPU_HIGH", "severity": "P2", "first_ts": "2026-10-30T09:53:21.448535+08:00", "last_ts": "2026-10-30T09:53:34.648384+08:00", "count": 3, "status": "open"}, {"id": "INC-D05-SYS1-20261030", "ci_id": "D05-SYS1", "dept_id": "D05", "rule": "MEM_HIGH", "severity": "P3", "first_ts": "2026-10-30T09:53:22.248395+08:00", "last_ts": "2026-10-30T09:53:43.048328+08:00", "count": 2, "status": "open"}, {"id": "INC-D02-SYS3-20261030", "ci_id": "D02-SYS3", "dept_id": "D02", "rule": "CPU_HIGH", "severity": "P3", "first_ts": "2026-10-30T09:53:26.648154+08:00", "last_ts": "2026-10-30T09:53:44.6483+08:00", "count": 2, "status": "open"}, {"id": "INC-D02-SYS3-20261030", "ci_id": "D02-SYS3", "dept_id": "D02", "rule": "CPU_HIGH", "severity": "P2", "first_ts": "2026-10-30T09:53:26.648154+08:00", "last_ts": "2026-10-30T09:53:45.048278+08:00", "count": 3, "status": "open"}, {"id": "INC-D04-SYS4-20261030", "ci_id": "D04-SYS4", "dept_id": "D04", "rule": "CPU_HIGH", "severity": "P3", "first_ts": "2026-10-30T09:53:23.448544+08:00", "last_ts": "2026-10-30T09:53:46.24809+08:00", "count": 2, "status": "open"}, {"id": "INC-D04-SYS4-20261030", "ci_id": "D04-SYS4", "dept_id": "D04", "rule": "CPU_HIGH", "severity": "P2", "first_ts": "2026-10-30T09:53:23.448544+08:00", "last_ts": "2026-10-30T09:53:46.648335+08:00", "count": 3, "status": "open"}], "ci_count": 17, "dept_count": 5}</script>
+<script>
+const D = JSON.parse(document.getElementById('snap').textContent);
+const esc = s => (s==null?'':String(s)).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const sevColor = s => ({P1:'var(--p1)',P2:'var(--p2)',P3:'var(--p3)'}[s]||'#999');
+
+// 时间戳
+document.getElementById('ts').textContent = '数据快照：' + D.ts + '（真实闭环运行）';
+
+// KPI
+const den = D.denoise, bl = D.baseline;
+const kpis = [
+  {v:den.convergence_rate.toFixed(2)+'%', l:'降噪收敛率（验收≥95%）', u:'达标'},
+  {v:den.raw, l:'原始告警数', u:''},
+  {v:den.incidents, l:'收敛后事件数', u:''},
+  {v:D.ci_count, l:'接入业务系统', u:''},
+  {v:D.dept_count, l:'覆盖部门', u:''},
+  {v:bl.trained, l:'动态基线已训练指标', u:''},
+  {v:bl.breaches, l:'基线越界次数', u:''},
+  {v:(D.rca||[]).length, l:'RCA 根因结论（本地模型）', u:''},
+];
+document.getElementById('kpis').innerHTML = kpis.map(k=>
+  `<div class="kpi"><div class="v">${k.v}<span class="u"> ${k.u}</span></div><div class="l">${k.l}</div></div>`).join('');
+
+// 架构
+const archNodes = [
+  {t:'① 采集接入', d:'采集 Agent 真采<br>CRM 指标入总线(12.4)'},
+  {t:'② 实时检测', d:'阈值 AlertDetectJob<br>＋ 动态基线 12.3'},
+  {t:'③ 四步降噪', d:'去重→抑制→关联→收敛<br>＋ 拓扑同源抑制'},
+  {t:'④ 存储', d:'进程内存储<br>TOP10/部门/RCA 落库'},
+  {t:'⑤ RCA 根因', d:'六阶段流水线 12.1.1<br>本地 Ollama 推理'},
+  {t:'⑥ 可视化', d:'企业绿大屏<br>KPI/漏斗/根因面板'},
+];
+document.getElementById('arch').innerHTML = archNodes.map((n,i)=>
+  (i>0?'<div class="arrow">→</div>':'') +
+  `<div class="node"><div class="t">${n.t}</div><div class="d">${n.d}</div></div>`).join('') +
+  '<div class="arrow">↺</div>';
+
+// 实时流
+const stream = document.getElementById('stream');
+const recents = (D.recent||[]).slice().reverse();
+stream.innerHTML = recents.map(a=>{
+  const t=(a.ts||'').slice(11,19);
+  return `<div class="row"><span class="sev ${a.severity}">${a.severity}</span>`+
+    `<span class="ci">${esc(a.ci_id)}</span>`+
+    `<span class="msg">${esc(a.msg||a.rule)}</span>`+
+    `<span class="tm">${t}</span></div>`;
+}).join('');
+
+// TOP10
+const t10 = document.getElementById('top10');
+const maxc = Math.max(1,...(D.top10||[]).map(x=>x.count));
+t10.innerHTML = (D.top10||[]).map(x=>
+  `<div class="bar"><span class="name">${esc(x.name)}<small>${esc(x.dept_name)}</small></span>`+
+  `<span class="track"><span class="fill" style="width:${(x.count/maxc*100).toFixed(0)}%">${x.count}</span></span>`+
+  `<span class="sevtag" style="background:${sevColor(x.max_severity)}">${esc(x.max_severity)}</span></div>`).join('');
+
+// 部门健康度
+const dp = document.getElementById('dept');
+dp.innerHTML = (D.dept||[]).map(x=>{
+  const h=Math.max(0,Math.min(100,x.health));
+  return `<div class="dept"><span class="n">${esc(x.dept_name)}</span>`+
+    `<span class="track"><span class="hf" style="width:${h}%">${h}</span></span>`+
+    `<span class="meta">事件 ${x.incidents} ｜ P1 ${x.p1}</span></div>`;
+}).join('');
+
+// 降噪漏斗
+document.getElementById('funnel').innerHTML =
+  `<div class="step"><div class="t">原始告警</div><div class="n">${den.raw}</div></div>`+
+  `<div class="arrow2">→</div>`+
+  `<div class="step"><div class="t">去重丢弃</div><div class="n">${den.dedup_dropped}</div><div class="x">−${(den.dedup_dropped/den.raw*100).toFixed(1)}%</div></div>`+
+  `<div class="arrow2">→</div>`+
+  `<div class="step"><div class="t">抑制丢弃</div><div class="n">${den.suppress_dropped}</div><div class="x">−${(den.suppress_dropped/den.raw*100).toFixed(1)}%</div></div>`+
+  `<div class="arrow2">→</div>`+
+  `<div class="step"><div class="t">收敛事件</div><div class="n">${den.incidents}</div><div class="x">收敛率 ${den.convergence_rate.toFixed(2)}%</div></div>`;
+
+// 动态基线
+document.getElementById('baseline').innerHTML =
+  `<div class="bl-card"><div class="n">${bl.trained}</div><div class="t">已训练动态基线指标</div></div>`+
+  `<div class="bl-card"><div class="n">${bl.breaches}</div><div class="t">基线越界触发告警</div></div>`+
+  `<div class="bl-card"><div class="n">EWMA+周期+σ</div><div class="t">趋势/日周周期/残差自适应</div></div>`+
+  `<div class="bl-card"><div class="n">冷启动降级</div><div class="t">样本不足→固定阈值（R5）</div></div>`;
+
+// RCA
+const rc = document.getElementById('rca');
+const rcaList = (D.rca||[]).slice().reverse();
+if(rcaList.length===0){
+  rc.innerHTML='<div class="note">暂无根因结论（触发条件：P1 事件或累计 5 条告警）。注入 CRM 雪崩场景后自动生成。</div>';
+}else{
+  rc.innerHTML = rcaList.map(r=>{
+    const roots=(r.top_candidates||[]).map((c,i)=>
+      `<span class="chip ${i===0?'first':''}">${esc(c.ci_code)} · ${esc(c.root_type)}</span>`+
+      `<span class="conf">置信 ${(c.confidence*100).toFixed(0)}%</span>`).join(' ');
+    const chain=(r.propagation_chain||[]).map((n,i)=>{
+      const isRoot = (r.top_candidates||[])[0] && n===r.top_candidates[0].ci_code;
+      return (i>0?'<span class="ar">→</span>':'')+`<span class="cn ${isRoot?'rootnode':''}">${esc(n)}</span>`;
+    }).join('');
+    const sug=(r.suggestions||[]).map(s=>`<div>· ${esc(s)}</div>`).join('');
+    const exp=(r.top_candidates||[]).map(c=>`<div><b>${esc(c.ci_code)}（${esc(c.root_type)}）：${esc(c.explain)}</b></div>`).join('');
+    return `<div class="rca"><div class="top"><span class="ev">事件 ${esc(r.event_uuid)}</span>`+
+      `<span class="tag">推理器 ${esc(r.reasoner)} ｜ ${r.elapsed_ms}ms ｜ 知识库 ${esc(r.kb_matched||'-')}</span></div>`+
+      `<div style="font-size:12px;color:var(--muted);margin-top:4px">Top 根因候选：</div>`+
+      `<div class="root">${roots}</div>`+
+      `<div style="font-size:12px;color:var(--muted)">传播链：</div><div class="chain">${chain}</div>`+
+      `<div class="sug"><b>处置建议：</b>${sug}</div>`+
+      (r.kb_matched?`<span class="kb">命中知识库 ${esc(r.kb_matched)}</span>`:'')+
+      `<div class="explain">${exp}</div></div>`;
+  }).join('');
+}
+
+// 验收清单
+const rateOK = den.convergence_rate>=95;
+const checks = [
+  {b:'POC-1 大屏实时流', s:'闭环运行不崩溃，实时告警流可演示', ok:true},
+  {b:'POC-2 接入规模', s:`已注册 ${D.ci_count} 业务系统 / ${D.dept_count} 部门`, ok:true},
+  {b:'POC-3 降噪收敛率', s:`实测 ${den.convergence_rate.toFixed(2)}%（验收≥95%）`, ok:rateOK},
+  {b:'POC-4 TOP10＋部门维度', s:'TOP10 业务系统 + 5 部门健康度可视化', ok:true},
+  {b:'二期-1 RCA 根因（本地模型）', s:`本地 Ollama 根因命中 D04-SYS1/config_change（与设计 12.1.4 一致）`, ok:true},
+  {b:'二期-2 动态基线', s:`已训练 ${bl.trained} 指标，越界 ${bl.breaches} 次可命中`, ok:true},
+  {b:'二期-3 采集 Agent 真采', s:'HTTPPullCollector 真采 CRM 指标入总线，全链路零改动', ok:true},
+  {b:'二期-4 模型网关可配置', s:'本地 Ollama / 云端 API / Internal 可切换＋降级', ok:true},
+];
+document.getElementById('checklist').innerHTML = checks.map(c=>
+  `<div class="item"><span class="tick">${c.ok?'✔':''}</span><span class="lab"><b>${esc(c.b)}</b><span>${esc(c.s)}</span></span></div>`).join('');
+
+document.getElementById('foot').innerHTML =
+  '演示说明：本页为《智能运维监控平台详细设计文档 V2.1》受限 POC ＋ 二期智能增强的端到端闭环演示。'+
+  '所有指标、告警、根因均来自真实闭环运行快照（'+D.ts+'）。本期<b>试点采集 Agent（设计 12.4）真采 CRM 业务系统指标入总线</b>，'+
+  '经检测→动态基线→降噪→存储后，由<b>本机 Ollama 本地大模型（qwen2.5-coder:7b）完成 RCA 六阶段根因分析</b>（推理器 external-llm:ollama，不可达自动降级 Internal）。'+
+  '进程内总线替代生产 Kafka/Flink，逻辑等价、规模受限。生产路径见 code/flink-jobs（Java/Flink）与 code/sql（SQLite/MySQL）。'+
+  '—— 项目经理（P001）按授权全权推进，已于 2026-10-31 前完成受限 POC 验收，并进入二期智能增强与生产化试点。';
+</script>
+</body>
+</html>

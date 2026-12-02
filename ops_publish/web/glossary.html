@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>平台术语字典 · 智能运维监控平台</title>
+<link rel="stylesheet" href="/static/ops-ui.css">
+<link rel="stylesheet" href="/static/v2.css">
+<link rel="stylesheet" href="/static/ui-kit.css">
+<link rel="stylesheet" href="/static/platform-polish.css">
+</head>
+<body>
+<div class="v2-wrap">
+  <div class="v2-head">
+    <div>
+      <div class="v2-crumb" id="crumb">知识中心 <b>/</b> 平台术语字典</div>
+      <h1 id="h1">平台术语字典</h1>
+      <div class="sub">覆盖 SRE、告警、日志、指标、CMDB、大屏、报表、工作台、权限、配置、数据湖、通知工单与接入导出等全部模块。
+        带 <span class="v2-qm" style="cursor:default">?</span> 的名词可悬停或点击查看算法推导与状态机规则。</div>
+    </div>
+    <div class="right">
+      <span class="v2-tag" id="statTotal">0 条术语</span>
+      <span class="v2-tag blue" id="statAlgo">0 条算法释义</span>
+      <span class="v2-tag gray" id="statCat">0 个分类</span>
+    </div>
+  </div>
+
+  <div class="v2-panel">
+    <div class="v2-bar">
+      <div class="v2-field" style="min-width:420px;max-width:520px">
+        <label>搜索术语 / 释义 / 算法</label>
+        <input class="v2-in" id="kw" type="text" placeholder="例如：燃尽率、指纹去重、字段检索、错误预算…" autocomplete="off">
+      </div>
+      <button type="button" class="v2-btn" id="clearBtn">清空</button>
+    </div>
+    <div class="v2-chips" id="cats"></div>
+  </div>
+
+  <div id="body"><div class="v2-loading">正在加载术语字典…</div></div>
+</div>
+<div class="v2-tip" id="tip"></div>
+
+<script src="/static/ops-ui.js"></script>
+<script src="/static/v2.js"></script>
+<script src="/static/ui-kit.js"></script>
+<script>
+/* 平台术语字典数据：cat / term / def / algo（可选） */
+var GROUPS = [
+  { cat: "SRE 基础与错误预算", items: [
+    ["SRE", "站点可靠性工程（Site Reliability Engineering）：用软件工程方法做运维，在功能快速迭代与系统高稳定之间取得平衡。"],
+    ["SLI", "服务等级指标（Service Level Indicator）：对服务可靠性的量化测量，如可用率、时延、错误率。"],
+    ["SLO", "服务等级目标（Service Level Objective）：为 SLI 设定的目标值，如「可用率 ≥ 99.9%」。"],
+    ["错误预算 Error Budget", "允许不可靠的额度，等于 100% 减去 SLO 目标。", "预算总额 = 100% − 目标\n实际坏比 = 100% − 实际SLI\n已消耗 = 实际坏比 ÷ 预算总额\n剩余 = max(0, 1 − 已消耗)\n剩余≤0 预算耗尽；<0.25 高风险；<0.5 中风险；否则健康"],
+    ["燃尽率 Burn Rate", "预算消耗速度，衡量故障对错误预算的侵蚀快慢。", "多重窗口燃尽率 = 最近1小时坏比 ÷ (预算总额 ÷ (窗口天数×24))\n≥14.4 紧急（约1小时耗尽整月预算）\n≥6 高危（快速燃尽）\n否则正常"],
+    ["多重窗口告警", "短窗快速发现突发故障、长窗确认持续性故障，避免单窗口误报。", "同时计算 1h / 6h / 1d 等窗口燃尽率\n任一窗口超阈值即命中，冷却期内按 policy_id|slo_id 去重"],
+    ["SRE 算法参数", "把错误预算风险线、燃尽阈值、DORA 与 MTTR 评级基准抽成可配置单例，修改后计算立即生效。"]
+  ]},
+  { cat: "可靠性指标与 DORA", items: [
+    ["MTTR", "平均恢复时间（Mean Time To Recovery）：故障从发生到恢复的平均时长。", "MTTR = 均值( (resolved − created) ÷ 60 )\n仅统计已恢复事故，单位分钟"],
+    ["MTTD", "平均检测时间（Mean Time To Detect）：故障从发生到被检出的平均时长。", "MTTD = 均值( (detected − created) ÷ 60 )\n仅统计已恢复事故，单位分钟"],
+    ["MTBF", "平均故障间隔（Mean Time Between Failures）：同服务相邻事故的间隔。", "按服务分组取相邻事故对\nMTBF = 均值( (下次created − 上次resolved) ÷ 60 )"],
+    ["可用性 Availability", "服务可正常使用的时间占比。", "优先取「可用率」SLI 实测值\n否则 100% − 停机分钟 ÷ 窗口总分钟 × 100\n停机分钟 = Σ max(0, resolved − detected)"],
+    ["DORA 四大指标", "DevOps 研究与评估提出的软件交付效能基准：部署频率、前置时长、变更失败率、MTTR。"],
+    ["部署频率", "单位时间内的生产部署次数。", "部署频率(次/周) = 窗口内部署数 ÷ 窗口天数 × 7"],
+    ["变更失败率 CFR", "导致故障或回滚的部署占比。", "变更失败率 = 失败部署数 ÷ 总部署数 × 100%"],
+    ["部署前置时长", "从代码提交到生产部署的平均耗时，DORA 四大指标之一。", "前置时长(小时) = 均值(lead_time_min) ÷ 60"],
+    ["DORA 评级", "对照业界 Elite/High/Medium 基准评估交付效能。", "部署频率 ≥5 On-demand / ≥1 Weekly / 否则 Monthly\n前置时长 ≤24h Elite / ≤168h High\n变更失败率 <5% Low / <15% Medium\nMTTR ≤60m Elite / ≤7d High"]
+  ]},
+  { cat: "事故与自动化", items: [
+    ["事故 Incident", "影响服务等级、需要协同处置的重大事件，按 SEV1~SEV4 定级（SEV1 最严重）。"],
+    ["事故状态机", "受控的事故流转规则，防止跳过关键状态。", "待确认 → [处理中, 已关闭]\n处理中 → 已恢复\n已恢复 → [已关闭, 处理中]\n已关闭 → 处理中\n必须经「已恢复」才能关闭"],
+    ["自动化剧本 Playbook", "预定义的处置流程；触发器可为告警/手动/定时，动作含通知/工单/HTTP/脚本。"],
+    ["自愈 Self-healing", "告警命中「告警触发」类剧本后自动执行，实现故障快速止血。"],
+    ["值班排班 On-call", "主/备值班组按固定周期轮转，系统据轮转起点实时推算当前值班人。", "elapsed = now − anchor_ts\n索引 = floor(elapsed ÷ (rotation_days×86400)) mod 成员数\n班次号 = floor(elapsed ÷ (shift_hours×3600))"],
+    ["事故复盘 Postmortem", "无指责复盘记录：时间线、根因、影响面与改进项。"],
+    ["复盘覆盖率", "已复盘事故占已恢复事故的比例。", "覆盖率 = 有关联事故编号的复盘数 ÷ 状态∈{已恢复,已关闭}的事故数 × 100%\n改进完成率 = status=已完成的改进项 ÷ 全部改进项 × 100%"],
+    ["燃尽告警策略", "按 SLO/服务过滤，对燃尽率或预算剩余设阈值，命中后冷却期内去重生成告警记录。", "命中 = 燃尽率 ≥ 阈值 或 (预算剩余 ≤ 阈值)\n去重组 key = policy_id|slo_id\nnow − 上次告警 < cooldown_min×60 秒则跳过"]
+  ]},
+  { cat: "告警管理", items: [
+    ["告警事件", "规则引擎求值或外部接入产生的单条告警记录，含系统/级别/标题/指纹/状态。"],
+    ["告警指纹 Fingerprint", "用于去重与收敛的事件特征串。", "通常由 来源 + 系统 + 规则 + 指标 + 时间桶 组合哈希\n相同指纹在压缩窗口内合并为一个事件簇"],
+    ["告警收敛", "把重复/相似告警合并为事件簇，降低噪声。", "压缩后事件簇数 ÷ 原始告警数，越低说明去重效果越好"],
+    ["告警压缩策略", "按指纹去重 / 时间窗口聚合 / 语义相似度 / 拓扑根因四种算法收敛告警。"],
+    ["智能升降级", "结合历史基线、影响面与处置反馈，对告警级别做动态上调或下调。"],
+    ["告警聚类", "按系统、规则或语义相似度把告警聚合为簇，便于批量处置。"],
+    ["根因分析 RCA", "基于 CMDB 依赖传播链路 + 候选根因评分 + 可选大模型推理，输出主根因与处置建议。"],
+    ["静默维护窗口", "按系统或级别在指定时间段抑制告警，避免计划内变更引发告警风暴。"],
+    ["告警订阅", "按级别/系统/渠道配置通知路由，命中后分发通知。"],
+    ["告警归档", "把超过热表保留期的告警迁到归档表，查询侧由逻辑层透明合并回读。"]
+  ]},
+  { cat: "日志中心", items: [
+    ["结构化日志", "除原始 message 外，还带 level / system / service / host / trace_id 及解析字段（http_status、duration_ms、err_code 等）的日志行。"],
+    ["原始日志检索", "只在 message 原文中做全文匹配，适合排查未解析或解析失败的内容。"],
+    ["结构化字段检索", "对解析后的字段做条件匹配，支持 field:value、比较运算、正则、取反与 OR 分组。", "语法示例：\nlevel:ERROR duration_ms>=800 -biz_type:heartbeat\nerr_code:ETIMEOUT OR err_code:ECONNREFUSED\n裸词为全文；- 前缀取反；OR 分隔分组，组内 AND"],
+    ["字段侧栏 Facet", "对当前命中结果按字段聚合出高频取值与计数，点击即可追加筛选条件。"],
+    ["日志解析任务", "把非结构化日志按正则/Grok/JSON 规则解析为结构化字段，供检索与告警规则使用。"],
+    ["增量接入游标 Cursor", "记录每个日志源已接入到的时间点，下次只拉取游标之后的新数据。", "next_cursor = max(本批次 ts)\n下次接入条件 ts > cursor，避免重复写入"],
+    ["日志告警规则", "不再局限于日志等级：可对任意结构化字段设条件组合，并按时间窗口内命中次数触发告警。", "命中数 = 窗口内满足全部(或任一)条件的日志行数\n命中数 ≥ threshold 且超出冷却期 → 生成告警事件\n按 group_by（系统/服务/主机）分组独立计数"],
+    ["日志归档", "按生命周期策略把历史日志迁出热表，检索时与热表合并，用户无感。"]
+  ]},
+  { cat: "指标体系", items: [
+    ["指标样本", "某个指标对象在特定时刻的一个数值点，存于 ext_metric_samples。"],
+    ["黄金指标 Golden", "对业务体验最关键的指标（交易成功率、P95 时延等），在列表中优先展示。"],
+    ["指标对象", "指标所属的业务系统/组件实例，与 CMDB 配置项关联。"],
+    ["P95 分位", "95% 的样本低于该值，用于衡量长尾时延。", "对窗口内样本升序排序\np95 = sorted[ floor(0.95 × (n−1)) ]"],
+    ["环比变化", "前后半窗均值的变化百分比。", "前半窗均值 = mean(vals[:n/2])\n后半窗均值 = mean(vals[n/2:])\nchange = (后半 − 前半) ÷ |前半| × 100%"],
+    ["时序降采样", "点数过多时按步长抽稀，保证趋势图渲染流畅且不失真。", "step = max(1, floor(点数 / 240))\n保留索引 0, step, 2×step …"],
+    ["采集任务", "指标采集的来源、目标、间隔与责任人；采集器按配置间隔真实触发。"],
+    ["指标归档补样", "已归档的采样点在查询时并回时序，逻辑层屏蔽归档细节。"]
+  ]},
+  { cat: "CMDB 与拓扑", items: [
+    ["配置项 CI", "纳入管理的最小资源实体（应用、主机、数据库、中间件等）。"],
+    ["CI 关系", "配置项之间的依赖/调用/承载关系，构成传播链路的基础。"],
+    ["拓扑影响面", "从变更点沿依赖关系向外扩散，评估受影响的上/下游系统。", "以目标 CI 为起点做 BFS，depth 控制跳数\n按关系类型与权重计算影响评分并着色"],
+    ["自动发现", "从采集数据自动识别 CI 与关系，经人工确认后入库。"],
+    ["自动打标签", "结合大模型与规则为 CI 生成业务域/层级/责任方标签。"],
+    ["根因传播链路", "沿 CMDB 依赖方向回溯，定位最可能的故障源头。"]
+  ]},
+  { cat: "大屏与报表", items: [
+    ["低代码大屏设计器", "无需编码，通过模板克隆、组件目录、拖拉拽与参数配置即可拼装监控大屏。"],
+    ["自动排版", "按 12 列 CSS Grid 自动排列面板，面板 span 控制宽度。"],
+    ["自由排版", "面板改为绝对定位，可拖动位置、右下角缩放，坐标写入 definition 并持久化。"],
+    ["大屏 definition", "看板的结构化定义。", "{panels, linkage, layout, canvas, pos}\nlayout: auto | free\ncanvas: {w,h}；pos: {x,y,w,h}"],
+    ["表格行联动", "点击大屏表格行，把系统名写入联动上下文，其他面板按该系统刷新。"],
+    ["驾驶舱组件", "霓虹 KPI、环形仪表、告警光带榜、迷你趋势、状态灯矩阵等零依赖可视化组件。"],
+    ["数据源 / 数据视图", "报表中心把后端表或接口登记为数据源，再定义过滤/聚合形成可复用数据视图。"],
+    ["月度告警汇报", "按自然月聚合告警、健康度与 TOP 系统，导出 HTML / Word 汇报材料。"]
+  ]},
+  { cat: "工作台与健康度", items: [
+    ["统一工作台", "聚合各模块 KPI、待办、异常、洞察与组件状态的运维统一入口。"],
+    ["加权健康度", "由可用性、告警压力、处置效率等多维加权得到的系统健康评分。", "health = Σ(维度得分 × 权重)，权重可配置\n80% 以下判定为需关注"],
+    ["Z-score 异常", "用标准差衡量某日指标偏离历史均值的程度。", "z = (x − μ) ÷ σ\n|z| ≥ 2 视为异常日"],
+    ["Pearson 相关系数", "衡量两条指标序列的线性相关程度。", "r = Σ((x−x̄)(y−ȳ)) ÷ (√Σ(x−x̄)² × √Σ(y−ȳ)²)\nr ∈ [−1,1]"],
+    ["最小二乘斜率", "用线性回归斜率判断指标趋势方向。", "slope = Σ((t−t̄)(v−v̄)) ÷ Σ(t−t̄)²"],
+    ["CR3 集中度", "前三大系统占总体告警/指标的比例，衡量风险是否集中。", "CR3 = (Top1 + Top2 + Top3) ÷ 总量 × 100%"],
+    ["卡片下钻", "点击汇总卡片直接打开对应明细子菜单，无需额外「下钻」按钮。"]
+  ]},
+  { cat: "权限与租户", items: [
+    ["RBAC 权限点", "形如 module:menu 的最小授权单元，如 alert:list、metric:catalog。"],
+    ["通配符权限", "用 * 表示一组权限，如 sre:* 覆盖全部 SRE 子菜单。"],
+    ["功能权限", "控制菜单与操作按钮是否可见/可调用，前端显隐 + 后端 check 双重校验。"],
+    ["数据权限", "按部门/系统限定用户可见的数据范围。", "优先级：用户级 > 角色级 > 默认全部\n超管不受限；工作台与分析页按范围过滤 SQL"],
+    ["增删改查能力 caps", "由后端按显式写权限点集合计算的能力位，前端据此隐藏无权限按钮。", "超管 * → 全部 True\next:admin 或写权限后缀 → create/update/delete=True\n其余仅 read/export=True"],
+    ["租户 Tenant", "数据隔离的基本单位，所有业务表按 tenant 分域。"],
+    ["在线会话", "当前有效的登录会话，管理员可踢出。"],
+    ["操作审计", "记录关键写操作的操作者、模块、目标与时间，可追溯。"]
+  ]},
+  { cat: "配置中心与任务调度", items: [
+    ["配置对象", "由元数据驱动的 18 类可增删改查配置（基础/告警/日志/通知/大屏/SRE 等）。"],
+    ["统一任务中心", "把采集、解析、算法、告警、指标、日志、归档、报表、健康任务统一登记与追踪。"],
+    ["任务定义 Def", "任务的触发方式、周期、参数与责任归属。"],
+    ["运行记录 Run", "每次任务执行的状态、耗时、产出与错误信息。"],
+    ["静默调度", "后台周期线程按间隔求值规则引擎、推进日志增量接入与快照。"],
+    ["功能开关", "不重启即可启停平台某项能力的配置项。"]
+  ]},
+  { cat: "数据湖与数据流", items: [
+    ["Medallion 湖仓", "Bronze（原始）→ Silver（清洗）→ Gold（聚合）三层数据分层。"],
+    ["采集→总线→时序库", "采集器把指标/告警写入消息总线，再落到 ClickHouse 时序表供分析。"],
+    ["无 Kafka 降级", "消息总线不可用时直写 ClickHouse，保证功能可运行。", "若 producer 为空则 _route_to_ch(rows)\n不经过 Kafka，其余链路不变"],
+    ["逻辑层屏蔽归档", "归档数据由统一补充函数并回查询结果，上层检索无需区分热表与归档表。"],
+    ["生命周期归档", "按数据类别与保留天数把历史数据迁出热表，保留可回读能力。"]
+  ]},
+  { cat: "通知、工单与集成", items: [
+    ["通知渠道 Channel", "邮件/短信/Webhook/企微等实际发送通道，支持连通测试。"],
+    ["通知订阅 Subscription", "按系统/级别/渠道组合的分发策略，命中后生成分发记录。"],
+    ["工单状态机", "受控的处置工单流转（待处理→处理中→已解决→已关闭）。"],
+    ["接入方式 Ingest Method", "告警/日志/指标各自支持多种接入协议，每种方式有专属必填参数。"],
+    ["接入令牌 Token", "外部系统推送数据时用于鉴权的密钥，与接入配置绑定。"],
+    ["真实接入", "外部报文经校验后直接写入平台真实数据表（告警事件/日志/指标样本）。"],
+    ["统一数据导出", "告警、指标、日志明细按当前筛选导出 CSV / JSON，CSV 带 BOM 便于 Excel 打开。"],
+    ["可搜索下拉框", "所有下拉框均可输入关键字做模糊匹配，支持键盘上下选择与回车确认。"]
+  ]}
+];
+
+var E = V2.esc;
+var all = [];
+GROUPS.forEach(function (g) {
+  g.items.forEach(function (it) {
+    all.push({ cat: g.cat, term: it[0], def: it[1], algo: it[2] || "" });
+  });
+});
+var cat = "", kw = "";
+
+function renderStats() {
+  document.getElementById("statTotal").textContent = all.length + " 条术语";
+  document.getElementById("statAlgo").textContent =
+    all.filter(function (x) { return x.algo; }).length + " 条算法释义";
+  document.getElementById("statCat").textContent = GROUPS.length + " 个分类";
+}
+function renderCats() {
+  var box = document.getElementById("cats");
+  box.innerHTML = '<button type="button" class="v2-chip' + (cat ? "" : " on") +
+    '" data-c="">全部 ' + all.length + "</button>" + GROUPS.map(function (g) {
+      return '<button type="button" class="v2-chip' + (cat === g.cat ? " on" : "") +
+        '" data-c="' + E(g.cat) + '">' + E(g.cat) + " " + g.items.length + "</button>";
+    }).join("");
+  box.querySelectorAll(".v2-chip").forEach(function (b) {
+    b.onclick = function () { cat = b.dataset.c; renderCats(); render(); };
+  });
+}
+function render() {
+  var k = kw.trim().toLowerCase();
+  var rows = all.filter(function (x) {
+    if (cat && x.cat !== cat) return false;
+    if (!k) return true;
+    return (x.term + " " + x.def + " " + x.algo + " " + x.cat).toLowerCase().indexOf(k) >= 0;
+  });
+  var body = document.getElementById("body");
+  if (!rows.length) {
+    body.innerHTML = '<div class="v2-panel"><div class="v2-empty">没有匹配的术语，换个关键字试试</div></div>';
+    return;
+  }
+  var byCat = {}, order = [];
+  rows.forEach(function (x) {
+    if (!byCat[x.cat]) { byCat[x.cat] = []; order.push(x.cat); }
+    byCat[x.cat].push(x);
+  });
+  body.innerHTML = '<div class="v2-foot" style="margin:0 0 9px"><span>共命中 <b>' +
+    rows.length + "</b> 条术语</span><span>点击分类可快速筛选，带 ? 的名词可查看算法</span></div>" +
+    order.map(function (c) {
+      return '<div class="v2-panel"><h2>' + E(c) + '</h2><div class="v2-grid g3" style="margin-top:10px">' +
+        byCat[c].map(function (x, i) {
+          var id = "algo-" + encodeURIComponent(c) + "-" + i;
+          return '<div class="v2-term"><div class="t">' + E(x.term) +
+            (x.algo ? '<button type="button" class="v2-qm" data-algo="' + id + '">?</button>' : "") +
+            '</div><div class="d">' + (k ? V2.highlight(x.def, [kw.trim()]) : E(x.def)) +
+            '</div><div class="v2-mono" id="' + id + '" style="display:none">' + E(x.algo) + "</div></div>";
+        }).join("") + "</div></div>";
+    }).join("");
+}
+function showTip(btn) {
+  var tip = document.getElementById("tip");
+  var src = document.getElementById(btn.dataset.algo);
+  if (!src) return;
+  tip.textContent = src.textContent;
+  tip.style.display = "block";
+  var r = btn.getBoundingClientRect();
+  var left = Math.min(r.left, window.innerWidth - 430);
+  var top = r.bottom + 8;
+  if (top + 220 > window.innerHeight) top = Math.max(8, r.top - 220);
+  tip.style.left = Math.max(8, left) + "px";
+  tip.style.top = top + "px";
+}
+function hideTip() { document.getElementById("tip").style.display = "none"; }
+
+document.addEventListener("mouseover", function (e) {
+  var b = e.target.closest(".v2-qm[data-algo]");
+  if (b) showTip(b);
+});
+document.addEventListener("mouseout", function (e) {
+  if (e.target.closest(".v2-qm[data-algo]")) hideTip();
+});
+document.addEventListener("click", function (e) {
+  var b = e.target.closest(".v2-qm[data-algo]");
+  if (b) { showTip(b); e.stopPropagation(); }
+  else hideTip();
+});
+document.getElementById("kw").addEventListener("input", function (e) {
+  kw = e.target.value; render();
+});
+document.getElementById("clearBtn").onclick = function () {
+  kw = ""; cat = ""; document.getElementById("kw").value = "";
+  renderCats(); render();
+};
+if (V2.q("embed")) {
+  document.getElementById("crumb").style.display = "none";
+  document.getElementById("h1").style.fontSize = "17px";
+}
+// 支持从全局命令面板 / 帮助中心带 ?q= 直达检索结果
+var _deepQ = V2.q("q");
+if (_deepQ) { kw = _deepQ; document.getElementById("kw").value = _deepQ; }
+renderStats(); renderCats(); render();
+</script>
+<script src="/static/platform-polish.js"></script>
+</body>
+</html>

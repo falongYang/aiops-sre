@@ -1,0 +1,269 @@
+{
+  "tenants": [
+    {
+      "id": "t-post",
+      "name": "中国企业集团（总部）",
+      "code": "POST-HQ",
+      "plan": "enterprise",
+      "status": "active",
+      "created_at": "2026-11-01T09:15:33+08:00"
+    },
+    {
+      "id": "t-prov-a",
+      "name": "省分公司A",
+      "code": "PROV-A",
+      "plan": "standard",
+      "status": "active",
+      "created_at": "2026-11-01T09:15:33+08:00"
+    },
+    {
+      "id": "t-ext-b",
+      "name": "外部合作租户B",
+      "code": "EXT-B",
+      "plan": "standard",
+      "status": "active",
+      "created_at": "2026-11-01T09:15:33+08:00"
+    }
+  ],
+  "roles": [
+    {
+      "id": "role-admin",
+      "name": "平台管理员",
+      "tenant_id": "",
+      "permissions": [
+        "*"
+      ],
+      "builtin": true,
+      "desc": "拥有平台全部权限，含租户管理"
+    },
+    {
+      "id": "role-tenant-admin",
+      "name": "租户管理员",
+      "tenant_id": "",
+      "permissions": [
+        "workbench:view",
+        "workbench:*",
+        "alert:view",
+        "alert:*",
+        "log:view",
+        "log:*",
+        "metric:view",
+        "metric:*",
+        "cmdb:view",
+        "cmdb:*",
+        "screen:view",
+        "screen:*",
+        "report:view",
+        "report:*",
+        "pm:view",
+        "pm:*",
+        "portal:view",
+        "sys:view",
+        "sys:user:*",
+        "sys:tenant:view",
+        "sys:role:*",
+        "sys:audit:*"
+      ],
+      "builtin": true,
+      "desc": "管理本租户内用户/角色/审计，不可管理租户"
+    },
+    {
+      "id": "role-developer",
+      "name": "数据开发",
+      "tenant_id": "",
+      "permissions": [
+        "workbench:view",
+        "workbench:*",
+        "alert:view",
+        "alert:*",
+        "log:view",
+        "log:*",
+        "metric:view",
+        "metric:*",
+        "cmdb:view",
+        "cmdb:*",
+        "screen:view",
+        "screen:*",
+        "report:view",
+        "report:*",
+        "pm:view",
+        "pm:*",
+        "sys:view",
+        "sys:user:view",
+        "sys:role:view",
+        "sys:audit:view"
+      ],
+      "builtin": true,
+      "desc": "告警/日志/指标/CMDB/报表/平台监控全功能（系统只读）"
+    },
+    {
+      "id": "role-operator",
+      "name": "运维运营",
+      "tenant_id": "",
+      "permissions": [
+        "workbench:view",
+        "workbench:*",
+        "alert:view",
+        "alert:*",
+        "log:view",
+        "log:*",
+        "cmdb:view",
+        "cmdb:*",
+        "screen:view",
+        "screen:*",
+        "report:view",
+        "report:*",
+        "pm:view",
+        "pm:*",
+        "metric:view",
+        "metric:overview:view",
+        "metric:board:view",
+        "metric:trend:view",
+        "sys:view",
+        "sys:user:view",
+        "sys:role:view",
+        "sys:audit:view"
+      ],
+      "builtin": true,
+      "desc": "运维运营：告警/日志/CMDB/大屏/报表/平台监控全功能，指标看板只读"
+    },
+    {
+      "id": "role-viewer",
+      "name": "只读访客",
+      "tenant_id": "",
+      "permissions": [
+        "workbench:view",
+        "workbench:*",
+        "alert:view",
+        "alert:*",
+        "log:view",
+        "log:*",
+        "metric:view",
+        "metric:*",
+        "cmdb:view",
+        "cmdb:*",
+        "screen:view",
+        "screen:*",
+        "report:view",
+        "report:*",
+        "pm:view",
+        "pm:*",
+        "sys:view",
+        "sys:user:view",
+        "sys:role:view",
+        "sys:audit:view"
+      ],
+      "builtin": true,
+      "desc": "全部模块只读"
+    }
+  ],
+  "users": [
+    {
+      "id": "u-admin",
+      "username": "admin",
+      "display_name": "平台管理员",
+      "password_hash": "12ca165535b7fe2a8cc00989fa621f4739d5409e32ac3dbab206186e183dcd0c",
+      "salt": "3b64e221356f6455",
+      "tenant_id": "*",
+      "roles": [
+        "role-admin"
+      ],
+      "email": "admin@post.com",
+      "phone": "13800000000",
+      "status": "active",
+      "created_at": "2026-11-01T09:15:33+08:00"
+    },
+    {
+      "id": "u-post_admin",
+      "username": "post_admin",
+      "display_name": "企业总部管理员",
+      "password_hash": "934d661bfdcfdce182bc5f13a471e7f3c8f8e1022addbfe11e72b3ee2c1648f6",
+      "salt": "be9ce469a1125308",
+      "tenant_id": "t-post",
+      "roles": [
+        "role-tenant-admin"
+      ],
+      "email": "admin@post.com",
+      "phone": "13800000001",
+      "status": "active",
+      "created_at": "2026-11-01T09:15:33+08:00"
+    },
+    {
+      "id": "u-dev_zhang",
+      "username": "dev_zhang",
+      "display_name": "张开发",
+      "password_hash": "70d928d992be3c4244ebba04dae865ff823eedf574a80cbbf7a9d1e2f61d8825",
+      "salt": "dd51808ba65559f0",
+      "tenant_id": "t-post",
+      "roles": [
+        "role-developer"
+      ],
+      "email": "zhang@post.com",
+      "phone": "13800000002",
+      "status": "active",
+      "created_at": "2026-11-01T09:15:33+08:00"
+    },
+    {
+      "id": "u-ops_li",
+      "username": "ops_li",
+      "display_name": "李运维",
+      "password_hash": "159b5108e1b1f8c9fec1d66fab76b3a40c5cfb36ad441533e149ccb939bc63c3",
+      "salt": "def53030544c114e",
+      "tenant_id": "t-post",
+      "roles": [
+        "role-operator"
+      ],
+      "email": "li@post.com",
+      "phone": "13800000003",
+      "status": "active",
+      "created_at": "2026-11-01T09:15:33+08:00"
+    },
+    {
+      "id": "u-viewer_wang",
+      "username": "viewer_wang",
+      "display_name": "王访客",
+      "password_hash": "e97cdca2a1308adb9163fb31f98caa8addd467e55f1b418dd305d16e4e7780ff",
+      "salt": "3e13f0ec5bae14f6",
+      "tenant_id": "t-post",
+      "roles": [
+        "role-viewer"
+      ],
+      "email": "wang@post.com",
+      "phone": "13800000004",
+      "status": "active",
+      "created_at": "2026-11-01T09:15:33+08:00"
+    },
+    {
+      "id": "u-prov_admin",
+      "username": "prov_admin",
+      "display_name": "省分A管理员",
+      "password_hash": "0360a2845ca83f41b4b6f007811f2ab3cdf9a6bc5db9e04ce1fb59d36c82abb5",
+      "salt": "6bc17dab884c0602",
+      "tenant_id": "t-prov-a",
+      "roles": [
+        "role-tenant-admin"
+      ],
+      "email": "a@post.com",
+      "phone": "13800000005",
+      "status": "active",
+      "created_at": "2026-11-01T09:15:33+08:00"
+    },
+    {
+      "id": "u-ext_user",
+      "username": "ext_user",
+      "display_name": "外部B访客",
+      "password_hash": "17f2c996cd80d91b0a18af854d4a0adfe1a18a733a627dfb605537aaf01aee9b",
+      "salt": "2c97a661e5262fcb",
+      "tenant_id": "t-ext-b",
+      "roles": [
+        "role-viewer"
+      ],
+      "email": "b@ext.com",
+      "phone": "13800000006",
+      "status": "active",
+      "created_at": "2026-11-01T09:15:33+08:00"
+    }
+  ],
+  "sessions": {},
+  "seeded": true
+}

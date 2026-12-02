@@ -1,0 +1,34 @@
+[
+  {
+    "metric": "cpu_usage",
+    "name": "CPU_HIGH",
+    "threshold": 85,
+    "p2_mul": 1.3,
+    "p1_mul": 1.8,
+    "enabled": true
+  },
+  {
+    "metric": "mem_usage",
+    "name": "MEM_HIGH",
+    "threshold": 88,
+    "p2_mul": 1.3,
+    "p1_mul": 1.8,
+    "enabled": true
+  },
+  {
+    "metric": "txn_latency_ms",
+    "name": "LATENCY_HIGH",
+    "threshold": 800,
+    "p2_mul": 1.3,
+    "p1_mul": 1.8,
+    "enabled": true
+  },
+  {
+    "metric": "error_rate",
+    "name": "ERR_RATE_HIGH",
+    "threshold": 5,
+    "p2_mul": 1.3,
+    "p1_mul": 1.8,
+    "enabled": true
+  }
+]

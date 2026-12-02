@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>日志检索 · 智能运维监控平台</title>
+<link rel="stylesheet" href="/static/ops-ui.css">
+<link rel="stylesheet" href="/static/v2.css">
+<link rel="stylesheet" href="/static/ui-kit.css">
+<link rel="stylesheet" href="/static/platform-polish.css">
+<link rel="stylesheet" href="/static/ai-assistant.css">
+</head>
+<body>
+<div class="v2-wrap">
+  <div class="v2-head">
+    <div>
+      <div class="v2-crumb">日志管理 <b>/</b> <span id="crumbTitle">日志检索</span></div>
+      <h1>日志检索与告警规则</h1>
+      <div class="sub">参考 ELK 的结构化检索：可检索解析后的字段，也可检索原始日志全文；不展示汇总图表，聚焦命中结果与字段下钻。</div>
+    </div>
+    <div class="right">
+      <span class="v2-tag" id="hitTag">—</span>
+      <a class="v2-btn" id="expCsv" href="#">⬇ 导出 CSV</a>
+      <a class="v2-btn" id="expJson" href="#">⬇ 导出 JSON</a>
+    </div>
+  </div>
+
+  <div class="v2-tabs" id="tabs">
+    <button type="button" data-tab="search" class="on">🔎 日志检索</button>
+    <button type="button" data-tab="rules">⚙ 日志告警规则</button>
+    <button type="button" data-tab="saved">★ 常用查询</button>
+  </div>
+
+  <!-- ============ 检索 ============ -->
+  <section id="pane-search">
+    <div class="v2-panel">
+      <div class="v2-bar" style="align-items:flex-end">
+        <div class="v2-field grow">
+          <label>检索语句（支持 field:value、比较、取反、OR 分组、短语）</label>
+          <input class="v2-qbox" id="q" type="text" placeholder="例如：level:ERROR duration_ms>=800 -biz_type:heartbeat" autocomplete="off">
+        </div>
+        <div class="v2-field" style="min-width:196px">
+          <label>检索对象</label>
+          <div class="v2-seg" id="modeSeg">
+            <button type="button" data-m="structured" class="on">结构化字段</button>
+            <button type="button" data-m="raw">原始日志</button>
+          </div>
+        </div>
+        <button type="button" class="v2-btn pri" id="searchBtn">检索</button>
+        <button type="button" class="v2-btn" id="resetBtn">重置</button>
+      </div>
+      <div class="v2-chips" id="templates"></div>
+    </div>
+
+    <div class="v2-panel">
+      <div class="v2-bar" style="margin-bottom:0">
+        <div class="v2-field"><label>时间范围</label>
+          <select class="v2-sel" id="hours" style="width:150px">
+            <option value="1">最近 1 小时</option><option value="6">最近 6 小时</option>
+            <option value="24" selected>最近 24 小时</option><option value="72">最近 3 天</option>
+            <option value="168">最近 7 天</option><option value="720">最近 30 天</option>
+          </select></div>
+        <div class="v2-field"><label>级别</label><select class="v2-sel" id="level" style="width:140px"></select></div>
+        <div class="v2-field"><label>业务系统</label><select class="v2-sel" id="system" style="width:190px"></select></div>
+        <div class="v2-field"><label>服务</label><select class="v2-sel" id="service" style="width:170px"></select></div>
+        <div class="v2-field"><label>每页条数</label>
+          <select class="v2-sel" id="limit" style="width:110px">
+            <option value="20">20 条</option><option value="50" selected>50 条</option>
+            <option value="100">100 条</option><option value="200">200 条</option>
+          </select></div>
+        <button type="button" class="v2-btn" id="saveQueryBtn">★ 保存当前查询</button>
+      </div>
+    </div>
+
+    <div class="v2-layout">
+      <aside class="v2-facet" id="facets"><h3>字段分布</h3><div class="v2-muted" style="font-size:11.5px">检索后显示高频字段取值，点击可追加筛选。</div></aside>
+      <div>
+        <div class="v2-panel">
+          <h2>结构化条件构造器</h2>
+          <div class="hint">对解析后的字段设条件，可与上方检索语句叠加；不限日志等级，支持状态码、耗时、错误码、接口、业务类型等任意字段。</div>
+          <div id="conds"></div>
+          <div class="v2-bar" style="margin:8px 0 0">
+            <button type="button" class="v2-btn sm" id="addCond">＋ 添加条件</button>
+            <div class="v2-seg" id="logicSeg">
+              <button type="button" data-l="all" class="on">全部满足 AND</button>
+              <button type="button" data-l="any">任一满足 OR</button>
+            </div>
+            <span class="v2-muted" id="condHint" style="font-size:11.5px"></span>
+          </div>
+        </div>
+        <div class="v2-panel">
+          <div class="v2-foot" style="margin:0 0 9px">
+            <span id="resultMeta">等待检索…</span>
+            <span><button type="button" class="v2-btn sm" id="prevBtn">← 上一页</button>
+              <button type="button" class="v2-btn sm" id="nextBtn">下一页 →</button></span>
+          </div>
+          <div id="results"><div class="v2-empty">输入检索语句后点击「检索」</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 告警规则 ============ -->
+  <section id="pane-rules" style="display:none">
+    <div class="v2-kpis" id="ruleKpis"></div>
+    <div class="v2-panel">
+      <div class="v2-bar" style="margin-bottom:0">
+        <h2 style="margin:0;flex:1">日志告警规则</h2>
+        <button type="button" class="v2-btn" id="evalBtn">▶ 立即对近 1 小时日志求值</button>
+        <button type="button" class="v2-btn pri" id="newRuleBtn">＋ 新建规则</button>
+      </div>
+      <div class="hint" style="margin-top:8px">规则可基于任意结构化字段组合（等于/包含/正则/数值比较/字段存在），按时间窗口内的命中次数触发，并支持分组计数与冷却去重。日志真实接入时立即求值。</div>
+      <div id="ruleList"><div class="v2-loading">加载中…</div></div>
+    </div>
+    <div class="v2-panel" id="ruleForm" style="display:none">
+      <h2 id="ruleFormTitle">新建规则</h2>
+      <div class="v2-grid g4">
+        <div class="v2-field"><label>规则名称</label><input class="v2-in" id="rName" placeholder="例如：订单超时突增"></div>
+        <div class="v2-field"><label>时间窗口(分钟)</label><input class="v2-in" id="rWindow" type="number" value="5" min="1"></div>
+        <div class="v2-field"><label>命中阈值(条)</label><input class="v2-in" id="rThreshold" type="number" value="3" min="1"></div>
+        <div class="v2-field"><label>冷却时间(分钟)</label><input class="v2-in" id="rCooldown" type="number" value="10" min="0"></div>
+        <div class="v2-field"><label>告警级别</label><select class="v2-sel" id="rLevel">
+          <option>一般</option><option selected>严重</option><option>紧急</option></select></div>
+        <div class="v2-field"><label>分组字段</label><select class="v2-sel" id="rGroup">
+          <option value="system">业务系统</option><option value="service">服务</option>
+          <option value="host">主机</option><option value="err_code">错误码</option></select></div>
+        <div class="v2-field"><label>启用</label><select class="v2-sel" id="rEnabled">
+          <option value="1">启用</option><option value="0">停用</option></select></div>
+        <div class="v2-field"><label>告警标题</label><input class="v2-in" id="rMsg" placeholder="留空则用规则名称"></div>
+      </div>
+      <h3>匹配条件</h3>
+      <div id="rConds"></div>
+      <div class="v2-bar" style="margin:8px 0 0">
+        <button type="button" class="v2-btn sm" id="rAddCond">＋ 添加条件</button>
+        <div class="v2-seg" id="rLogicSeg">
+          <button type="button" data-l="all" class="on">全部满足 AND</button>
+          <button type="button" data-l="any">任一满足 OR</button>
+        </div>
+      </div>
+      <div class="v2-bar" style="margin:14px 0 0">
+        <button type="button" class="v2-btn pri" id="rSaveBtn">保存规则</button>
+        <button type="button" class="v2-btn" id="rCancelBtn">取消</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 常用查询 ============ -->
+  <section id="pane-saved" style="display:none">
+    <div class="v2-panel">
+      <h2>已保存的常用查询</h2>
+      <div class="hint">保存后可一键回填检索语句与模式，便于日常排障复用。</div>
+      <div id="savedList"><div class="v2-loading">加载中…</div></div>
+    </div>
+  </section>
+</div>
+
+<script src="/static/ops-ui.js"></script>
+<script src="/static/v2.js"></script>
+<script src="/static/ui-kit.js"></script>
+<script src="/static/confirm-modal.js"></script>
+<script>
+var E = V2.esc;
+var FIELDS = [], OPS = [], TEMPLATES = [];
+var S = { q:"", mode:"structured", hours:"24", level:"", system:"", service:"",
+  limit:"50", offset:0, logic:"all", total:0, took:0, highlight:[], tab:"search" };
+var RC = { id:"", logic:"all" };
+
+function $(id){ return document.getElementById(id); }
+function bindSelects(root){
+  V2.enhance(root || document);
+  if(window.OpsUI && OpsUI.syncCombos) OpsUI.syncCombos(root || document);
+}
+function fieldOpts(sel){ V2.fillSelect(sel, FIELDS.map(function(f){return {value:f.key,title:f.title};}), "选择字段", sel.value); }
+function opOpts(sel){ V2.fillSelect(sel, OPS.map(function(o){return {value:o.key,title:o.name};}), "运算符", sel.value); }
+
+function condRow(c, box, tag){
+  c = c || {field:"level", op:"eq", value:""};
+  var d = document.createElement("div");
+  d.className = "v2-cond";
+  d.innerHTML = '<div class="v2-field"><label>字段</label><select class="v2-sel f-field"></select></div>' +
+    '<div class="v2-field op"><label>运算符</label><select class="v2-sel f-op"></select></div>' +
+    '<div class="v2-field grow"><label>值</label><input class="v2-in f-val" placeholder="输入匹配值，支持正则"></div>' +
+    '<button type="button" class="v2-btn sm danger" data-del="1">移除</button>';
+  box.appendChild(d);
+  fieldOpts(d.querySelector(".f-field"));
+  opOpts(d.querySelector(".f-op"));
+  d.querySelector(".f-field").value = c.field || "level";
+  d.querySelector(".f-op").value = c.op || "eq";
+  d.querySelector(".f-val").value = c.value || "";
+  d.querySelector("[data-del]").onclick = function(){ d.remove(); bindSelects(box); };
+  bindSelects(d);
+  return d;
+}
+function readConds(box){
+  return Array.prototype.slice.call(box.querySelectorAll(".v2-cond")).map(function(r){
+    return { field:r.querySelector(".f-field").value,
+      op:r.querySelector(".f-op").value,
+      value:r.querySelector(".f-val").value.trim() };
+  }).filter(function(c){ return c.field && (c.value || c.op === "exists"); });
+}
+
+function params(extra){
+  var p = new URLSearchParams();
+  ["q","mode","hours","level","system","service","limit","logic"].forEach(function(k){
+    if(S[k] !== "" && S[k] != null) p.set(k, S[k]);
+  });
+  p.set("offset", S.offset);
+  var cs = readConds($("conds"));
+  if(cs.length) p.set("conditions", JSON.stringify(cs));
+  if(extra) Object.keys(extra).forEach(function(k){ p.set(k, extra[k]); });
+  return p;
+}
+function exportUrl(fmt){
+  return "/api/export?kind=log&fmt=" + fmt + "&" + params({limit:"500"}).toString();
+}
+
+function renderTemplates(){
+  $("templates").innerHTML = '<span class="v2-muted" style="font-size:11.5px;align-self:center">快捷语句：</span>' +
+    (TEMPLATES||[]).map(function(t){
+      return '<button type="button" class="v2-chip" data-q="'+E(t.q)+'" title="'+E(t.desc)+'">'+E(t.name)+"</button>";
+    }).join("");
+  $("templates").querySelectorAll("[data-q]").forEach(function(b){
+    b.onclick = function(){ $("q").value = b.dataset.q; S.q = b.dataset.q; S.offset=0; search(); };
+  });
+}
+function renderFacets(facets){
+  var names = {level:"级别",system:"业务系统",service:"服务",err_code:"错误码",
+               http_status:"状态码",biz_type:"业务类型"};
+  var keys = Object.keys(facets||{}).filter(function(k){return (facets[k]||[]).length;});
+  if(!keys.length){ $("facets").innerHTML = '<h3>字段分布</h3><div class="v2-muted" style="font-size:11.5px">暂无可聚合字段</div>'; return; }
+  $("facets").innerHTML = "<h3>字段分布</h3>" + keys.map(function(k){
+    return '<div class="fg"><div class="fl">'+E(names[k]||k)+'</div>' +
+      facets[k].map(function(x){
+        return '<div class="fi" data-f="'+E(k)+'" data-v="'+E(x.value)+'"><span>'+E(x.value)+
+          '</span><b>'+x.count+"</b></div>";
+      }).join("") + "</div>";
+  }).join("");
+  $("facets").querySelectorAll(".fi").forEach(function(it){
+    it.onclick = function(){
+      var f = it.dataset.f, v = it.dataset.v;
+      if(f === "level"){ $("level").value = v; S.level = v; }
+      else if(f === "system"){ $("system").value = v; S.system = v; }
+      else if(f === "service"){ $("service").value = v; S.service = v; }
+      else condRow({field:f, op:"eq", value:v}, $("conds"));
+      bindSelects(document);
+      S.offset = 0; search();
+      V2.toast("已追加筛选：" + f + " = " + v);
+    };
+  });
+}
+function renderRows(d){
+  if(!d.rows || !d.rows.length){
+    $("results").innerHTML = '<div class="v2-empty">没有命中的日志，试试放宽条件或扩大时间范围</div>';
+    return;
+  }
+  var cols = [["time","时间"],["level","级别"],["system","业务系统"],["service","服务"],
+    ["host","主机"],["http_status","状态"],["duration_ms","耗时"],["err_code","错误码"],
+    ["api","接口"],["trace_id","TraceID"],["message","原始日志"]];
+  var h = '<div class="v2-table-wrap"><table class="v2-tb"><thead><tr>' +
+    cols.map(function(c){return "<th>"+c[1]+"</th>";}).join("") + "</tr></thead><tbody>";
+  d.rows.forEach(function(r,i){
+    h += '<tr data-i="'+i+'" style="cursor:pointer">' + cols.map(function(c){
+      var v = r[c[0]] == null ? "" : String(r[c[0]]);
+      if(c[0] === "message") return '<td class="msg">'+V2.highlight(v.length>220?v.slice(0,220)+"…":v, d.highlight)+"</td>";
+      if(c[0] === "level"){
+        var cls = /ERROR|FATAL/.test(v)?"red":(/WARN/.test(v)?"warn":"");
+        return '<td><span class="v2-tag '+cls+'">'+E(v)+"</span></td>";
+      }
+      return "<td>"+E(v.length>60?v.slice(0,60)+"…":v)+"</td>";
+    }).join("") + "</tr>";
+    h += '<tr class="detail" data-d="'+i+'" style="display:none"><td colspan="'+cols.length+'">' +
+      '<div class="v2-mono" style="white-space:pre-wrap;line-height:1.7">'+E(JSON.stringify(r.fields||{},null,2))+
+      '</div><div class="v2-muted" style="margin-top:6px">完整原始日志：'+E(r.message||"")+"</div></td></tr>";
+  });
+  h += "</tbody></table></div>";
+  $("results").innerHTML = h;
+  $("results").querySelectorAll("tr[data-i]").forEach(function(tr){
+    tr.onclick = function(){
+      var dtr = $("results").querySelector('tr[data-d="'+tr.dataset.i+'"]');
+      if(dtr) dtr.style.display = dtr.style.display === "none" ? "table-row" : "none";
+    };
+  });
+}
+
+async function search(){
+  $("results").innerHTML = '<div class="v2-loading">检索中…</div>';
+  try{
+    var d = await V2.api("/api/ext/v2/log/search?" + params().toString());
+    FIELDS = d.fields || FIELDS; OPS = d.ops || OPS;
+    if(d.templates && !TEMPLATES.length){ TEMPLATES = d.templates; renderTemplates(); }
+    S.total = d.total; S.took = d.took_ms; S.highlight = d.highlight || [];
+    $("hitTag").textContent = "命中 " + d.total + " 条 · " + d.took_ms + "ms";
+    $("resultMeta").textContent = "命中 " + d.total + " 条｜第 " +
+      (Math.floor(S.offset/S.limit)+1) + " 页｜" + (d.mode==="raw"?"原始日志全文":"结构化字段") +
+      "｜耗时 " + d.took_ms + "ms";
+    $("expCsv").href = exportUrl("csv");
+    $("expJson").href = exportUrl("json");
+    renderFacets(d.facets);
+    renderRows(d);
+    // 首次检索后把字段值填充到下拉框，支持输入模糊匹配
+    var lv = S.level, sy = S.system, sv = S.service;
+    V2.fillSelect($("level"), (d.facets.level||[]).map(function(x){return x.value;}), "全部级别", lv);
+    V2.fillSelect($("system"), (d.facets.system||[]).map(function(x){return x.value;}), "全部系统", sy);
+    V2.fillSelect($("service"), (d.facets.service||[]).map(function(x){return x.value;}), "全部服务", sv);
+    bindSelects(document);
+    $("prevBtn").disabled = S.offset <= 0;
+    $("nextBtn").disabled = S.offset + Number(S.limit) >= d.total;
+  }catch(ex){
+    $("results").innerHTML = '<div class="v2-empty">检索失败：'+E(ex.message)+"</div>";
+    $("hitTag").textContent = "检索失败";
+  }
+}
+
+/* ---------- 告警规则 ---------- */
+async function loadRules(){
+  $("ruleList").innerHTML = '<div class="v2-loading">加载中…</div>';
+  try{
+    var d = await V2.api("/api/ext/v2/log/rules");
+    FIELDS = d.fields || FIELDS; OPS = d.ops || OPS;
+    var rs = d.rules || [];
+    $("ruleKpis").innerHTML =
+      '<div class="v2-kpi"><div class="l">规则总数</div><div class="v">'+rs.length+'</div><div class="s">自定义结构化规则</div></div>' +
+      '<div class="v2-kpi"><div class="l">已启用</div><div class="v">'+rs.filter(function(x){return x.enabled;}).length+'</div><div class="s">接入时实时求值</div></div>' +
+      '<div class="v2-kpi"><div class="l">累计命中</div><div class="v">'+rs.reduce(function(a,x){return a+V2.num(x.hits);},0)+'</div><div class="s">次生成告警</div></div>' +
+      '<div class="v2-kpi"><div class="l">可配字段</div><div class="v">'+FIELDS.length+'</div><div class="s">'+OPS.length+' 种运算符</div></div>';
+    if(!rs.length){ $("ruleList").innerHTML = '<div class="v2-empty">暂无规则，点击「新建规则」创建第一条</div>'; return; }
+    $("ruleList").innerHTML = '<div class="v2-table-wrap"><table class="v2-tb"><thead><tr>' +
+      "<th>规则名称</th><th>匹配条件</th><th>窗口/阈值</th><th>级别</th><th>状态</th><th>命中</th><th>操作</th>" +
+      "</tr></thead><tbody>" + rs.map(function(r){
+        var cs = (r.conditions||[]).map(function(c){
+          var f = (FIELDS.filter(function(x){return x.key===c.field;})[0]||{}).title || c.field;
+          var o = (OPS.filter(function(x){return x.key===c.op;})[0]||{}).name || c.op;
+          return E(f)+" "+E(o)+" "+E(c.value||"");
+        }).join(" <b>"+(r.logic==="any"?"OR":"AND")+"</b> ");
+        return "<tr><td><b>"+E(r.name)+"</b><div class='v2-muted' style='font-size:11px'>按 "+E(r.group_by||"system")+" 分组 · 冷却 "+r.cooldown_min+" 分钟</div></td>" +
+          "<td>"+(cs||'<span class="v2-muted">无条件（匹配全部日志）</span>')+"</td>" +
+          "<td>"+r.window_min+" 分钟 / "+r.threshold+" 条</td>" +
+          "<td><span class='v2-tag warn'>"+E(r.level)+"</span></td>" +
+          "<td>"+(r.enabled?'<span class="v2-tag">启用</span>':'<span class="v2-tag gray">停用</span>')+"</td>" +
+          "<td>"+V2.num(r.hits)+"</td>" +
+          "<td><button type='button' class='v2-btn sm' data-edit='"+E(r.id)+"'>编辑</button> " +
+          "<button type='button' class='v2-btn sm danger' data-del='"+E(r.id)+"'>删除</button></td></tr>";
+      }).join("") + "</tbody></table></div>";
+    $("ruleList").querySelectorAll("[data-edit]").forEach(function(b){
+      b.onclick = function(){
+        var r = rs.filter(function(x){return x.id===b.dataset.edit;})[0];
+        if(r) openRuleForm(r);
+      };
+    });
+    $("ruleList").querySelectorAll("[data-del]").forEach(function(b){
+      b.onclick = async function(){
+        if(!(await confirmModal("删除规则","确认删除该日志告警规则？",true))) return;
+        try{ await V2.api("/api/ext/v2/log/rules/delete",{method:"POST",body:{id:b.dataset.del}});
+          V2.toast("规则已删除"); loadRules(); }catch(e){ V2.toast("删除失败："+e.message); }
+      };
+    });
+  }catch(ex){ $("ruleList").innerHTML = '<div class="v2-empty">加载失败：'+E(ex.message)+"</div>"; }
+}
+function openRuleForm(r){
+  RC = { id:(r&&r.id)||"", logic:(r&&r.logic)||"all" };
+  $("ruleForm").style.display = "block";
+  $("ruleFormTitle").textContent = r ? "编辑规则：" + r.name : "新建规则";
+  $("rName").value = r ? r.name : "";
+  $("rWindow").value = r ? r.window_min : 5;
+  $("rThreshold").value = r ? r.threshold : 3;
+  $("rCooldown").value = r ? r.cooldown_min : 10;
+  $("rLevel").value = r ? r.level : "严重";
+  $("rGroup").value = r ? (r.group_by||"system") : "system";
+  $("rEnabled").value = r && !r.enabled ? "0" : "1";
+  $("rMsg").value = r ? (r.message||"") : "";
+  $("rConds").innerHTML = "";
+  var cs = (r && r.conditions) || [{field:"err_code",op:"eq",value:"ETIMEOUT"}];
+  cs.forEach(function(c){ condRow(c, $("rConds")); });
+  $("rLogicSeg").querySelectorAll("button").forEach(function(b){
+    b.classList.toggle("on", b.dataset.l === RC.logic);
+  });
+  bindSelects($("ruleForm"));
+  $("ruleForm").scrollIntoView({behavior:"smooth",block:"start"});
+}
+async function saveRule(){
+  var name = $("rName").value.trim();
+  if(!name){ V2.toast("请填写规则名称"); return; }
+  var body = { id:RC.id, name:name, logic:RC.logic,
+    window_min:V2.num($("rWindow").value,5), threshold:V2.num($("rThreshold").value,3),
+    cooldown_min:V2.num($("rCooldown").value,10), level:$("rLevel").value,
+    group_by:$("rGroup").value, enabled:Number($("rEnabled").value),
+    message:$("rMsg").value.trim(), conditions:readConds($("rConds")) };
+  try{
+    var d = await V2.api("/api/ext/v2/log/rules/save",{method:"POST",body:body});
+    V2.toast(d.message||"规则已保存");
+    $("ruleForm").style.display = "none";
+    loadRules();
+  }catch(e){ V2.toast("保存失败："+e.message); }
+}
+
+/* ---------- 常用查询 ---------- */
+async function loadSaved(){
+  $("savedList").innerHTML = '<div class="v2-loading">加载中…</div>';
+  try{
+    var d = await V2.api("/api/ext/v2/log/saved");
+    var qs = d.queries||[];
+    if(!qs.length){ $("savedList").innerHTML = '<div class="v2-empty">暂无保存的查询，可在检索页点击「★ 保存当前查询」</div>'; return; }
+    $("savedList").innerHTML = '<div class="v2-table-wrap"><table class="v2-tb"><thead><tr>' +
+      "<th>名称</th><th>检索语句</th><th>模式</th><th>操作</th></tr></thead><tbody>" +
+      qs.map(function(x){
+        return "<tr><td><b>"+E(x.name)+"</b></td><td class='v2-mono'>"+E(x.q)+"</td>" +
+          "<td>"+(x.mode==="raw"?"原始日志":"结构化")+"</td>" +
+          "<td><button type='button' class='v2-btn sm' data-use='"+E(x.id)+"' data-q='"+E(x.q)+"'>应用</button> " +
+          "<button type='button' class='v2-btn sm danger' data-del='"+E(x.id)+"'>删除</button></td></tr>";
+      }).join("") + "</tbody></table></div>";
+    $("savedList").querySelectorAll("[data-use]").forEach(function(b){
+      b.onclick = function(){
+        $("q").value = b.dataset.q; S.q=b.dataset.q; S.offset=0;
+        switchTab("search"); search();
+      };
+    });
+    $("savedList").querySelectorAll("[data-del]").forEach(function(b){
+      b.onclick = async function(){
+        try{ await V2.api("/api/ext/v2/log/saved/delete",{method:"POST",body:{id:b.dataset.del}});
+          V2.toast("已删除"); loadSaved(); }catch(e){ V2.toast("删除失败："+e.message); }
+      };
+    });
+  }catch(e){ $("savedList").innerHTML = '<div class="v2-empty">加载失败：'+E(e.message)+"</div>"; }
+}
+
+function switchTab(t){
+  S.tab = t;
+  $("tabs").querySelectorAll("button").forEach(function(b){ b.classList.toggle("on", b.dataset.tab===t); });
+  ["search","rules","saved"].forEach(function(x){ $("pane-"+x).style.display = x===t?"block":"none"; });
+  $("crumbTitle").textContent = t==="search"?"日志检索":(t==="rules"?"日志告警规则":"常用查询");
+  if(t==="rules") loadRules();
+  if(t==="saved") loadSaved();
+}
+
+/* ---------- 事件绑定 ---------- */
+$("tabs").querySelectorAll("button").forEach(function(b){
+  b.onclick = function(){ switchTab(b.dataset.tab); };
+});
+$("modeSeg").querySelectorAll("button").forEach(function(b){
+  b.onclick = function(){
+    S.mode = b.dataset.m;
+    $("modeSeg").querySelectorAll("button").forEach(function(x){ x.classList.toggle("on", x===b); });
+    S.offset=0; search();
+  };
+});
+$("logicSeg").querySelectorAll("button").forEach(function(b){
+  b.onclick = function(){
+    S.logic = b.dataset.l;
+    $("logicSeg").querySelectorAll("button").forEach(function(x){ x.classList.toggle("on", x===b); });
+  };
+});
+$("rLogicSeg").querySelectorAll("button").forEach(function(b){
+  b.onclick = function(){
+    RC.logic = b.dataset.l;
+    $("rLogicSeg").querySelectorAll("button").forEach(function(x){ x.classList.toggle("on", x===b); });
+  };
+});
+$("addCond").onclick = function(){ condRow({field:"level",op:"eq",value:"ERROR"}, $("conds")); };
+$("rAddCond").onclick = function(){ condRow({field:"err_code",op:"eq",value:""}, $("rConds")); };
+$("q").addEventListener("keydown", function(e){ if(e.key==="Enter"){ S.q=this.value; S.offset=0; search(); } });
+$("searchBtn").onclick = function(){ S.q=$("q").value; S.offset=0; search(); };
+$("resetBtn").onclick = function(){
+  S.q=""; S.level=""; S.system=""; S.service=""; S.offset=0; S.logic="all";
+  $("q").value=""; $("level").value=""; $("system").value=""; $("service").value="";
+  $("conds").innerHTML="";
+  $("logicSeg").querySelectorAll("button").forEach(function(x){ x.classList.toggle("on", x.dataset.l==="all"); });
+  bindSelects(document); search();
+};
+["hours","limit"].forEach(function(id){
+  $(id).addEventListener("change", function(){ S[id]=this.value; S.offset=0; search(); });
+});
+["level","system","service"].forEach(function(id){
+  $(id).addEventListener("change", function(){ S[id]=this.value; S.offset=0; search(); });
+});
+$("prevBtn").onclick = function(){ S.offset=Math.max(0,S.offset-Number(S.limit)); search(); };
+$("nextBtn").onclick = function(){ S.offset+=Number(S.limit); search(); };
+$("saveQueryBtn").onclick = async function(){
+  var q=$("q").value.trim();
+  if(!q){ V2.toast("请先输入检索语句"); return; }
+  try{ await V2.api("/api/ext/v2/log/saved/save",{method:"POST",body:{name:q.slice(0,30),q:q,mode:S.mode}});
+    V2.toast("已保存到常用查询"); }catch(e){ V2.toast("保存失败："+e.message); }
+};
+$("expCsv").onclick = function(e){ e.preventDefault(); V2.download(exportUrl("csv"),"logs.csv").catch(function(x){V2.toast(x.message);}); };
+$("expJson").onclick = function(e){ e.preventDefault(); V2.download(exportUrl("json"),"logs.json").catch(function(x){V2.toast(x.message);}); };
+$("newRuleBtn").onclick = function(){ openRuleForm(null); };
+$("rCancelBtn").onclick = function(){ $("ruleForm").style.display="none"; };
+$("rSaveBtn").onclick = saveRule;
+$("evalBtn").onclick = async function(){
+  try{ var d = await V2.api("/api/ext/v2/log/rules/eval",{method:"POST",body:{hours:1}});
+    V2.toast("求值完成：扫描 "+d.evaluated+" 条，触发 "+d.fired+" 条告警"); loadRules();
+  }catch(e){ V2.toast("求值失败："+e.message); }
+};
+
+/* ---------- 初始化 ---------- */
+(async function init(){
+  if(V2.q("tab") === "rules") switchTab("rules");
+  if(V2.q("mode") === "structured"){ S.mode="structured"; }
+  // 全局命令面板 / 帮助中心可带 ?q= 直达检索结果
+  if(V2.q("q")){ $("q").value = V2.q("q"); }
+  try{
+    var d = await V2.api("/api/ext/v2/log/rules");
+    FIELDS = d.fields||[]; OPS = d.ops||[];
+    var s = await V2.api("/api/ext/v2/log/search?" + params({limit:"1"}).toString());
+    TEMPLATES = s.templates||[]; renderTemplates();
+  }catch(e){ /* 检索页仍可用 */ }
+  condRow({field:"level",op:"eq",value:""}, $("conds"));
+  bindSelects(document);
+  search();
+})();
+</script>
+<script src="/static/platform-polish.js"></script>
+<script src="/static/ai-assistant.js"></script>
+</body>
+</html>

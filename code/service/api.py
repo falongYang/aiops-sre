@@ -1,0 +1,1258 @@
+# -*- coding: utf-8 -*-
+"""HTTP API 层：路由分发、会话鉴权、RBAC 拦截、静态资源、兼容旧指标接口。"""
+import json
+import os
+import time
+import urllib.parse
+import http.cookies
+from http.server import BaseHTTPRequestHandler
+
+from service import screen_templates as ST
+
+APP = None  # 由 server.py 启动时注入：{"store","iam","factory","web_dir"}
+
+
+def _send_json(handler, code, obj):
+    body = json.dumps(obj, ensure_ascii=False).encode("utf-8")
+    handler.send_response(code)
+    handler.send_header("Content-Type", "application/json; charset=utf-8")
+    handler.send_header("Content-Length", str(len(body)))
+    handler.end_headers()
+    handler.wfile.write(body)
+
+
+def _send_file(handler, path, ctype):
+    try:
+        with open(path, "rb") as f:
+            body = f.read()
+    except Exception:
+        _send_json(handler, 404, {"error": "not found"})
+        return
+    handler.send_response(200)
+    handler.send_header("Content-Type", ctype)
+    handler.send_header("Content-Length", str(len(body)))
+    handler.end_headers()
+    handler.wfile.write(body)
+
+
+def _send_download(handler, body, filename, ctype):
+    handler.send_response(200)
+    handler.send_header("Content-Type", ctype)
+    handler.send_header("Content-Length", str(len(body)))
+    # Content-Disposition 头只允许 latin-1：中文文件名走 RFC 5987 filename*，
+    # 并提供 ASCII 兜底，避免 UnicodeEncodeError 打断连接
+    try:
+        fn = str(filename or "download")
+        fn.encode("latin-1")
+        disp = 'attachment; filename="%s"' % fn
+    except UnicodeEncodeError:
+        from urllib.parse import quote as _q
+        fn = str(filename or "download")
+        ascii_fb = fn.encode("ascii", "ignore").decode() or "download"
+        disp = ("attachment; filename=\"%s\"; filename*=UTF-8''%s"
+                % (ascii_fb, _q(fn)))
+    handler.send_header("Content-Disposition", disp)
+    handler.send_header("Cache-Control", "no-store")
+    handler.end_headers()
+    handler.wfile.write(body)
+
+
+def _flat_qs(qs):
+    """把 parse_qs 的 {k:[v]} 压平为 {k:v}，供导出/检索参数复用。"""
+    return {k: (v[0] if isinstance(v, list) and v else v) for k, v in (qs or {}).items()}
+
+
+CTYPES = {
+    ".html": "text/html; charset=utf-8",
+    ".js": "application/javascript; charset=utf-8",
+    ".css": "text/css; charset=utf-8",
+    ".json": "application/json; charset=utf-8",
+    ".png": "image/png",
+    ".svg": "image/svg+xml",
+}
+
+
+def _clamp_num(v, lo, hi, default):
+    """把自由布局坐标夹在合理范围内，避免脏数据撑破画布。"""
+    try:
+        n = float(v)
+    except (TypeError, ValueError):
+        return float(default)
+    if n != n:  # NaN
+        return float(default)
+    return max(lo, min(hi, n))
+
+
+def _norm_definition(defn):
+    """统一大屏 definition 为 {panels, linkage, layout, canvas}；兼容旧版「数组」格式。
+
+    layout: auto=12 列自动网格 / free=自由拖拽绝对定位（低代码设计器）。
+    panel.pos: 自由模式下的 {x,y,w,h}（像素），仅自由模式持久化。
+    """
+    if isinstance(defn, list):
+        panels, linkage, layout, canvas = defn, {}, "auto", {}
+    elif isinstance(defn, dict):
+        panels = defn.get("panels") or []
+        linkage = defn.get("linkage") or {}
+        layout = "free" if defn.get("layout") == "free" else "auto"
+        canvas = defn.get("canvas") or {}
+    else:
+        panels, linkage, layout, canvas = [], {}, "auto", {}
+    out = []
+    for p in panels:
+        if not isinstance(p, dict) or not p.get("source"):
+            continue
+        try:
+            span = int(p.get("span") or 1)
+        except (TypeError, ValueError):
+            span = 1
+        item = {
+            "source": p["source"], "title": p.get("title") or "",
+            "span": max(1, min(3, span)), "params": p.get("params") or {},
+            "link": bool(p.get("link")),
+        }
+        pos = p.get("pos")
+        if isinstance(pos, dict):
+            item["pos"] = {
+                "x": round(_clamp_num(pos.get("x"), 0, 8000, 0), 1),
+                "y": round(_clamp_num(pos.get("y"), 0, 8000, 0), 1),
+                "w": round(_clamp_num(pos.get("w"), 160, 8000, 340), 1),
+                "h": round(_clamp_num(pos.get("h"), 120, 8000, 220), 1),
+            }
+        out.append(item)
+    return {
+        "panels": out,
+        "linkage": {"enabled": bool(linkage.get("enabled")),
+                    "defaultSys": linkage.get("defaultSys") or ""},
+        "layout": layout,
+        "canvas": {"w": round(_clamp_num(canvas.get("w"), 800, 8000, 1600), 1),
+                   "h": round(_clamp_num(canvas.get("h"), 400, 8000, 900), 1)},
+    }
+
+
+# 平台权限点是「模块:菜单」语义（如 cmdb:assets / metric:catalog 都是查看菜单），
+# 因此不能用「非 view 后缀即写权限」来推断。这里显式列出写类权限点；
+# ext:admin 是种子角色中区分「可写角色」与「只读访客」的统一标志。
+_WRITE_HINT_SUFFIX = (":admin", ":write", ":manage", ":config", ":create", ":add",
+                      ":update", ":edit", ":delete", ":remove", ":save", ":publish",
+                      ":ingest", ":collect", ":parse", ":rules", ":rule", ":model",
+                      ":designer", ":defs", ":silence", ":channel", ":subscribe",
+                      ":compress", ":smart", ":ticket", ":discovery", ":changes",
+                      ":archive")
+_ADMIN_PERMS = (":admin", ":manage", ":config", ":write", ":delete", ":remove",
+                ":designer", ":defs", ":rule", ":super")
+
+
+def _perm_caps(perms):
+    """把 RBAC 权限点折算成前端可用的增删改查能力位（接口侧 IAM.check 仍是最终防线）。
+
+    只读访客拥有 22 个查看类菜单权限但不含任何写类权限点，故 create/update/delete 均为 False。
+    """
+    ps = [str(p) for p in (perms or [])]
+    if "*" in ps:
+        return {"read": True, "create": True, "update": True, "delete": True,
+                "export": True, "admin": True}
+    writer = "ext:admin" in ps or any(p.endswith(_WRITE_HINT_SUFFIX) for p in ps)
+    return {
+        "read": bool(ps),
+        "create": writer,
+        "update": writer,
+        "delete": writer or any(p.endswith(_ADMIN_PERMS) for p in ps),
+        "export": bool(ps),
+        "admin": False,
+    }
+
+
+def _definition_of(row):
+    """读取看板行中的 definition（可能是 JSON 字符串 / 旧数组 / 新对象）。"""
+    d = row.get("definition") if row else None
+    if isinstance(d, str):
+        try:
+            d = json.loads(d)
+        except (TypeError, ValueError):
+            d = []
+    return _norm_definition(d)
+
+
+# 旧版 CMDB 端点保持原样，由 do_GET/do_POST 中的既有分支处理
+_CMDB_LEGACY = ("/api/cmdb/changes", "/api/cmdb/change", "/api/cmdb/change/delete")
+
+
+def _cmdb_dispatch(handler, method, path, qs, payload):
+    """CMDB 统一分派：读操作需 cmdb:assets，写操作需 cmdb:admin。"""
+    s = _require_auth(handler)
+    if not s:
+        return _send_json(handler, 401, {"error": "未登录"})
+    if not APP["iam"].check(s["user"], "cmdb:assets"):
+        return _send_json(handler, 403, {"error": "无 CMDB 访问权限"})
+    svc = APP.get("cmdb")
+    if not svc:
+        return _send_json(handler, 503, {"error": "CMDB 服务未启用"})
+    try:
+        if method == "GET":
+            code, obj = svc.api_get(path, qs, s)
+        else:
+            if not APP["iam"].check(s["user"], "cmdb:admin"):
+                return _send_json(handler, 403, {"error": "无 CMDB 编辑权限（需 cmdb:admin）"})
+            code, obj = svc.api_post(path, payload, s)
+            APP["iam"].audit(s["user"], "cmdb:" + path.rsplit("/", 1)[-1],
+                             path, module="cmdb", target=str(
+                                 payload.get("id") or payload.get("name") or ""))
+        return _send_json(handler, code, obj)
+    except ValueError as e:
+        return _send_json(handler, 400, {"error": str(e)})
+    except Exception as e:
+        logger = __import__("logging").getLogger(__name__)
+        logger.warning("CMDB API 异常 %s: %s", path, e)
+        return _send_json(handler, 500, {"error": "CMDB 处理失败: %s" % str(e)[:160]})
+
+
+# AI 助手的「对话 / 自检」属于读性质的推理请求，只读账号也应可用；
+# 模板管理与用量清空仍是写操作，保持 ext:admin。
+_AI_READ_LIKE = ("/api/ext/ai/chat", "/api/ext/ai/selftest")
+
+
+def _ext_dispatch(handler, method, path, qs, payload):
+    """平台扩展统一分派：读需 ext:read，写需 ext:admin。"""
+    s = _require_auth(handler)
+    if not s:
+        return _send_json(handler, 401, {"error": "未登录"})
+    svc = APP.get("ext")
+    if not svc:
+        return _send_json(handler, 503, {"error": "扩展服务未启用"})
+    need = "ext:read" if (method == "GET" or path in _AI_READ_LIKE) else "ext:admin"
+    if not APP["iam"].check(s["user"], need):
+        return _send_json(handler, 403, {"error": "无权限：%s" % need})
+    # 系统管理接口单独校验，避免值班员因拥有 ext:admin 而越权改用户/角色/租户
+    if path.startswith("/api/ext/sys/") and not APP["iam"].check(s["user"], "sys:user:view"):
+        return _send_json(handler, 403, {"error": "无系统管理权限"})
+    try:
+        if method == "GET":
+            code, obj = svc.api_get(path, qs, s)
+        else:
+            code, obj = svc.api_post(path, payload, s)
+            APP["iam"].audit(s["user"], "ext:" + path.rsplit("/", 1)[-1],
+                             path[:120], module="ext",
+                             target=str(payload.get("id") or payload.get("name") or "")[:80])
+        return _send_json(handler, code, obj)
+    except ValueError as e:
+        return _send_json(handler, 400, {"error": str(e)})
+    except Exception as e:
+        __import__("logging").getLogger(__name__).warning(
+            "扩展 API 异常 %s: %s", path, e)
+        return _send_json(handler, 500, {"error": "扩展服务处理失败: %s" % str(e)[:200]})
+
+
+def _ext_public_push(handler, path, payload):
+    """外部告警/日志/指标推送：以接入源令牌鉴权，无需平台会话（多方式集成入口）。"""
+    svc = APP.get("ext")
+    if not svc:
+        return _send_json(handler, 503, {"error": "扩展服务未启用"})
+    # V2 接入工作台：按配置 ID + 令牌鉴权，复用同一 Mixin 真实入库
+    if path == "/api/ext/v2/ingest/push":
+        cid = str(payload.get("config_id") or payload.get("id") or "").strip()
+        token = str(payload.get("token") or "").strip()
+        if not cid:
+            return _send_json(handler, 401, {"error": "缺少 config_id"})
+        match = None
+        for tenant in APP["iam"].tenants:
+            cfg = svc.entity(tenant, "ingest_config", cid)
+            if not cfg or not cfg.get("enabled"):
+                continue
+            want = str(cfg.get("token") or "")
+            if want and want != token:
+                continue
+            match = (tenant, cfg)
+            break
+        if not match:
+            return _send_json(handler, 401, {"error": "接入配置不存在、已停用或令牌无效"})
+        try:
+            code, obj = svc.v2_api_post(
+                "/api/ext/v2/ingest/push", payload,
+                {"user": "integration", "tenant": match[0]})
+            return _send_json(handler, code, obj)
+        except ValueError as e:
+            return _send_json(handler, 400, {"error": str(e)})
+        except Exception as e:
+            return _send_json(handler, 500, {"error": "推送失败: %s" % str(e)[:160]})
+    token = str(payload.get("token") or "")
+    wanted = payload.get("source") or payload.get("source_id") or ""
+    kind = "alert_source" if "alert" in path else "log_source"
+    match = None
+    for tenant in APP["iam"].tenants:
+        for src in svc.entities(tenant, kind):
+            if not src.get("enabled"):
+                continue
+            if wanted and wanted not in (src.get("code"), src.get("id"), src.get("name")):
+                continue
+            if token and str(src.get("token") or "") == token:
+                match = (tenant, src)
+                break
+            if not token and "http" in (src.get("code") or src.get("kind") or ""):
+                match = (tenant, src)
+        if match:
+            break
+    if not match:
+        return _send_json(handler, 401, {"error": "接入令牌无效或接入源不存在"})
+    tenant, src = match
+    session = {"user": "integration", "tenant": tenant}
+    try:
+        if kind == "alert_source":
+            code, obj = svc.api_post("/api/ext/alert/push", dict(
+                payload, source=src.get("code")), session)
+        else:
+            code, obj = svc.api_post("/api/ext/log/push", dict(
+                payload, source_id=src.get("id")), session)
+        return _send_json(handler, code, obj)
+    except ValueError as e:
+        return _send_json(handler, 400, {"error": str(e)})
+    except Exception as e:
+        return _send_json(handler, 500, {"error": "推送失败: %s" % str(e)[:160]})
+
+
+def _get_cookie(handler, name):
+    c = handler.headers.get("Cookie")
+    if not c:
+        return None
+    sc = http.cookies.SimpleCookie()
+    try:
+        sc.load(c)
+    except Exception:
+        return None
+    m = sc.get(name)
+    return m.value if m else None
+
+
+def _require_auth(handler):
+    sid = _get_cookie(handler, "sid")
+    if not sid:
+        return None
+    s = APP["iam"].sessions.get(sid)
+    if not s:
+        return None
+    return s
+
+
+def _current_user(handler):
+    s = _require_auth(handler)
+    return s["user"] if s else "system"
+
+
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, *args):
+        pass  # 静默日志
+
+    def _read_body(self):
+        length = int(self.headers.get("Content-Length", 0) or 0)
+        if length <= 0:
+            return b""
+        return self.rfile.read(length)
+
+    # ---------------- GET ----------------
+    def do_GET(self):
+        parsed = urllib.parse.urlparse(self.path)
+        path = parsed.path
+        qs = urllib.parse.parse_qs(parsed.query)
+
+        # 静态资源
+        if path in ("/", "/index.html"):
+            return _send_file(self, os.path.join(APP["web_dir"], "portal.html"), CTYPES[".html"])
+        if path in ("/dashboard", "/dashboard.html"):
+            return _send_file(self, os.path.join(APP["web_dir"], "dashboard.html"), CTYPES[".html"])
+        if path in ("/screen-builder", "/screen-builder.html"):
+            return _send_file(self, os.path.join(APP["web_dir"], "screen-builder.html"), CTYPES[".html"])
+        if path in ("/dashboard-view", "/dashboard-view.html"):
+            return _send_file(self, os.path.join(APP["web_dir"], "dashboard-view.html"), CTYPES[".html"])
+        if path in ("/cmdb-console", "/cmdb-console.html"):
+            return _send_file(self, os.path.join(APP["web_dir"], "cmdb-console.html"), CTYPES[".html"])
+        if path in ("/ops-console", "/ops-console.html"):
+            return _send_file(self, os.path.join(APP["web_dir"], "ops-console.html"), CTYPES[".html"])
+        # 独立能力页：V2 术语字典 / 日志检索 / 指标趋势 / 接入工作台，
+        # V3 告警处置台 / API 文档中心
+        v2_pages = {
+            "/glossary": "glossary.html", "/log-explorer": "log-explorer.html",
+            "/log-ai": "log-ai.html",
+            "/metric-explorer": "metric-explorer.html", "/ingest-studio": "ingest-studio.html",
+            "/alert-console": "alert-console.html", "/api-docs": "api-docs.html",
+            "/share-view": "share-view.html", "/share-view.html": "share-view.html",
+        }
+        if path in v2_pages or path + ".html" in v2_pages:
+            fname = v2_pages.get(path) or v2_pages[path + ".html"]
+            return _send_file(self, os.path.join(APP["web_dir"], fname), CTYPES[".html"])
+        if path.startswith("/static/"):
+            rel = path[len("/static/"):]
+            fpath = os.path.join(APP["web_dir"], rel)
+            ext = os.path.splitext(rel)[1]
+            if os.path.isfile(fpath) and ext in CTYPES:
+                return _send_file(self, fpath, CTYPES[ext])
+            return _send_json(self, 404, {"error": "not found"})
+
+        if path == "/api/health":
+            return _send_json(self, 200, {"status": "ok"})
+
+        # ---- V4 站内信（登录即可，无需 ext:read/admin）----
+        svc4 = APP.get("ext")
+        if path == "/api/inbox/bell" and svc4:
+            s = _require_auth(self)
+            if not s:
+                return _send_json(self, 401, {"error": "未登录"})
+            return _send_json(self, 200, svc4.v4_bell(s["tenant"], {"user": s["user"]}))
+        if path == "/api/inbox/list" and svc4:
+            s = _require_auth(self)
+            if not s:
+                return _send_json(self, 401, {"error": "未登录"})
+            o = _flat_qs(qs)
+            o["user"] = s["user"]
+            return _send_json(self, 200, svc4.v4_inbox(s["tenant"], o))
+        if path == "/api/inbox/sub" and svc4:
+            s = _require_auth(self)
+            if not s:
+                return _send_json(self, 401, {"error": "未登录"})
+            return _send_json(self, 200, svc4.v4_sub_get(s["tenant"], {"user": s["user"]}))
+
+        # ---- V4 只读分享：免登录解析令牌并返回创建者视角的只读视图 ----
+        if path.startswith("/api/share/") and svc4:
+            token = path[len("/api/share/"):].strip("/")
+            try:
+                r = svc4.v4_share_resolve(token)
+                if not r.get("ok"):
+                    return _send_json(self, 404, r)
+                view = APP["factory"].build(r["by"] or "admin", r["tenant"],
+                                            r["module"], r["sub"])
+                # 只读分享：剥离操作按钮与行级动作，避免绕过权限
+                view.pop("actions", None)
+                for tb in [view] + (view.get("tables") or []):
+                    if isinstance(tb, dict):
+                        for row in (tb.get("rows") or []):
+                            if isinstance(row, dict):
+                                row.pop("__actions", None)
+                r["view"] = view
+                return _send_json(self, 200, r)
+            except ValueError as e:
+                return _send_json(self, 400, {"ok": False, "error": str(e)})
+            except Exception as e:
+                return _send_json(self, 500, {"ok": False,
+                                              "error": "分享解析失败: %s" % str(e)[:160]})
+
+        # ---- V4 报告快照下载（登录 + ext:read）----
+        if path == "/api/report/snap/export" and svc4:
+            s = _require_auth(self)
+            if not s:
+                return _send_json(self, 401, {"error": "未登录"})
+            if not APP["iam"].check(s["user"], "ext:read"):
+                return _send_json(self, 403, {"error": "无导出权限"})
+            o = _flat_qs(qs)
+            fmt = "csv" if str(o.get("fmt") or "").lower() == "csv" else "json"
+            try:
+                content, name, mime = svc4.v4_report_snap_export(
+                    s["tenant"], str(o.get("id") or ""), fmt)
+            except ValueError as e:
+                return _send_json(self, 400, {"error": str(e)})
+            except Exception as e:
+                return _send_json(self, 500, {"error": "导出失败: %s" % str(e)[:160]})
+            return _send_download(self, content, name, mime)
+
+        # ---- 统一数据导出（告警 / 指标 / 日志）----
+        if path == "/api/export":
+            s = _require_auth(self)
+            if not s:
+                return _send_json(self, 401, {"error": "未登录"})
+            if not APP["iam"].check(s["user"], "ext:read"):
+                return _send_json(self, 403, {"error": "无导出权限"})
+            svc = APP.get("ext")
+            if not svc:
+                return _send_json(self, 503, {"error": "扩展服务未启用"})
+            o = _flat_qs(qs)
+            kind = str(o.get("kind") or "alert").strip()
+            fmt = "json" if str(o.get("fmt") or "csv").lower() == "json" else "csv"
+            if kind not in ("alert", "log", "metric"):
+                return _send_json(self, 400, {"error": "导出类型只能是 alert / log / metric"})
+            try:
+                cols, rows = svc.v2_export(s["tenant"], kind, o)
+                body = svc.v2_serialize(cols, rows, fmt)
+            except ValueError as e:
+                return _send_json(self, 400, {"error": str(e)})
+            except Exception as e:
+                return _send_json(self, 500, {"error": "导出失败: %s" % str(e)[:160]})
+            name = "ops_%s_%s.%s" % (kind, time.strftime("%Y%m%d_%H%M%S"), fmt)
+            ctype = ("application/json; charset=utf-8" if fmt == "json"
+                     else "text/csv; charset=utf-8")
+            return _send_download(self, body, name, ctype)
+
+        # ---- 平台扩展统一入口 ----
+        if path.startswith("/api/ext/"):
+            return _ext_dispatch(self, "GET", path, qs, {})
+
+        if path == "/api/me":
+            s = _require_auth(self)
+            if not s:
+                return _send_json(self, 401, {"error": "未登录"})
+            uname = s["user"]
+            try:
+                ctx = APP["iam"].portal_context(uname, s["tenant"])
+            except Exception:
+                ctx = {"scope": {"label": "全部数据", "mode": "all"}, "quick": [],
+                       "is_admin": False, "perm_total": 0, "menu_modules": 0,
+                       "menu_subs": 0}
+            # 下发实际权限点，供前端对表格「增/删/改/查」操作做按钮级显隐控制。
+            # 超管为 ["*"]；接口侧的 IAM.check 仍是最终防线，前端仅做体验层收敛。
+            try:
+                perms = sorted(str(x) for x in APP["iam"].perms_of(uname))
+            except Exception:
+                perms = ["*"] if ctx.get("is_admin") else []
+            return _send_json(self, 200, {
+                "username": uname,
+                "tenant": s["tenant"],
+                "tenantName": APP["iam"].tenants.get(s["tenant"], s["tenant"]),
+                "tenants": [{"id": t, "name": n} for t, n in APP["iam"].tenants.items()
+                            if t in APP["iam"].accessible_tenants(uname)],
+                "menu": APP["iam"].visible_menu(uname),
+                "menu_aliases": __import__("service.iam", fromlist=["MENU_ALIASES"]).MENU_ALIASES,
+                "menu_titles": __import__("service.iam", fromlist=["MENU_TITLES"]).MENU_TITLES,
+                "roles": APP["iam"].users[uname]["roles"],
+                "scope": ctx.get("scope", {}),
+                "quick": ctx.get("quick", []),
+                "is_admin": ctx.get("is_admin", False),
+                "perms": perms,
+                "caps": _perm_caps(perms),
+                "perm_total": ctx.get("perm_total", 0),
+                "menu_modules": ctx.get("menu_modules", 0),
+                "menu_subs": ctx.get("menu_subs", 0),
+            })
+
+        if path == "/api/view":
+            s = _require_auth(self)
+            if not s:
+                return _send_json(self, 401, {"error": "未登录"})
+            module = (qs.get("module") or [""])[0]
+            sub = (qs.get("sub") or [""])[0]
+            perm = _perm_of(module, sub)
+            if perm and not APP["iam"].check(s["user"], perm):
+                return _send_json(self, 403, {"error": "无权限访问该模块", "perm": perm})
+            tenant = s["tenant"]
+            view = APP["factory"].build(s["user"], tenant, module, sub, params=qs)
+            return _send_json(self, 200, view)
+
+        if path == "/api/report/monthly":
+            from service import reporting as _rp
+            if not APP.get("engine") or not APP.get("tickets"):
+                return _send_json(self, 503, {"error": "未启用"})
+            s = _require_auth(self)
+            if not s:
+                return _send_json(self, 401, {"error": "未登录"})
+            month = (qs.get("month") or [""])[0]
+            rep = _rp.MonthlyReport(APP["store"], APP["engine"], APP["tickets"],
+                                    APP["lake"], APP["iam"]).build(s["tenant"], month or None)
+            return _send_json(self, 200, rep)
+
+        if path == "/api/report/monthly/export":
+            from service import reporting as _rp
+            if not APP.get("engine") or not APP.get("tickets"):
+                return _send_json(self, 503, {"error": "未启用"})
+            s = _require_auth(self)
+            if not s:
+                return _send_json(self, 401, {"error": "未登录"})
+            month = (qs.get("month") or [""])[0]
+            fmt = (qs.get("fmt") or ["html"])[0]
+            rp = _rp.MonthlyReport(APP["store"], APP["engine"], APP["tickets"],
+                                   APP["lake"], APP["iam"])
+            rep = rp.build(s["tenant"], month or None)
+            if fmt == "docx":
+                body = rp.to_docx(rep)
+                self.send_response(200)
+                self.send_header("Content-Type",
+                                 "application/vnd.openxmlformats-officedocument.wordprocessingml.document")
+                self.send_header("Content-Length", str(len(body)))
+                self.send_header("Content-Disposition",
+                                 'attachment; filename="monthly_report_%s.docx"' % rep["meta"]["month"])
+                self.end_headers()
+                self.wfile.write(body)
+                return
+            doc = rp.to_html(rep)
+            body = doc.encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Content-Disposition",
+                             'inline; filename="monthly_report_%s.html"' % rep["meta"]["month"])
+            self.end_headers()
+            self.wfile.write(body)
+            return
+
+        if path == "/api/engine/rules":
+            if not APP.get("engine"):
+                return _send_json(self, 503, {"error": "引擎未启用"})
+            return _send_json(self, 200, {"rules": APP["engine"].list_rules()})
+
+        if path == "/api/engine/alerts":
+            if not APP.get("engine"):
+                return _send_json(self, 503, {"error": "引擎未启用"})
+            tenant = _require_auth(self)["tenant"]
+            APP["engine"].evaluate(tenant)
+            return _send_json(self, 200, {"alerts": APP["engine"].active_alerts(tenant)})
+
+        if path == "/api/lake/info":
+            if not APP.get("lake"):
+                return _send_json(self, 503, {"error": "湖仓未启用"})
+            tenant = _require_auth(self)["tenant"]
+            return _send_json(self, 200, APP["lake"].info(tenant))
+
+        if path == "/api/notify/channels":
+            if not APP.get("notify"):
+                return _send_json(self, 503, {"error": "未启用"})
+            return _send_json(self, 200, {"channels": APP["notify"].list_channels()})
+
+        if path == "/api/notify/subs":
+            if not APP.get("notify"):
+                return _send_json(self, 503, {"error": "未启用"})
+            return _send_json(self, 200, {"subs": APP["notify"].list_subs()})
+
+        if path == "/api/alert/silences":
+            if not APP.get("engine"):
+                return _send_json(self, 503, {"error": "引擎未启用"})
+            return _send_json(self, 200, {"silences": APP["engine"].list_silences()})
+
+        # ---- CMDB 配置管理统一入口 ----
+        if path.startswith("/api/cmdb/") and path not in _CMDB_LEGACY:
+            return _cmdb_dispatch(self, "GET", path, qs, {})
+
+        if path == "/api/cmdb/changes":
+            try:
+                rows = APP["repo"].list_changes()
+            except Exception:
+                rows = []
+            return _send_json(self, 200, {"changes": rows})
+
+        # ---- 配置中心 ----
+        if path == "/api/config":
+            s = _require_auth(self)
+            if not s:
+                return _send_json(self, 401, {"error": "未登录"})
+            grp = (qs.get("grp") or [""])[0]
+            if grp:
+                cfg = APP["repo"].list_configs(grp)
+            else:
+                cfg = APP["repo"].list_configs()
+            out = [dict(c) for c in cfg]
+            for c in out:
+                if c.get("secret"):
+                    c["value"] = "******" if c.get("value") else ""
+            return _send_json(self, 200, {"configs": out})
+
+        # ---- 指标采集任务 ----
+        if path in ("/api/collect_tasks", "/api/collect_task/status"):
+            s = _require_auth(self)
+            if not s:
+                return _send_json(self, 401, {"error": "未登录"})
+            if not APP["iam"].check(s["user"], "metric:collect"):
+                return _send_json(self, 403, {"error": "无权限"})
+            if path == "/api/collect_task/status":
+                df = APP.get("dataflow")
+                rt = df.collect_runtime(s["tenant"]) if df else {
+                    "running": False, "enabled": False, "paused_count": 0,
+                    "paused_systems": [], "last_skipped": 0,
+                    "last_collect_ts": 0, "kafka_produced": 0}
+                rt["linked"] = bool(df)
+                if (qs.get("detail") or [""])[0] in ("1", "true", "yes"):
+                    rt["detail"] = df.collect_detail(s["tenant"]) if df else {}
+                return _send_json(self, 200, rt)
+            tasks = APP["repo"].list_collect_tasks(s["tenant"])
+            return _send_json(self, 200, {"tasks": [dict(t) for t in tasks]})
+
+        # ---- 大屏模板库 ----
+        if path == "/api/screen_templates" or path.startswith("/api/screen_templates/"):
+            s = _require_auth(self)
+            if not s:
+                return _send_json(self, 401, {"error": "未登录"})
+            if not APP["iam"].check(s["user"], "screen:designer"):
+                return _send_json(self, 403, {"error": "无权限"})
+            if path == "/api/screen_templates":
+                return _send_json(self, 200, {"templates": ST.list_templates()})
+            key = path[len("/api/screen_templates/"):].strip("/")
+            tpl = ST.get_template(key)
+            if not tpl:
+                return _send_json(self, 404, {"error": "模板不存在"})
+            return _send_json(self, 200, {"template": tpl})
+
+        # ---- 大屏看板 ----
+        if path == "/api/dashboards" or path.startswith("/api/dashboards/"):
+            s = _require_auth(self)
+            if not s:
+                return _send_json(self, 401, {"error": "未登录"})
+            if not APP["iam"].check(s["user"], "screen:designer"):
+                return _send_json(self, 403, {"error": "无权限"})
+            if path == "/api/dashboards":
+                status = (qs.get("status") or [""])[0]
+                ds = APP["repo"].list_dashboards(s["tenant"], status or None)
+                out = []
+                for d in ds:
+                    definition = _definition_of(d)
+                    out.append({"id": d["id"], "name": d["name"], "status": d["status"],
+                                "definition": definition, "linkage": definition["linkage"],
+                                "created_by": d.get("created_by"),
+                                "created": d.get("created"), "updated": d.get("updated")})
+                return _send_json(self, 200, {"dashboards": out})
+            did = path[len("/api/dashboards/"):]
+            d = APP["repo"].get_dashboard(did)
+            if not d or d.get("tenant") != s["tenant"]:
+                return _send_json(self, 404, {"error": "看板不存在"})
+            definition = _definition_of(d)
+            return _send_json(self, 200, {"dashboard": {"id": d["id"], "name": d["name"],
+                "status": d["status"], "definition": definition,
+                "linkage": definition["linkage"], "created_by": d.get("created_by"),
+                "created": d.get("created"), "updated": d.get("updated")}})
+
+        # ---- 审计 ----
+        if path == "/api/audit":
+            s = _require_auth(self)
+            if not s:
+                return _send_json(self, 401, {"error": "未登录"})
+            action = (qs.get("action") or [""])[0]
+            module = (qs.get("module") or [""])[0]
+            limit = int((qs.get("limit") or ["300"])[0])
+            try:
+                rows = APP["repo"].list_audit(limit, action or None, module or None)
+            except Exception:
+                rows = []
+            return _send_json(self, 200, {"audit": rows})
+
+        # ---- 自监控 ----
+        if path == "/api/sysmon":
+            s = _require_auth(self)
+            if not s:
+                return _send_json(self, 401, {"error": "未登录"})
+            dfm = APP.get("dataflow")
+            health = dfm.health() if dfm else []
+            snap = dfm.snapshot() if dfm else {}
+            return _send_json(self, 200, {"health": health, "stats": snap,
+                                          "enabled": bool(snap.get("enabled"))})
+
+        if path == "/api/v1/metrics/alert_top10":
+            apikey = (qs.get("apikey") or [""])[0]
+            if apikey != "demo-key":
+                return _send_json(self, 401, {"error": "invalid apikey"})
+            tenant = (qs.get("tenant") or ["hq"])[0]
+            top = APP["store"].top10_by_alerts(tenant)
+            return _send_json(self, 200, {
+                "tenant": tenant,
+                "data": [{"name": s.name, "dept": s.dept, "alerts": s.alerts} for s in top],
+            })
+
+        return _send_json(self, 404, {"error": "not found"})
+
+    # ---------------- POST ----------------
+    def do_POST(self):
+        parsed = urllib.parse.urlparse(self.path)
+        path = parsed.path
+        body = self._read_body()
+        try:
+            payload = json.loads(body.decode("utf-8")) if body else {}
+        except Exception:
+            payload = {}
+
+        if path == "/api/login":
+            uname = payload.get("username", "")
+            pwd = payload.get("password", "")
+            sid = APP["iam"].login(uname, pwd)
+            if not sid:
+                # 登录失败入审计（V4 审计增强：含来源 IP）
+                try:
+                    APP["iam"].audit(uname or "-", "login_failed", "用户名或密码错误",
+                                     ip=self.client_address[0], level="warn")
+                except Exception:
+                    pass
+                return _send_json(self, 401, {"error": "用户名或密码错误"})
+            sc = http.cookies.SimpleCookie()
+            sc["sid"] = sid
+            sc["sid"]["path"] = "/"
+            sc["sid"]["httponly"] = "1"
+            sc["sid"]["max-age"] = str(APP["iam"].sessions.session_life)
+            self.send_response(200)
+            self.send_header("Set-Cookie", sc.output(header="").strip())
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            body2 = json.dumps({"ok": True, "username": uname}).encode("utf-8")
+            self.send_header("Content-Length", str(len(body2)))
+            self.end_headers()
+            self.wfile.write(body2)
+            APP["iam"].audit(uname, "login", "登录成功")
+            return
+
+        # ---- V4 站内信写操作（登录即可，无需 ext:admin）----
+        svc4 = APP.get("ext")
+        if path in ("/api/inbox/read", "/api/inbox/read-all", "/api/inbox/sub/save") and svc4:
+            s = _require_auth(self)
+            if not s:
+                return _send_json(self, 401, {"error": "未登录"})
+            try:
+                if path == "/api/inbox/read":
+                    r = svc4.v4_inbox_read(s["tenant"], payload or {}, s["user"])
+                elif path == "/api/inbox/read-all":
+                    r = svc4.v4_inbox_read_all(s["tenant"], payload or {}, s["user"])
+                else:
+                    r = svc4.v4_sub_save(s["tenant"], payload or {}, s["user"])
+            except ValueError as e:
+                return _send_json(self, 400, {"error": str(e)})
+            except Exception as e:
+                return _send_json(self, 500, {"error": "处理失败: %s" % str(e)[:160]})
+            return _send_json(self, 200, r)
+
+        # ---- 外部系统告警 / 日志推送（令牌鉴权，无需登录）----
+        if path in ("/api/ext/alert/push", "/api/ext/log/push",
+                    "/api/ext/v2/ingest/push") and not _require_auth(self):
+            return _ext_public_push(self, path, payload)
+
+        if path == "/api/logout":
+            sid = _get_cookie(self, "sid")
+            if sid:
+                APP["iam"].sessions.delete(sid)
+            return _send_json(self, 200, {"ok": True})
+
+        if path == "/api/tenant/switch":
+            s = _require_auth(self)
+            if not s:
+                return _send_json(self, 401, {"error": "未登录"})
+            tid = payload.get("tenant", "")
+            if tid not in APP["iam"].accessible_tenants(s["user"]):
+                return _send_json(self, 403, {"error": "无权切换到该租户"})
+            sid = _get_cookie(self, "sid")
+            APP["iam"].sessions.set_tenant(sid, tid)
+            APP["iam"].audit(s["user"], "tenant_switch", tid)
+            return _send_json(self, 200, {"ok": True, "tenant": tid})
+
+        # ---- 规则引擎 ----
+        if path == "/api/engine/rule":
+            if not APP.get("engine"):
+                return _send_json(self, 503, {"error": "引擎未启用"})
+            r = APP["engine"].add_rule(__import__("service.engine", fromlist=["Rule"]).Rule(
+                __import__("uuid").uuid4().hex[:8],
+                payload.get("name", "新规则"),
+                payload.get("target", "all"),
+                payload.get("metric", "alerts"),
+                payload.get("op", ">"),
+                float(payload.get("threshold", 0)),
+                payload.get("level", "一般"),
+            ))
+            APP["iam"].audit(_current_user(self), "rule_add", r.id)
+            return _send_json(self, 200, {"ok": True, "rule": r.to_dict()})
+
+        if path == "/api/engine/rule/toggle":
+            if not APP.get("engine"):
+                return _send_json(self, 503, {"error": "引擎未启用"})
+            ok = APP["engine"].set_enabled(payload.get("id"), bool(payload.get("enabled")))
+            APP["iam"].audit(_current_user(self), "rule_toggle", "%s=%s" % (payload.get("id"), payload.get("enabled")))
+            return _send_json(self, 200, {"ok": ok})
+
+        if path == "/api/engine/rule/delete":
+            if not APP.get("engine"):
+                return _send_json(self, 503, {"error": "引擎未启用"})
+            ok = APP["engine"].delete_rule(payload.get("id"))
+            APP["iam"].audit(_current_user(self), "rule_delete", payload.get("id"))
+            return _send_json(self, 200, {"ok": ok})
+
+        if path == "/api/engine/rule/update":
+            if not APP.get("engine"):
+                return _send_json(self, 503, {"error": "引擎未启用"})
+            rid = payload.get("id")
+            fields = {}
+            for c in ("name", "target", "metric", "op", "threshold", "level", "enabled", "action"):
+                if c in payload and payload[c] not in (None, ""):
+                    if c == "threshold":
+                        try:
+                            fields[c] = float(payload[c])
+                        except (TypeError, ValueError):
+                            pass
+                    elif c == "enabled":
+                        fields[c] = bool(payload[c])
+                    else:
+                        fields[c] = payload[c]
+            ok = APP["engine"].update_rule(rid, fields)
+            APP["iam"].audit(_current_user(self), "rule_update", rid)
+            return _send_json(self, 200, {"ok": ok})
+
+        # ---- 工单流转 ----
+        if path == "/api/ticket/create":
+            if not APP.get("tickets"):
+                return _send_json(self, 503, {"error": "工单未启用"})
+            s = _require_auth(self)
+            tk = APP["tickets"].create(s["tenant"], payload.get("title", "未命名工单"),
+                                      payload.get("system", "-"), payload.get("level", "一般"),
+                                      payload.get("owner", s["user"]))
+            APP["iam"].audit(s["user"], "ticket_create", tk.id)
+            return _send_json(self, 200, {"ok": True, "ticket": tk.to_dict()})
+
+        if path == "/api/ticket/create_from_alert":
+            if not APP.get("tickets") or not APP.get("engine"):
+                return _send_json(self, 503, {"error": "未启用"})
+            s = _require_auth(self)
+            alert_id = payload.get("alert_id")
+            tenant = payload.get("tenant") or s["tenant"]
+            alert = None
+            for a in APP["engine"].alerts.values():
+                if a.id == alert_id and a.tenant == tenant:
+                    alert = a
+            if not alert:
+                return _send_json(self, 404, {"error": "告警不存在"})
+            tk = APP["tickets"].create(tenant, f"{alert.system} {alert.rule_name}",
+                                       alert.system, alert.level, "运维组", alert.id)
+            APP["engine"].bind_ticket(alert.id, tk.id)
+            APP["iam"].audit(s["user"], "ticket_from_alert", tk.id)
+            return _send_json(self, 200, {"ok": True, "ticket": tk.to_dict()})
+
+        if path == "/api/ticket/transition":
+            if not APP.get("tickets"):
+                return _send_json(self, 503, {"error": "工单未启用"})
+            ok, msg = APP["tickets"].transition(payload.get("id"), payload.get("to"), payload.get("by"))
+            if ok:
+                APP["iam"].audit(_current_user(self), "ticket_transition",
+                                 "%s->%s" % (payload.get("id"), payload.get("to")))
+            return _send_json(self, 200 if ok else 400, {"ok": ok, "msg": msg})
+
+        # ---- 通知渠道 ----
+        if path == "/api/notify/channels":
+            if not APP.get("notify"):
+                return _send_json(self, 503, {"error": "未启用"})
+            return _send_json(self, 200, {"channels": APP["notify"].list_channels()})
+
+        if path == "/api/notify/channel":
+            if not APP.get("notify"):
+                return _send_json(self, 503, {"error": "未启用"})
+            cfg = payload.get("config")
+            if isinstance(cfg, str):
+                try:
+                    cfg = json.loads(cfg) if cfg.strip() else {}
+                except Exception:
+                    cfg = {}
+            ch = APP["notify"].add_channel(payload.get("name", "新渠道"),
+                                          payload.get("ctype", "邮件"), cfg or {}, True)
+            APP["iam"].audit(_current_user(self), "channel_add", ch["id"])
+            return _send_json(self, 200, {"ok": True, "channel": ch})
+
+        if path == "/api/notify/channel/delete":
+            if not APP.get("notify"):
+                return _send_json(self, 503, {"error": "未启用"})
+            ok = APP["notify"].delete_channel(payload.get("id"))
+            APP["iam"].audit(_current_user(self), "channel_delete", payload.get("id"))
+            return _send_json(self, 200, {"ok": ok})
+
+        if path == "/api/notify/channel/toggle":
+            if not APP.get("notify"):
+                return _send_json(self, 503, {"error": "未启用"})
+            ok = APP["notify"].update_channel(payload.get("id"), {"enabled": bool(payload.get("enabled"))})
+            APP["iam"].audit(_current_user(self), "channel_toggle", "%s=%s" % (payload.get("id"), payload.get("enabled")))
+            return _send_json(self, 200, {"ok": ok})
+
+        if path == "/api/notify/channel/test":
+            if not APP.get("notify"):
+                return _send_json(self, 503, {"error": "未启用"})
+            res = APP["notify"].test_channel(payload.get("id"))
+            APP["iam"].audit(_current_user(self), "channel_test", payload.get("id"))
+            return _send_json(self, 200, res)
+
+        # ---- 告警订阅 / 通知策略 ----
+        if path == "/api/notify/subs":
+            if not APP.get("notify"):
+                return _send_json(self, 503, {"error": "未启用"})
+            return _send_json(self, 200, {"subs": APP["notify"].list_subs()})
+
+        if path == "/api/notify/sub":
+            if not APP.get("notify"):
+                return _send_json(self, 503, {"error": "未启用"})
+            rid = payload.get("rule_id")
+            rname = ""
+            if rid:
+                for r in APP["engine"].list_rules():
+                    if r["id"] == rid:
+                        rname = r["name"]
+                        break
+            s = APP["notify"].add_sub(payload.get("name", "新订阅"), rid, rname,
+                                      payload.get("channel_id"), payload.get("receiver", "-"),
+                                      payload.get("level_filter", "all"), True,
+                                      payload.get("freq", "实时"))
+            APP["iam"].audit(_current_user(self), "sub_add", s["id"])
+            return _send_json(self, 200, {"ok": True, "sub": s})
+
+        if path == "/api/notify/sub/delete":
+            if not APP.get("notify"):
+                return _send_json(self, 503, {"error": "未启用"})
+            ok = APP["notify"].delete_sub(payload.get("id"))
+            APP["iam"].audit(_current_user(self), "sub_delete", payload.get("id"))
+            return _send_json(self, 200, {"ok": ok})
+
+        if path == "/api/notify/sub/toggle":
+            if not APP.get("notify"):
+                return _send_json(self, 503, {"error": "未启用"})
+            ok = APP["notify"].toggle_sub(payload.get("id"), bool(payload.get("enabled")))
+            APP["iam"].audit(_current_user(self), "sub_toggle", "%s=%s" % (payload.get("id"), payload.get("enabled")))
+            return _send_json(self, 200, {"ok": ok})
+
+        # ---- 静默 / 维护窗口 ----
+        if path == "/api/alert/silences":
+            if not APP.get("engine"):
+                return _send_json(self, 503, {"error": "引擎未启用"})
+            return _send_json(self, 200, {"silences": APP["engine"].list_silences()})
+
+        if path == "/api/alert/silence":
+            if not APP.get("engine"):
+                return _send_json(self, 503, {"error": "引擎未启用"})
+            import time as _tm
+            s = APP["engine"].add_silence({
+                "id": __import__("uuid").uuid4().hex[:8],
+                "name": payload.get("name", "静默窗口"),
+                "scope_type": payload.get("scope_type", "all"),
+                "scope_value": payload.get("scope_value", "all"),
+                "level_filter": payload.get("level_filter", "all"),
+                "start_ts": _tm.time(),
+                "end_ts": _tm.time() + float(payload.get("window_minutes", 60)) * 60,
+                "reason": payload.get("reason", ""),
+                "created_by": _current_user(self),
+                "created": _tm.time(),
+            })
+            APP["iam"].audit(_current_user(self), "silence_add", s["id"])
+            return _send_json(self, 200, {"ok": True, "silence": s})
+
+        if path == "/api/alert/silence/delete":
+            if not APP.get("engine"):
+                return _send_json(self, 503, {"error": "引擎未启用"})
+            ok = APP["engine"].remove_silence(payload.get("id"))
+            APP["iam"].audit(_current_user(self), "silence_delete", payload.get("id"))
+            return _send_json(self, 200, {"ok": ok})
+
+        # ---- 平台扩展统一入口 ----
+        if path.startswith("/api/ext/"):
+            return _ext_dispatch(self, "POST", path, {}, payload)
+
+        # ---- CMDB 配置管理统一入口 ----
+        if path.startswith("/api/cmdb/") and path not in _CMDB_LEGACY:
+            return _cmdb_dispatch(self, "POST", path, {}, payload)
+
+        if path == "/api/cmdb/change":
+            import uuid as _uuid
+            import time as _tm
+            c = {
+                "id": _uuid.uuid4().hex[:10],
+                "sys_name": payload.get("sys_name", ""),
+                "ctype": payload.get("ctype", "配置变更"),
+                "applicant": payload.get("applicant") or _current_user(self),
+                "reason": payload.get("reason", ""),
+                "status": "审批中",
+                "created": _tm.time(),
+            }
+            APP["repo"].save_change(c)
+            APP["iam"].audit(_current_user(self), "change_add", c["id"])
+            return _send_json(self, 200, {"ok": True, "change": c})
+
+        if path == "/api/cmdb/change/delete":
+            APP["repo"].delete_change(payload.get("id"))
+            APP["iam"].audit(_current_user(self), "change_delete", payload.get("id"))
+            return _send_json(self, 200, {"ok": True})
+
+        # ---- 数据湖 ----
+        if path == "/api/lake/snapshot":
+            if not APP.get("lake"):
+                return _send_json(self, 503, {"error": "湖仓未启用"})
+            tenant = payload.get("tenant") or _require_auth(self)["tenant"]
+            gold = APP["lake"].snapshot(tenant)
+            return _send_json(self, 200, {"ok": True, "gold": gold})
+
+        # ---- 配置中心：更新配置项 ----
+        if path == "/api/config":
+            s = _require_auth(self)
+            if not s:
+                return _send_json(self, 401, {"error": "未登录"})
+            if not APP["iam"].check(s["user"], "config:general"):
+                return _send_json(self, 403, {"error": "无权限"})
+            grp = payload.get("grp", "")
+            key = payload.get("key", "")
+            value = payload.get("value", "")
+            if not key:
+                return _send_json(self, 400, {"error": "缺少 key"})
+            existing = APP["repo"].get_config(key)
+            if not existing:
+                return _send_json(self, 404, {"error": "配置项不存在"})
+            val_type = existing.get("val_type", "text")
+            secret = existing.get("secret", 0)
+            desc = existing.get("desc", "")
+            if secret and (value is None or value == ""):
+                value = existing.get("value", "")
+            APP["repo"].set_config(grp or existing.get("grp", ""), key, value,
+                                  val_type, secret, desc)
+            APP["iam"].audit(s["user"], "config_update",
+                             "%s=%s" % (key, ("******" if secret else value)),
+                             module="config")
+            if APP.get("dataflow"):
+                APP["dataflow"].reload_cfg()
+            return _send_json(self, 200, {"ok": True})
+
+        # ---- 指标采集任务 ----
+        if path == "/api/collect_task" or path in ("/api/collect_task/toggle",
+                                                   "/api/collect_task/delete",
+                                                   "/api/collect_task/run",
+                                                   "/api/collect_task/interval"):
+            s = _require_auth(self)
+            if not s:
+                return _send_json(self, 401, {"error": "未登录"})
+            if not APP["iam"].check(s["user"], "metric:collect"):
+                return _send_json(self, 403, {"error": "无权限"})
+            repo = APP["repo"]
+            df = APP.get("dataflow")
+
+            # 立即采集一次：让启停设置在真实采集器上立即生效并可观测
+            if path == "/api/collect_task/run":
+                if not df:
+                    return _send_json(self, 200, {"ok": False, "error": "数据流模块未启用"})
+                df.sync_collect_tasks(s["tenant"])
+                # 手动「立即采集」忽略各任务的间隔限制，保证按钮所见即所得
+                produced = df.collect_once(s["tenant"], force=True)
+                skipped = df.stats.get("last_skipped", 0)
+                rt = df.collect_runtime(s["tenant"])
+                APP["iam"].audit(s["user"], "collect_task_run",
+                                 "produced=%d skipped=%d force=1" % (produced, skipped),
+                                 module="metric")
+                hint = "" if produced else "（未产生事件：请确认 Kafka 已就绪，或是否所有任务均已暂停）"
+                message = ("本次强制采集产生 %d 条事件，跳过 %d 个暂停/异常系统；"
+                           "后台按任务间隔调度（粒度 %ss，上轮延后 %s 个系统）%s") % (
+                    produced, skipped, rt.get("tick_seconds", 2),
+                    rt.get("last_deferred", 0), hint)
+                return _send_json(self, 200, {
+                    "ok": True, "produced": produced, "skipped": skipped,
+                    "paused_count": rt["paused_count"], "forced": True,
+                    "tick_seconds": rt.get("tick_seconds", 2),
+                    "last_deferred": rt.get("last_deferred", 0),
+                    "hint": hint, "message": message})
+
+            if path == "/api/collect_task/interval":
+                # 批量调整采集间隔：数据库与采集器调度表一起更新，缩短间隔立即生效
+                try:
+                    iv = max(1, min(3600, int(payload.get("interval") or 60)))
+                except (TypeError, ValueError):
+                    iv = 60
+                names = payload.get("sys_names") or []
+                targets = [x for x in repo.list_collect_tasks(s["tenant"])
+                           if not names or x.get("sys_name") in names]
+                for x in targets:
+                    repo.update_collect_task(x["id"], {"interval": iv})
+                if df:
+                    df.sync_collect_tasks(s["tenant"])
+                APP["iam"].audit(s["user"], "collect_task_interval",
+                                 "interval=%s updated=%d" % (iv, len(targets)), module="metric")
+                return _send_json(self, 200, {
+                    "ok": True, "interval": iv, "updated": len(targets),
+                    "message": "已把 %d 个采集任务的间隔设为 %d 秒并下发采集器" % (len(targets), iv)})
+
+            if path == "/api/collect_task/toggle":
+                tid = payload.get("id", "")
+                task = next((x for x in repo.list_collect_tasks(s["tenant"]) if x["id"] == tid), None)
+                if not task:
+                    return _send_json(self, 404, {"error": "采集任务不存在"})
+                new_status = "暂停" if task.get("status") == "采集中" else "采集中"
+                repo.update_collect_task(tid, {"status": new_status})
+                # 实时下发到采集器（不再只是改数据库字段）
+                if df:
+                    df.set_collect_enabled(task.get("sys_name", ""),
+                                           new_status == "采集中", s["tenant"])
+                APP["iam"].audit(s["user"], "collect_task_toggle", "%s->%s" % (tid, new_status), module="metric")
+                return _send_json(self, 200, {"ok": True, "status": new_status,
+                                              "linked": bool(df)})
+            if path == "/api/collect_task/delete":
+                tid = payload.get("id", "")
+                repo.delete_collect_task(tid)
+                if df:
+                    df.sync_collect_tasks(s["tenant"])
+                APP["iam"].audit(s["user"], "collect_task_delete", tid, module="metric")
+                return _send_json(self, 200, {"ok": True})
+            # 新建 / 更新
+            tid = payload.get("id")
+            if tid:
+                repo.update_collect_task(tid, payload)
+            else:
+                tid = "ct-%s-%d" % (s["tenant"], int(time.time()))
+                repo.save_collect_task({
+                    "id": tid, "tenant": s["tenant"], "name": payload.get("name", ""),
+                    "sys_name": payload.get("sys_name", ""), "source": payload.get("source", "Prometheus"),
+                    "target": payload.get("target", ""), "interval": int(payload.get("interval", 60) or 60),
+                    "status": payload.get("status", "采集中"), "last_time": 0,
+                    "metrics_count": int(payload.get("metrics_count", 0) or 0),
+                    "owner": s["user"], "created": time.time()})
+            if df:
+                df.sync_collect_tasks(s["tenant"])
+            APP["iam"].audit(s["user"], "collect_task_save", tid, module="metric")
+            return _send_json(self, 200, {"ok": True, "id": tid})
+
+        # ---- 大屏模板一键克隆 ----
+        if path.startswith("/api/screen_templates/") and path.endswith("/clone"):
+            s = _require_auth(self)
+            if not s:
+                return _send_json(self, 401, {"error": "未登录"})
+            if not APP["iam"].check(s["user"], "screen:designer"):
+                return _send_json(self, 403, {"error": "无权限"})
+            key = path[len("/api/screen_templates/"):-len("/clone")].strip("/")
+            tpl = ST.get_template(key)
+            if not tpl:
+                return _send_json(self, 404, {"error": "模板不存在"})
+            sys_name = (payload.get("sys") or "").strip()
+            definition = ST.clone_definition(key, sys_name)
+            name = (payload.get("name") or "").strip() or (tpl["name"] + " 副本")
+            did = "db-%s-%d" % (s["tenant"], int(time.time() * 1000))
+            APP["repo"].save_dashboard({
+                "id": did, "tenant": s["tenant"], "name": name, "status": "draft",
+                "definition": _norm_definition(definition),
+                "created_by": s["user"], "created": time.time()})
+            APP["iam"].audit(s["user"], "dashboard_clone",
+                             "%s from %s sys=%s" % (did, key, sys_name), module="screen")
+            return _send_json(self, 200, {
+                "ok": True, "id": did, "name": name,
+                "message": "已从模板「%s」克隆 %d 个面板" % (tpl["name"], len(definition["panels"]))})
+
+        # ---- 大屏看板 ----
+        if path == "/api/dashboards" or path.startswith("/api/dashboards/"):
+            s = _require_auth(self)
+            if not s:
+                return _send_json(self, 401, {"error": "未登录"})
+            if not APP["iam"].check(s["user"], "screen:designer"):
+                return _send_json(self, 403, {"error": "无权限"})
+            repo = APP["repo"]
+            if path == "/api/dashboards":
+                did = "db-%s-%d" % (s["tenant"], int(time.time()))
+                repo.save_dashboard({"id": did, "tenant": s["tenant"],
+                                     "name": payload.get("name") or "未命名看板",
+                                     "status": "draft",
+                                     "definition": _norm_definition(payload.get("definition") or []),
+                                     "created_by": s["user"], "created": time.time()})
+                APP["iam"].audit(s["user"], "dashboard_create", did, module="screen")
+                return _send_json(self, 200, {"ok": True, "id": did})
+            did = path[len("/api/dashboards/"):]
+            if did.endswith("/publish"):
+                repo.set_dashboard_status(did[:-8], "published")
+                APP["iam"].audit(s["user"], "dashboard_publish", did[:-8], module="screen")
+                return _send_json(self, 200, {"ok": True})
+            if did.endswith("/unpublish"):
+                repo.set_dashboard_status(did[:-10], "draft")
+                APP["iam"].audit(s["user"], "dashboard_unpublish", did[:-10], module="screen")
+                return _send_json(self, 200, {"ok": True})
+            if did.endswith("/delete"):
+                repo.delete_dashboard(did[:-7])
+                APP["iam"].audit(s["user"], "dashboard_delete", did[:-7], module="screen")
+                return _send_json(self, 200, {"ok": True})
+            # 更新（name / definition）
+            d = repo.get_dashboard(did)
+            if not d or d.get("tenant") != s["tenant"]:
+                return _send_json(self, 404, {"error": "看板不存在"})
+            # 只带 name 时保留原有面板与联动配置，避免误清空
+            new_def = (_norm_definition(payload["definition"])
+                       if "definition" in payload else _definition_of(d))
+            repo.save_dashboard({"id": did, "tenant": s["tenant"],
+                                 "name": payload.get("name", d.get("name", "未命名看板")),
+                                 "status": d.get("status", "draft"),
+                                 "definition": new_def,
+                                 "created_by": d.get("created_by", ""),
+                                 "created": d.get("created", time.time())})
+            return _send_json(self, 200, {"ok": True})
+
+        return _send_json(self, 404, {"error": "not found"})
+
+
+def _perm_of(module, sub):
+    # 合并后的菜单只保留入口，但通过「本页分区」仍可访问历史子菜单；
+    # 鉴权查全量能力表，避免被合并的能力点变成无鉴权可访问。
+    from service import iam as _iam
+    return _iam.perm_for(module, sub)

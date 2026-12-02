@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>中国企业 · 智能运维监控大屏</title>
+<!-- 本地优先（离线可用），缺失时回退 CDN -->
+<script src="libs/echarts.min.js" onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js';document.head.appendChild(s);"></script>
+<script src="libs/echarts-gl.min.js" onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/echarts-gl@2.0.9/dist/echarts-gl.min.js';document.head.appendChild(s);"></script>
+<style>
+  :root{
+    --bg-0:#03101c;          /* 最深背景 */
+    --bg-1:#062033;          /* 面板底 */
+    --bg-2:#0a2d44;          /* 面板高光 */
+    --green:#00b36a;         /* 企业绿 */
+    --green-soft:#19c37d;
+    --cyan:#19e0e0;          /* 科技青 */
+    --amber:#ffb23e;         /* 告警橙 */
+    --red:#ff5d6c;           /* 严重红 */
+    --blue:#3aa0ff;          /* 辅助蓝 */
+    --txt:#cfe9e2;           /* 主文字 */
+    --txt-dim:#7fa6a0;       /* 次文字 */
+    --line:#0f4a52;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:100%;height:100%;overflow:hidden;background:var(--bg-0);
+    font-family:"Microsoft YaHei","PingFang SC","Segoe UI",sans-serif;color:var(--txt)}
+  /* 缩放舞台：固定 1920x1080 设计稿，JS 等比缩放铺满 */
+  #screen{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:left top;
+    background:
+      radial-gradient(1200px 700px at 50% -10%, rgba(0,179,106,.10), transparent 60%),
+      radial-gradient(900px 600px at 10% 110%, rgba(25,224,224,.08), transparent 60%),
+      radial-gradient(900px 600px at 90% 110%, rgba(58,160,255,.08), transparent 60%),
+      linear-gradient(180deg,var(--bg-0),#041726 60%,var(--bg-0));
+  }
+  /* 网格纹理 */
+  #screen::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.35;
+    background-image:linear-gradient(rgba(25,224,224,.06) 1px,transparent 1px),
+      linear-gradient(90deg,rgba(25,224,224,.06) 1px,transparent 1px);
+    background-size:40px 40px;}
+
+  /* ===== 头部 ===== */
+  .header{position:absolute;top:0;left:0;right:0;height:96px;display:flex;align-items:center;
+    justify-content:space-between;padding:0 28px;
+    background:linear-gradient(180deg,rgba(0,179,106,.16),transparent);
+    border-bottom:1px solid rgba(0,179,106,.35);}
+  .header .brand{display:flex;align-items:center;gap:16px}
+  .logo{width:46px;height:46px;border-radius:10px;display:flex;align-items:center;justify-content:center;
+    background:linear-gradient(135deg,var(--green),var(--cyan));color:#021;font-weight:900;font-size:22px;
+    box-shadow:0 0 18px rgba(0,179,106,.6)}
+  .title{font-size:34px;font-weight:800;letter-spacing:4px;
+    background:linear-gradient(90deg,#eafff5,var(--green-soft));-webkit-background-clip:text;background-clip:text;color:transparent;
+    text-shadow:0 0 24px rgba(0,179,106,.25)}
+  .subtitle{font-size:13px;color:var(--txt-dim);letter-spacing:2px;margin-top:2px}
+  .header .clock{text-align:right}
+  .clock .t{font-size:28px;font-weight:700;color:#eafff5;font-variant-numeric:tabular-nums;letter-spacing:2px}
+  .clock .d{font-size:13px;color:var(--txt-dim);margin-top:2px}
+  .header .tools{display:flex;gap:10px;align-items:center}
+  .btn{background:rgba(0,179,106,.12);border:1px solid rgba(0,179,106,.5);color:var(--green-soft);
+    padding:8px 14px;border-radius:6px;font-size:13px;cursor:pointer;transition:.2s}
+  .btn:hover{background:rgba(0,179,106,.28);box-shadow:0 0 14px rgba(0,179,106,.5)}
+
+  /* ===== 主体三栏 ===== */
+  .body{position:absolute;top:96px;left:0;right:0;bottom:0;display:grid;
+    grid-template-columns:466px 1fr 466px;gap:14px;padding:14px;}
+  .col{display:flex;flex-direction:column;gap:14px;min-height:0}
+
+  /* 面板：切角发光边框 */
+  .panel{position:relative;background:linear-gradient(180deg,rgba(10,45,68,.55),rgba(6,32,51,.65));
+    border:1px solid var(--line);padding:10px 12px 12px;display:flex;flex-direction:column;min-height:0;
+    clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,14px 100%,0 calc(100% - 14px));}
+  .panel::after{content:"";position:absolute;left:0;top:0;width:60px;height:2px;background:var(--green);
+    box-shadow:0 0 10px var(--green)}
+  .panel h3{font-size:16px;font-weight:700;color:#eafff5;display:flex;align-items:center;gap:8px;
+    padding:2px 0 8px;letter-spacing:1px}
+  .panel h3::before{content:"";width:4px;height:15px;background:var(--green);border-radius:2px;
+    box-shadow:0 0 8px var(--green)}
+  .panel .chart{flex:1;min-height:0;width:100%}
+
+  .grow1{flex:1}.grow2{flex:2}.grow3{flex:3}
+
+  /* KPI 卡片 */
+  .kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+  .kpi{position:relative;background:linear-gradient(180deg,rgba(0,179,106,.14),rgba(6,32,51,.6));
+    border:1px solid rgba(0,179,106,.4);border-radius:8px;padding:10px 12px;overflow:hidden}
+  .kpi .lab{font-size:13px;color:var(--txt-dim);letter-spacing:1px}
+  .kpi .num{font-size:30px;font-weight:800;color:#eafff5;font-variant-numeric:tabular-nums;
+    text-shadow:0 0 16px rgba(25,224,224,.45);line-height:1.1;margin-top:2px}
+  .kpi .num small{font-size:15px;color:var(--cyan);margin-left:4px;font-weight:600}
+  .kpi .sub{font-size:12px;color:var(--green-soft);margin-top:2px}
+  .kpi .bar{position:absolute;right:0;bottom:0;height:3px;background:linear-gradient(90deg,var(--green),var(--cyan));width:60%}
+
+  .legend-inline{display:flex;gap:14px;font-size:12px;color:var(--txt-dim);margin:2px 4px 4px}
+  .legend-inline i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:middle}
+  .map-tip{position:absolute;left:14px;bottom:10px;font-size:12px;color:var(--txt-dim);z-index:5}
+</style>
+</head>
+<body>
+<div id="screen">
+  <!-- 头部 -->
+  <div class="header">
+    <div class="brand">
+      <div class="logo">邮</div>
+      <div>
+        <div class="title">中国企业 · 智能运维监控大屏</div>
+        <div class="subtitle">BIZOPS INTELLIGENT O&amp;M MONITORING COCKPIT</div>
+      </div>
+    </div>
+    <div class="tools">
+      <button class="btn" id="btnMap">切换 3D / 2D 地图</button>
+      <button class="btn" id="btnRefresh">刷新数据</button>
+    </div>
+    <div class="clock">
+      <div class="t" id="clkT">--:--:--</div>
+      <div class="d" id="clkD">----</div>
+    </div>
+  </div>
+
+  <!-- 主体 -->
+  <div class="body">
+    <!-- 左栏 -->
+    <div class="col">
+      <div class="panel grow1">
+        <h3>系统接入概览</h3>
+        <div class="chart" id="cAccess"></div>
+      </div>
+      <div class="panel grow2">
+        <h3>近 24 小时告警趋势</h3>
+        <div class="legend-inline">
+          <span><i style="background:#ff5d6c"></i>云平台</span>
+          <span><i style="background:#ffb23e"></i>网络</span>
+          <span><i style="background:#19e0e0"></i>应用</span>
+        </div>
+        <div class="chart" id="cTrend"></div>
+      </div>
+      <div class="panel grow1">
+        <h3>告警级别分布</h3>
+        <div class="chart" id="cLevel"></div>
+      </div>
+    </div>
+
+    <!-- 中栏 -->
+    <div class="col">
+      <div class="kpi-row">
+        <div class="kpi"><div class="lab">接入系统</div><div class="num" data-to="63">0<small>/65</small></div><div class="sub">接入率 96.9%</div><div class="bar"></div></div>
+        <div class="kpi"><div class="lab">累计指标</div><div class="num" data-to="6157">0</div><div class="sub">覆盖 5 个部门</div><div class="bar"></div></div>
+        <div class="kpi"><div class="lab">今日告警</div><div class="num" data-to="472">0</div><div class="sub" style="color:var(--amber)">待处理 18</div><div class="bar"></div></div>
+        <div class="kpi"><div class="lab">在线率</div><div class="num" data-to="99.2" data-dec="1">0<small>%</small></div><div class="sub">同比 +1.4%</div><div class="bar"></div></div>
+      </div>
+      <div class="panel grow3">
+        <h3>全国节点实时流量（数据中心辐射）</h3>
+        <div class="chart" id="cMap"></div>
+        <div class="map-tip" id="mapTip">地图模式：加载中…</div>
+      </div>
+      <div class="panel grow1">
+        <h3>各部门指标分布</h3>
+        <div class="chart" id="cDept"></div>
+      </div>
+    </div>
+
+    <!-- 右栏 -->
+    <div class="col">
+      <div class="panel grow2">
+        <h3>告警数量 TOP10 业务系统</h3>
+        <div class="chart" id="cTop10"></div>
+      </div>
+      <div class="panel grow1">
+        <h3>智能巡检进度</h3>
+        <div class="chart" id="cInspect"></div>
+      </div>
+      <div class="panel grow1">
+        <h3>容灾与备份状态</h3>
+        <div class="chart" id="cDr"></div>
+      </div>
+      <div class="panel grow1">
+        <h3>运维态势感知</h3>
+        <div class="chart" id="cSafe"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   守卫：库未加载则提示，避免整屏白屏
+   ========================================================= */
+if(typeof echarts==='undefined'){
+  document.body.insertAdjacentHTML('beforeend',
+    '<div style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:9999;background:#03110c;color:#19c37d;font-size:20px;text-align:center;line-height:1.8">图表库加载失败<br/><span style="color:#7fa6a0;font-size:14px">请确认 libs/echarts.min.js 与 libs/echarts-gl.min.js 与本文件在同一目录</span></div>');
+  throw new Error('echarts not loaded');
+}
+
+/* =========================================================
+   配置数据（可在此处替换为真实接口返回）
+   ========================================================= */
+const C = {
+  green:'#00b36a', greenSoft:'#19c37d', cyan:'#19e0e0', amber:'#ffb23e',
+  red:'#ff5d6c', blue:'#3aa0ff', txt:'#cfe9e2', dim:'#7fa6a0'
+};
+
+const DEPTS = [
+  {name:'企业应用部', value:1820},
+  {name:'数据平台部', value:1450},
+  {name:'管理员应用部', value:980},
+  {name:'基础平台部', value:1120},
+  {name:'网络运维部', value:787},
+];
+
+const TOP10 = [
+  {name:'订单处理系统', value:182},
+  {name:'寄递平台', value:164},
+  {name:'金融前置', value:151},
+  {name:'网点系统', value:138},
+  {name:'大数据平台', value:126},
+  {name:'邮件跟踪', value:113},
+  {name:'支付清结算', value:97},
+  {name:'客户中心', value:88},
+  {name:'资源调度', value:76},
+  {name:'设备管控', value:64},
+];
+
+const INSPECT = [
+  {name:'专有云', done:37, total:74},
+  {name:'数据库', done:42, total:431},
+  {name:'主机', done:18, total:41},
+  {name:'应用', done:109, total:296},
+];
+
+// 24h 时间轴与三类告警趋势
+const HOURS = Array.from({length:24},(_,i)=>String(i).padStart(2,'0')+':00');
+function genTrend(base,amp){return HOURS.map((_,i)=>Math.max(2,Math.round(base+amp*Math.sin(i/3)+Math.random()*amp*0.6)));}
+const TREND = {cloud:genTrend(20,12), net:genTrend(6,4), app:genTrend(14,8)};
+
+const LEVELS = [
+  {name:'严重', value:38},
+  {name:'警告', value:210},
+  {name:'提示', value:224},
+];
+
+// 省份节点（经度,纬度,流量）
+const HUB = [116.40,39.90]; // 北京数据中心
+const PROV = [
+  ['北京',116.40,39.90,280],['上海',121.47,31.23,260],['广州',113.26,23.13,240],
+  ['深圳',114.06,22.55,230],['成都',104.06,30.67,190],['重庆',106.55,29.56,180],
+  ['武汉',114.31,30.52,170],['西安',108.95,34.27,160],['杭州',120.15,30.27,210],
+  ['南京',118.78,32.04,150],['沈阳',123.43,41.80,120],['哈尔滨',126.53,45.80,110],
+  ['郑州',113.65,34.76,165],['济南',117.00,36.65,140],['长沙',112.94,28.23,155],
+  ['福州',119.30,26.08,130],['昆明',102.71,25.04,100],['兰州',103.73,36.03,90],
+  ['乌鲁木齐',87.62,43.82,80],['拉萨',91.11,29.97,60],['海口',110.35,20.02,95],
+  ['贵阳',106.71,26.65,105],['南宁',108.33,22.84,115],['太原',112.53,37.87,125],
+  ['石家庄',114.48,38.03,135],['呼和浩特',111.65,40.82,85],['长春',125.35,43.88,115],
+  ['合肥',117.27,31.86,145],['南昌',115.89,28.68,120],['青岛',120.33,36.07,150],
+];
+
+/* =========================================================
+   通用：初始化与自适应
+   ========================================================= */
+const charts = {};
+function reg(id){ const el=document.getElementById(id); const c=echarts.init(el); charts[id]=c; return c; }
+function rnd(a,b){return Math.round(a+Math.random()*(b-a));}
+
+window.addEventListener('resize',()=>{ Object.values(charts).forEach(c=>c.resize()); fitScreen(); });
+function fitScreen(){
+  const s=document.getElementById('screen');
+  const sx=window.innerWidth/1920, sy=window.innerHeight/1080;
+  const sc=Math.min(sx,sy);
+  s.style.transform=`scale(${sc})`;
+  s.style.left=((window.innerWidth-1920*sc)/2)+'px';
+  s.style.top=((window.innerHeight-1080*sc)/2)+'px';
+}
+fitScreen();
+
+/* =========================================================
+   时钟
+   ========================================================= */
+function tick(){
+  const d=new Date();
+  const p=n=>String(n).padStart(2,'0');
+  document.getElementById('clkT').textContent=`${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+  const wk=['星期日','星期一','星期二','星期三','星期四','星期五','星期六'][d.getDay()];
+  document.getElementById('clkD').textContent=`${d.getFullYear()}.${p(d.getMonth()+1)}.${p(d.getDate())} ${wk}`;
+}
+tick(); setInterval(tick,1000);
+
+/* =========================================================
+   KPI 数字滚动
+   ========================================================= */
+function countUp(){
+  document.querySelectorAll('.kpi .num').forEach(el=>{
+    const to=parseFloat(el.dataset.to); const dec=parseInt(el.dataset.dec||'0');
+    const hasSmall=el.querySelector('small'); const smallHTML=hasSmall?hasSmall.outerHTML:'';
+    let cur=0; const step=to/40;
+    const t=setInterval(()=>{ cur+=step; if(cur>=to){cur=to;clearInterval(t);}
+      const v=dec?cur.toFixed(dec):Math.round(cur).toLocaleString('en-US');
+      el.innerHTML=v+smallHTML;
+    },24);
+  });
+}
+countUp();
+
+/* =========================================================
+   各图表
+   ========================================================= */
+// 系统接入概览（仪表盘）
+reg('cAccess').setOption({
+  series:[{
+    type:'gauge', startAngle:210, endAngle:-30, min:0, max:100, radius:'92%', center:['50%','58%'],
+    progress:{show:true,width:14,itemStyle:{color:new echarts.graphic.LinearGradient(0,0,1,0,[{offset:0,color:C.green},{offset:1,color:C.cyan}])}},
+    axisLine:{lineStyle:{width:14,color:[[1,'rgba(25,224,224,.12)']]}},
+    pointer:{show:true,length:'62%',width:5,itemStyle:{color:C.greenSoft}},
+    anchor:{show:true,size:14,itemStyle:{color:C.greenSoft}},
+    axisTick:{show:false}, splitLine:{show:false}, axisLabel:{show:false},
+    detail:{valueAnimation:true,fontSize:34,fontWeight:'bolder',color:'#eafff5',offsetCenter:[0,'32%'],formatter:'{value}%'},
+    title:{show:true,offsetCenter:[0,'62%'],color:C.dim,fontSize:13},
+    data:[{value:96.9,name:'系统接入完成率'}]
+  }]
+});
+
+// 告警趋势（折线 + 面积）
+reg('cTrend').setOption({
+  grid:{left:38,right:14,top:14,bottom:24},
+  tooltip:{trigger:'axis'},
+  xAxis:{type:'category',data:HOURS,axisLine:{lineStyle:{color:C.line}},axisLabel:{color:C.dim,fontSize:10,interval:3},axisTick:{show:false}},
+  yAxis:{type:'value',splitLine:{lineStyle:{color:'rgba(25,224,224,.08)'}},axisLabel:{color:C.dim,fontSize:10}},
+  series:[
+    {name:'云平台',type:'line',smooth:true,symbol:'none',data:TREND.cloud,lineStyle:{width:2,color:C.red},areaStyle:{color:new echarts.graphic.LinearGradient(0,0,0,1,[{offset:0,color:'rgba(255,93,108,.35)'},{offset:1,color:'rgba(255,93,108,0)'}])}},
+    {name:'网络',type:'line',smooth:true,symbol:'none',data:TREND.net,lineStyle:{width:2,color:C.amber},areaStyle:{color:new echarts.graphic.LinearGradient(0,0,0,1,[{offset:0,color:'rgba(255,178,62,.30)'},{offset:1,color:'rgba(255,178,62,0)'}])}},
+    {name:'应用',type:'line',smooth:true,symbol:'none',data:TREND.app,lineStyle:{width:2,color:C.cyan},areaStyle:{color:new echarts.graphic.LinearGradient(0,0,0,1,[{offset:0,color:'rgba(25,224,224,.30)'},{offset:1,color:'rgba(25,224,224,0)'}])}},
+  ]
+});
+
+// 告警级别分布（环图）
+reg('cLevel').setOption({
+  tooltip:{trigger:'item',formatter:'{b}: {c} ({d}%)'},
+  legend:{bottom:0,textStyle:{color:C.dim,fontSize:11},itemWidth:10,itemHeight:10},
+  series:[{
+    type:'pie',radius:['46%','70%'],center:['50%','44%'],avoidLabelOverlap:true,
+    itemStyle:{borderColor:C.bg1||'#062033',borderWidth:2},
+    label:{show:true,color:'#eafff5',fontSize:12,formatter:'{b}\n{c}'},
+    labelLine:{length:8,length2:8,lineStyle:{color:C.dim}},
+    data:LEVELS.map((d,i)=>({...d,itemStyle:{color:[C.red,C.amber,C.cyan][i]}}))
+  }]
+});
+
+// 各部门指标分布（横向柱状）
+reg('cDept').setOption({
+  grid:{left:84,right:40,top:8,bottom:8},
+  tooltip:{trigger:'axis',axisPointer:{type:'shadow'}},
+  xAxis:{type:'value',splitLine:{lineStyle:{color:'rgba(25,224,224,.08)'}},axisLabel:{color:C.dim,fontSize:10}},
+  yAxis:{type:'category',data:DEPTS.map(d=>d.name).reverse(),axisLine:{lineStyle:{color:C.line}},axisLabel:{color:C.txt,fontSize:12},axisTick:{show:false}},
+  series:[{type:'bar',data:DEPTS.map(d=>d.value).reverse(),barWidth:14,
+    itemStyle:{borderRadius:[0,7,7,0],color:new echarts.graphic.LinearGradient(0,0,1,0,[{offset:0,color:C.green},{offset:1,color:C.cyan}])},
+    label:{show:true,position:'right',color:'#eafff5',fontSize:11,formatter:'{c}'}}]
+});
+
+// 告警 TOP10（横向柱状，渐变绿）
+reg('cTop10').setOption({
+  grid:{left:90,right:44,top:6,bottom:6},
+  tooltip:{trigger:'axis',axisPointer:{type:'shadow'}},
+  xAxis:{type:'value',splitLine:{lineStyle:{color:'rgba(25,224,224,.08)'}},axisLabel:{color:C.dim,fontSize:10}},
+  yAxis:{type:'category',data:TOP10.map(d=>d.name).reverse(),axisLine:{lineStyle:{color:C.line}},axisLabel:{color:C.txt,fontSize:11},axisTick:{show:false}},
+  series:[{type:'bar',data:TOP10.map(d=>d.value).reverse(),barWidth:11,
+    itemStyle:{borderRadius:[0,6,6,0],color:new echarts.graphic.LinearGradient(0,0,1,0,[{offset:0,color:'#0d7a4a'},{offset:1,color:C.amber}])},
+    label:{show:true,position:'right',color:C.amber,fontSize:11}}]
+});
+
+// 智能巡检（4 个迷你仪表盘）
+reg('cInspect').setOption({
+  series:INSPECT.map((d,i)=>({
+    type:'gauge',center:[`${12.5+i*25}%`,'55%'],radius:'62%',min:0,max:d.total,startAngle:200,endAngle:-20,
+    progress:{show:true,width:7,itemStyle:{color:[C.green,C.cyan,C.blue,C.greenSoft][i]}},
+    axisLine:{lineStyle:{width:7,color:[[1,'rgba(25,224,224,.12)']]}},
+    pointer:{show:false},axisTick:{show:false},splitLine:{show:false},axisLabel:{show:false},
+    detail:{valueAnimation:true,fontSize:14,fontWeight:'bold',color:'#eafff5',offsetCenter:[0,'-8%'],formatter:`{value}/${d.total}`},
+    title:{show:true,offsetCenter:[0,'24%'],color:C.dim,fontSize:11},
+    data:[{value:d.done,name:d.name}]
+  }))
+});
+
+// 容灾与备份（两组堆叠条）
+reg('cDr').setOption({
+  grid:{left:60,right:60,top:24,bottom:20},
+  tooltip:{trigger:'axis',axisPointer:{type:'shadow'}},
+  legend:{top:0,textStyle:{color:C.dim,fontSize:11},itemWidth:10,itemHeight:10},
+  xAxis:{type:'value',max:100,splitLine:{lineStyle:{color:'rgba(25,224,224,.08)'}},axisLabel:{show:false}},
+  yAxis:{type:'category',data:['容灾空间','备份空间'],axisLine:{lineStyle:{color:C.line}},axisLabel:{color:C.txt,fontSize:12},axisTick:{show:false}},
+  series:[
+    {name:'已用',type:'bar',stack:'a',barWidth:18,data:[25.5,32.8],itemStyle:{color:C.red,borderRadius:[4,0,0,4]},
+      label:{show:true,position:'inside',color:'#fff',fontSize:11,formatter:'{c}T'}},
+    {name:'剩余',type:'bar',stack:'a',data:[54.5,67.2],itemStyle:{color:'rgba(25,224,224,.16)',borderRadius:[0,4,4,0]}},
+  ]
+});
+
+// 运维态势感知（中央大环 + 指标）
+reg('cSafe').setOption({
+  series:[
+    {type:'pie',radius:['62%','82%'],center:['28%','50%'],silent:true,
+      label:{show:true,position:'center',formatter:'409\n天',color:'#eafff5',fontSize:22,fontWeight:'bold',lineHeight:24},
+      data:[{value:409,itemStyle:{color:new echarts.graphic.LinearGradient(0,0,1,1,[{offset:0,color:C.green},{offset:1,color:C.cyan}])}},
+            {value:91,itemStyle:{color:'rgba(25,224,224,.12)'}}]},
+    {type:'pie',radius:['0%','0%'],center:['28%','50%'],label:{show:true,position:'center',offset:[0,-44],formatter:'安全生产\n无故障',color:C.dim,fontSize:11,lineHeight:14},data:[{}]},
+  ],
+  graphic:[
+    {type:'text',right:20,top:18,style:{text:'今日已处理  89 / 143',fill:C.txt,fontSize:13}},
+    {type:'text',right:20,top:46,style:{text:'历史已处理  2239 / 3465',fill:C.txt,fontSize:13}},
+    {type:'text',right:20,top:78,style:{text:'平均响应  18 分钟',fill:C.greenSoft,fontSize:13}},
+    {type:'text',right:20,top:106,style:{text:'任务执行率  78%',fill:C.greenSoft,fontSize:13}},
+    {type:'text',right:20,top:134,style:{text:'告警及时率  100%',fill:C.greenSoft,fontSize:13}},
+  ]
+});
+
+/* =========================================================
+   地图：2D / 3D 自动加载 + 切换
+   ========================================================= */
+let mapMode='3d';           // 默认 3D
+let chinaReady=false;
+const mapTip=document.getElementById('mapTip');
+const GEO_URLS=[
+  'data/china.json',
+  'https://geo.datav.aliyun.com/areas_v3/bound/100000_full.json',
+  'https://cdn.jsdelivr.net/npm/echarts@4.9.0/map/json/china.json'
+];
+
+function linesDataFor(){ return PROV.map(p=>({coords:[HUB,[p[1],p[2]]]})); }
+function nodesDataFor(){ return PROV.map(p=>({name:p[0],value:[p[1],p[2],p[3]]})); }
+
+function buildMapOption(mode){
+  const nodes=nodesDataFor(), lines=linesDataFor();
+  if(mode==='3d'){
+    return {
+      geo3D:{
+        map:'china',roam:true,boxWidth:100,boxDepth:100,regionHeight:3,
+        shading:'realistic',
+        itemStyle:{color:'#0a3a4d',borderWidth:1,borderColor:C.green,opacity:.92},
+        emphasis:{itemStyle:{color:'#15936b'},label:{show:false}},
+        light:{main:{intensity:1.2,shadow:false,alpha:40,beta:30},ambient:{intensity:.35}},
+        viewControl:{autoRotate:true,autoRotateSpeed:5,distance:135,alpha:48,beta:8,minDistance:80,maxDistance:220},
+        postEffect:{enable:true,bloom:{enable:true,bloomIntensity:.7},SSAO:{enable:false}},
+        label:{show:false}
+      },
+      series:[
+        {type:'lines3D',coordinateSystem:'geo3D',effect:{show:true,period:4,trailWidth:2,trailLength:.25,trailColor:C.amber,trailOpacity:.9},
+          lineStyle:{width:1.2,color:C.cyan,opacity:.45},data:lines},
+        {type:'scatter3D',coordinateSystem:'geo3D',symbolSize:6,itemStyle:{color:C.amber,opacity:.95},
+          label:{show:false},emphasis:{label:{show:true,color:'#fff',fontSize:12,formatter:p=>p.data.name}},
+          data:nodes.map(n=>({name:n.name,value:n.value}))}
+      ]
+    };
+  }
+  // 2D
+  return {
+    geo:{map:'china',roam:true,zoom:1.2,
+      itemStyle:{areaColor:'#0a2a3a',borderColor:C.green,borderWidth:1},
+      emphasis:{itemStyle:{areaColor:'#15936b'},label:{show:false}},
+      label:{show:false}},
+    tooltip:{trigger:'item',formatter:p=>p.name?`${p.name}<br/>流量 ${p.value?p.value[2]:'-'}`:''},
+    series:[
+      {type:'lines',coordinateSystem:'geo',zlevel:2,
+        effect:{show:true,period:5,trailLength:.6,symbol:'arrow',symbolSize:5,color:C.amber},
+        lineStyle:{color:C.cyan,width:1,opacity:.5,curveness:.3},data:lines},
+      {type:'effectScatter',coordinateSystem:'geo',zlevel:3,rippleEffect:{brushType:'stroke'},
+        symbolSize:v=>Math.max(6,v[2]/22),itemStyle:{color:C.amber,shadowBlur:8,shadowColor:C.amber},
+        data:nodes}
+    ]
+  };
+}
+
+function renderMap(){
+  const c=charts.cMap||reg('cMap');
+  if(!chinaReady){
+    mapTip.textContent='地图数据加载中 / 失败（请检查网络后刷新）…';
+    return;
+  }
+  // 3D 依赖 echarts-gl，缺失或出错时自动降级为 2D
+  if(mapMode==='3d'){
+    try{ c.setOption(buildMapOption('3d'),true);
+      mapTip.textContent='地图模式：3D 立体（自动旋转）'; return; }
+    catch(e){ mapMode='2d'; mapTip.textContent='3D 组件不可用，已切换 2D'; }
+  }
+  c.setOption(buildMapOption('2d'),true);
+  if(mapMode==='2d') mapTip.textContent='地图模式：2D 平面';
+}
+
+function loadChina(){
+  let i=0;
+  const tryNext=()=>{
+    if(i>=GEO_URLS.length){ chinaReady=false; mapTip.textContent='地图数据获取失败（离线环境）。其余图表正常。'; return; }
+    const url=GEO_URLS[i++];
+    fetch(url).then(r=>r.json()).then(geo=>{
+      echarts.registerMap('china',geo); chinaReady=true; renderMap();
+    }).catch(()=>tryNext());
+  };
+  tryNext();
+}
+loadChina();
+
+document.getElementById('btnMap').addEventListener('click',()=>{
+  if(!chinaReady){loadChina();return;}
+  mapMode=mapMode==='3d'?'2d':'3d'; renderMap();
+});
+document.getElementById('btnRefresh').addEventListener('click',()=>{
+  // 模拟刷新部分数据
+  TREND.cloud=genTrend(20,12);TREND.net=genTrend(6,4);TREND.app=genTrend(14,8);
+  charts.cTrend.setOption({series:[{data:TREND.cloud},{data:TREND.net},{data:TREND.app}]});
+  LEVELS[1].value=rnd(190,230);LEVELS[2].value=rnd(200,240);
+  charts.cLevel.setOption({series:[{data:LEVELS.map((d,i)=>({...d,itemStyle:{color:[C.red,C.amber,C.cyan][i]}}))}]});
+  mapTip.textContent='已刷新 · '+(mapMode==='3d'?'3D':'2D')+' 模式';
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SRE 可靠性工作台</title><link rel="stylesheet" href="/static/sre-pilot.css">
+<script defer src="/static/sre-pilot.js"></script></head>
+<body><main>
+<header><a href="/">统一门户</a><h1>SRE 可靠性工作台</h1></header>
+<label>服务 <select id="services"></select></label>
+<p id="message" role="status"></p>
+<section><h2>错误预算</h2><div id="slos"></div><p id="release"></p></section>
+<section><h2>值班与事故</h2><div id="incidents"></div></section>
+<section><h2>发布效能</h2><div id="delivery"></div></section>
+<section><h2>诊断证据</h2><button id="diagnose" type="button">执行只读诊断</button><ul id="evidence"></ul></section>
+</main></body></html>

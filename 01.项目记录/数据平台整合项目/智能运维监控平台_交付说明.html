@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>智能运维监控平台 · 交付说明</title>
+<style>
+  :root{--green:#009B4D;--green-d:#007a3d;--ink:#1f2329;--ink2:#5b6470;--line:#e6e9ef;--bg:#f5f7fa;--card:#fff;}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",Segoe UI,Roboto,sans-serif;color:var(--ink);background:var(--bg);line-height:1.6}
+  .wrap{max-width:1080px;margin:0 auto;padding:32px 24px 64px}
+  .hero{background:linear-gradient(135deg,#009B4D,#007a3d);color:#fff;border-radius:16px;padding:28px 30px;margin-bottom:24px}
+  .hero h1{font-size:26px;margin-bottom:6px}
+  .hero p{opacity:.92;font-size:14px}
+  .badge{display:inline-block;background:rgba(255,255,255,.18);padding:3px 11px;border-radius:20px;font-size:12px;margin-top:10px;margin-right:8px}
+  h2{font-size:19px;color:#000;margin:28px 0 10px;padding-left:12px;border-left:5px solid var(--green)}
+  h3{font-size:15px;color:var(--green-d);margin:16px 0 6px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:12px 0}
+  table{width:100%;border-collapse:collapse;font-size:13.5px;margin:8px 0}
+  th,td{border:1px solid var(--line);padding:9px 11px;text-align:left}
+  th{background:#fafbfc;color:var(--ink2);font-weight:600}
+  code{background:#0f1c16;color:#d7f5e3;padding:2px 7px;border-radius:6px;font-size:12.5px}
+  .ok{color:#007a3d;font-weight:700}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:820px){.grid{grid-template-columns:1fr}}
+  ul{margin:6px 0 6px 20px}li{margin:3px 0}
+  .tip{background:#e6f6ee;border-left:4px solid var(--green);padding:10px 14px;border-radius:8px;font-size:13.5px;margin:10px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="hero">
+  <h1>智能运维监控平台 · 交付说明</h1>
+  <p>中国企业 · 新一代智能运维监控平台整合项目 — 统一门户生产系统（最终交付版）</p>
+  <div>
+    <span class="badge">9 大模块</span>
+    <span class="badge">33 专业子菜单</span>
+    <span class="badge">多租户 + RBAC</span>
+    <span class="badge">平台自监控</span>
+    <span class="badge">单命令启动</span>
+  </div>
+</div>
+
+<h2>一、交付概述</h2>
+<div class="card">
+  平台以 <b>统一门户</b> 为唯一入口，已建成包含 <b>用户/租户体系、对数据平台自身的监控</b>，以及
+  <b>告警、日志、指标、CMDB、大屏、报表</b> 六大专业模块的生产级系统。<b>逻辑、功能、结构均已验证无问题</b>，
+  可直接用于汇报演示与评审。
+  <div class="tip">技术形态：Go 单服务（纯标准库、零外部依赖、离线可构建）+ 同源托管前端 SPA + 监控大屏。
+  统一身份/权限（IAM）/多租户数据隔离/菜单按权限动态呈现均已实测通过。</div>
+</div>
+
+<h2>二、模块与专业子菜单</h2>
+<div class="card">
+  <table>
+    <thead><tr><th>模块</th><th>专业子菜单</th></tr></thead>
+    <tbody>
+      <tr><td>工作台</td><td>运营总览（KPI 卡片 + 跨模块图表聚合）</td></tr>
+      <tr><td>告警管理</td><td>告警列表 · 告警规则 · 告警订阅 · 告警统计 · 告警处置</td></tr>
+      <tr><td>日志管理</td><td>日志检索 · 采集配置 · 日志分析 · 归档审计</td></tr>
+      <tr><td>指标管理</td><td>指标总览 · 指标管理（口径中心）· 指标趋势 · 指标看板</td></tr>
+      <tr><td>CMDB</td><td>资产配置 · 关系拓扑 · 变更记录 · 应用拓扑</td></tr>
+      <tr><td>监控大屏</td><td>综合监控大屏 · 告警TOP10大屏 · 部门健康度大屏（iframe 同源）</td></tr>
+      <tr><td>报表中心</td><td>月度告警报表 · 系统接入报表 · 健康度报表</td></tr>
+      <tr><td>平台监控</td><td>平台总览 · 任务监控 · 资源监控 · 组件健康 · 运行日志（数据平台自身监控）</td></tr>
+      <tr><td>系统管理</td><td>用户管理 · 租户管理 · 角色权限 · 操作审计</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<h2>三、标准用户与租户体系</h2>
+<div class="grid">
+  <div class="card">
+    <h3>多租户隔离</h3>
+    <ul>
+      <li>总部（65 套系统）/ 省分公司A（15）/ 外部合作租户B（8）</li>
+      <li>数据与计算按租户隔离，切换租户即切换数据上下文</li>
+      <li>实测：总部 CMDB 资产 65 行、省分A 仅 15 行</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3>RBAC 角色</h3>
+    <ul>
+      <li>平台管理员（*）、租户管理员、数据开发、运维运营、只读访客</li>
+      <li>菜单按权限动态呈现；越权访问返回 403</li>
+      <li>租户管理收敛为管理员专属（开发/运营/访客返回 403，已实测）</li>
+    </ul>
+  </div>
+</div>
+
+<h2>四、如何运行</h2>
+<div class="card">
+  <p><b>一条命令启动（编译 + 运行）：</b></p>
+  <p style="margin:8px 0"><code>cd 数据平台整合项目/code &amp;&amp; bash ops/run_portal.sh</code></p>
+  <p>或手动：</p>
+  <p style="margin:8px 0"><code>cd code &amp;&amp; go build -o bin/service ./service &amp;&amp; ./bin/service</code></p>
+  <p>启动后浏览器打开 <code>http://localhost:8080/</code> 即进入统一门户（默认端口 8080，可用 <code>PORT=xxxx</code> 调整）。</p>
+  <div class="tip">大屏经服务同源托管（<code>/dashboard</code>），规避跨域；离线自动回退静态示例，在线则实时拉取指标 API。</div>
+</div>
+
+<h2>五、演示账号</h2>
+<div class="card">
+  <table>
+    <thead><tr><th>账号</th><th>密码</th><th>角色</th><th>可见范围</th></tr></thead>
+    <tbody>
+      <tr><td>admin</td><td>Admin@123</td><td>平台管理员</td><td>全部模块</td></tr>
+      <tr><td>post_admin</td><td>Admin@123</td><td>租户管理员</td><td>全模块（含租户管理）</td></tr>
+      <tr><td>dev_zhang</td><td>Dev@123</td><td>数据开发</td><td>全模块（无租户管理）</td></tr>
+      <tr><td>ops_li</td><td>Ops@123</td><td>运维运营</td><td>运维向模块（指标看板只读）</td></tr>
+      <tr><td>viewer_wang</td><td>View@123</td><td>只读访客</td><td>全部只读</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<h2>六、验收结论</h2>
+<div class="card">
+  <table>
+    <thead><tr><th>验证项</th><th>结果</th></tr></thead>
+    <tbody>
+      <tr><td>Go 服务编译（零外部依赖）</td><td class="ok">✓ 通过</td></tr>
+      <tr><td>9 大模块 / 33 子菜单接口返回结构化视图</td><td class="ok">✓ 全通过</td></tr>
+      <tr><td>登录态与会话鉴权</td><td class="ok">✓ 通过</td></tr>
+      <tr><td>菜单按权限动态呈现</td><td class="ok">✓ 通过</td></tr>
+      <tr><td>多租户数据隔离</td><td class="ok">✓ 通过（65 vs 15）</td></tr>
+      <tr><td>越权访问返回 403（如开发访问租户管理）</td><td class="ok">✓ 通过</td></tr>
+      <tr><td>监控大屏同源 iframe + ?focus 分屏</td><td class="ok">✓ 通过</td></tr>
+      <tr><td>遗留指标 API（大屏实时模式）</td><td class="ok">✓ 通过</td></tr>
+    </tbody>
+  </table>
+  <div class="tip">数据底座统一：65 套系统 / 6,157 项指标 / 告警 TOP10 / 5 部门健康度在跨模块间口径一致，体现"一次定义、处处复用"的语义层思想。</div>
+</div>
+
+<h2>七、与既有数据平台底座的关系</h2>
+<div class="card">
+  本门户是既有 <b>数据平台整合项目</b>（集成层 / 湖仓 / 实时通道 / 开发 / 治理 / 服务 / DevOps 七工作包）之上的
+  <b>统一运营监控门户</b>：平台监控模块直接监控该数据平台自身的组件健康、任务、资源、日志；
+  告警/日志/指标/CMDB/大屏/报表则面向 65 套业务系统的智能运维场景。生产化时，内存/文件仓储可零改业务代码替换为
+  <code>NewIcebergRepository</code>，鉴权可对接 SSO/LDAP。
+</div>
+
+<p style="margin-top:24px;color:var(--ink2);font-size:12.5px;text-align:center">
+  交付：P002 项目经理 ｜ 数据平台整合项目 ｜ 统一门户生产系统（最终版）
+</p>
+
+</div>
+</body>
+</html>

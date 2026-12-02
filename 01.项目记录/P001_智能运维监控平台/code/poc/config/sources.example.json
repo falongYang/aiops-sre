@@ -1,0 +1,46 @@
+{
+  "sources": [
+    {
+      "id": "crm-opensource",
+      "name": "CRM 业务系统（开源测试项目联调）",
+      "enabled": true,
+      "format": "json_array",
+      "url": "http://127.0.0.1:19090/metrics",
+      "interval_ms": 400,
+      "timeout_ms": 3000,
+      "ci": "D04-SYS1",
+      "dept": "D04",
+      "units": {},
+      "headers": {},
+      "note": "本机开源测试系统 cmd/testsys（模拟 MySQL+统一身份认证+CRM 域）。"
+    },
+    {
+      "id": "spring-boot-actuator",
+      "name": "Spring Boot 开源应用（Actuator 指标端点）",
+      "enabled": false,
+      "format": "json_object",
+      "url": "http://localhost:8081/actuator/custom-metrics",
+      "interval_ms": 15000,
+      "timeout_ms": 5000,
+      "ci": "D06-SYS1",
+      "dept": "D06",
+      "units": { "txn_latency_ms": "ms", "error_rate": "%", "jvm_mem_used": "MB" },
+      "headers": { "Authorization": "Bearer ${TOKEN}" },
+      "note": "示例：从 GitHub 克隆的 Spring Boot 开源项目（如 spring-projects/spring-boot 样例），在其内部新增一个 /actuator/custom-metrics 端点返回 {metric:value,...} 即可被本平台以 json_object 格式接入；若保留原生 /actuator/metrics（嵌套 measurements 结构），需在外层加一层适配或等待平台支持 actuator 解析。"
+    },
+    {
+      "id": "node-metrics-demo",
+      "name": "Node.js 开源监控 Demo（json_object）",
+      "enabled": false,
+      "format": "json_object",
+      "url": "http://localhost:3000/api/metrics",
+      "interval_ms": 10000,
+      "timeout_ms": 5000,
+      "ci": "D07-SYS1",
+      "dept": "D07",
+      "units": { "cpu_usage": "%", "mem_usage": "%", "event_loop_lag_ms": "ms" },
+      "headers": {},
+      "note": "示例：GitHub 上的 Node.js 监控 demo（如 express + /api/metrics 返回 JSON 对象）。json_object 格式下所有指标归属同一 CI。"
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+# 智能运维监控平台 —— 构建上下文忽略清单
+# 仅镜像需要 app/；以下均不进构建上下文，既减小镜像体积也避免泄露。
+
+# 部署 / 运维脚本与文档
+install.sh
+start.sh
+pack.sh
+deploy.conf.example
+ops.service
+VERSION
+README.md
+DEPLOY_GUIDE.md
+extras/
+scripts/
+dist/
+
+# 运行时 / 缓存 / 密钥（不应进入镜像）
+**/__pycache__/
+*.pyc
+*.pyo
+.env
+.ops.*
+.genie
+data/
+logs/
+
+# 杂项
+.git/
+node_modules/
+**/*.md

@@ -1,0 +1,11 @@
+{
+  "provider": "ollama",
+  "enabled": true,
+  "base_url": "http://localhost:11434",
+  "model": "qwen2.5-coder:7b-instruct",
+  "api_key": "",
+  "timeout_seconds": 30,
+  "temperature": 0.2,
+  "max_tokens": 1024,
+  "system_prompt": "你是智能运维监控平台的根因分析助手。基于给定的告警档案（告警摘要、拓扑依赖、变更、日志、指标趋势、知识库），推断最可能的 Top3 根因、故障传播链与处置建议。严格依据档案事实，不要编造档案之外的内容；按要求的 JSON 结构输出。"
+}

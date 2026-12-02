@@ -1,0 +1,62 @@
+# GitLab CI 替代样例（与 GitHub Actions 等价）
+# 对应详细设计 6.4：Pipeline/模型即代码、多环境发布、变更评审。
+#
+# 变更评审：通过 MR（Merge Request）+ 审批规则实现；
+# 多环境：用 stages + 环境专属 job 顺序推进 dev -> test -> prod；
+# prod 用 when: manual + protected environment 实现人工门禁。
+
+stages:
+  - validate
+  - deploy_dev
+  - deploy_test
+  - deploy_prod
+
+variables:
+  PYTHON_VERSION: "3.11"
+
+validate_dag:
+  stage: validate
+  image: python:${PYTHON_VERSION}
+  script:
+    - cd code/dev
+    - python -m py_compile main.py dag/*.py transform/*.py
+    - python main.py
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH == "main"'
+
+.deploy_tpl: &deploy_tpl
+  image: python:${PYTHON_VERSION}
+  script:
+    - echo "apply --env=$ENV code/dev/dag code/dev/transform"
+    - cd code/dev && python main.py
+
+deploy_dev:
+  <<: *deploy_tpl
+  stage: deploy_dev
+  variables: { ENV: dev }
+  environment: { name: dev }
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+
+deploy_test:
+  <<: *deploy_tpl
+  stage: deploy_test
+  variables: { ENV: test }
+  environment: { name: test }
+  needs: [deploy_dev]
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+
+deploy_prod:
+  <<: *deploy_tpl
+  stage: deploy_prod
+  variables: { ENV: prod }
+  environment:
+    name: prod
+    url: https://data-platform.example.com
+  # 变更评审落地点：需人工点击（protected environment 可配置审批人）
+  when: manual
+  needs: [deploy_test]
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'

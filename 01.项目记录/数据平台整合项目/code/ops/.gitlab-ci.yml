@@ -1,0 +1,50 @@
+# DevOps E012 · GitLab CI 样例（对应详细设计 3.3 CI/CD：Git + 流水线）
+# 阶段：build（构建服务层）→ test（冒烟+可观测）→ package（制品）
+# 纯标准库 Go，无需私有依赖；运行器需具备 go 1.21 与 curl。
+
+stages:
+  - build
+  - test
+  - package
+
+variables:
+  GOBIN: "$CI_PROJECT_DIR/bin"
+  API_KEY: "demo-key"
+
+build-service:
+  stage: build
+  image: golang:1.21
+  script:
+    - cd code
+    - go mod verify
+    - go vet ./...
+    - go build -o bin/service ./service
+  artifacts:
+    paths:
+      - code/bin/service
+    expire_in: 1 week
+
+smoke-and-observe:
+  stage: test
+  image: golang:1.21
+  script:
+    - cd code
+    - ./bin/service & echo $! > /tmp/svc.pid
+    - sleep 2
+    - curl -fsS "http://localhost:8080/api/v1/metrics/alert_top10?apikey=${API_KEY}" | grep -q alert_count
+    - curl -fsS "http://localhost:8080/api/v1/metrics/dept_health?apikey=${API_KEY}" | grep -q dept_health
+    - kill "$(cat /tmp/svc.pid)" || true
+    - bash ops/observability/collect_metrics.sh
+
+package-web:
+  stage: package
+  image: alpine:3.20
+  script:
+    - test -f code/web/dashboard.html && echo "打包前端大屏产物"
+    - mkdir -p dist && cp code/web/dashboard.html dist/
+  artifacts:
+    paths:
+      - dist/dashboard.html
+    expire_in: 1 week
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'

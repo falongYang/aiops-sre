@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>运维监控大屏</title>
+<link rel="stylesheet" href="/static/ops-ui.css">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:#0b1b2b;color:#e6f0f7;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;overflow:hidden}
+  .screen{height:100vh;display:flex;flex-direction:column;padding:16px 24px}
+  .head{display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid #009B4D;padding-bottom:10px;margin-bottom:12px}
+  .head h1{color:#fff;font-size:24px;font-weight:800;letter-spacing:2px}
+  .head h1 span{color:#009B4D}
+  .head .clock{font-size:14px;color:#7fb8a0;font-variant-numeric:tabular-nums}
+  .kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:12px}
+  .kpi{background:linear-gradient(135deg,#10283d,#0e2236);border:1px solid #1c3a55;border-radius:10px;padding:12px 14px}
+  .kpi .l{font-size:12px;color:#7fb8a0}
+  .kpi .v{font-size:26px;font-weight:800;color:#fff;margin-top:4px}
+  .kpi .v.g{color:#2ee08a}.kpi .v.a{color:#ffb454}.kpi .v.r{color:#ff6b5e}
+  .grid{flex:1;display:grid;grid-template-columns:repeat(2,1fr);gap:12px;min-height:0}
+  .span2{grid-column:1 / -1}
+  .card{background:#0e2236;border:1px solid #1c3a55;border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;min-height:0}
+  .card h3{color:#009B4D;font-size:15px;margin-bottom:8px;display:flex;justify-content:space-between}
+  .card h3 .tag{font-size:11px;color:#5e87a3;font-weight:400}
+  .card .body{flex:1;min-height:0;overflow:auto}
+  canvas{max-width:100%}
+  .bars{display:flex;flex-direction:column;gap:8px;justify-content:center;height:100%}
+  .bar{display:flex;align-items:center;gap:10px;font-size:13px}
+  .bar .nm{width:150px;color:#cfe3f0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bar .track{flex:1;height:20px;background:#10283d;border-radius:5px;overflow:hidden}
+  .bar .fill{height:100%;background:linear-gradient(90deg,#009B4D,#2ee08a);display:flex;align-items:center;justify-content:flex-end;padding-right:8px;color:#04140b;font-weight:700;font-size:12px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{padding:7px 10px;border-bottom:1px solid #1c3a55;text-align:left}
+  th{color:#7fb8a0;position:sticky;top:0;background:#0e2236}
+  .hb{height:10px;width:110px;background:#10283d;border-radius:5px;overflow:hidden;display:inline-block;vertical-align:middle}
+  .hb>i{display:block;height:100%}
+  .badge{padding:1px 8px;border-radius:20px;font-size:11px;color:#fff;font-weight:600}
+  .err{padding:30px;text-align:center;color:#ff8a7a;font-size:13px}
+  @media (max-width:1100px){.kpis{grid-template-columns:repeat(3,1fr)}.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="screen">
+  <div class="head">
+    <h1>智能运维监控 <span>大屏</span></h1>
+    <div class="clock" id="clock"></div>
+  </div>
+  <div id="kpis" class="kpis"></div>
+  <div id="grid" class="grid"></div>
+</div>
+<script>
+const GREEN="#009B4D";
+const PALETTE=["#009B4D","#2EB872","#7FD1A6","#4A90D9","#FF9F40","#E84C3D","#F2C94C","#9B59B6","#1ABC9C","#34495E","#E67E22","#16A085"];
+function api(p){return fetch(p).then(r=>r.ok?r.json():{}).catch(()=>({}));}
+function clock(){const d=new Date();document.getElementById("clock").textContent=d.toLocaleString("zh-CN");}
+setInterval(clock,1000); clock();
+
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+function statusColor(h){h=parseFloat(h); return h>=0.9?GREEN:(h>=0.75?"#FF9F40":"#E84C3D");}
+function statusBadge(st){
+  const c={"正常":GREEN,"预警":"#FF9F40","告警":"#E84C3D","离线":"#95A5A6"}[st]||"#95A5A6";
+  return `<span class="badge" style="background:${c}">${esc(st)}</span>`;
+}
+
+function drawPie(c,ch){
+  const dpr=window.devicePixelRatio||1,W=320,H=220;
+  c.width=W*dpr;c.height=H*dpr;c.style.width=W+"px";c.style.height=H+"px";
+  const x=c.getContext("2d");x.scale(dpr,dpr);x.clearRect(0,0,W,H);
+  const vals=ch.values,labels=ch.labels,total=vals.reduce((a,b)=>a+b,0)||1;let ang=-Math.PI/2;
+  vals.forEach((v,i)=>{const a2=ang+v/total*Math.PI*2;x.beginPath();x.moveTo(W/2,H/2);
+    x.arc(W/2,H/2,Math.min(W,H)/2-24,ang,a2);x.closePath();
+    x.fillStyle=(ch.colors&&ch.colors[i])||PALETTE[i%PALETTE.length];x.fill();ang=a2;});
+  x.font="11px sans-serif";x.textAlign="left";let ly=16;
+  labels.forEach((l,i)=>{x.fillStyle=(ch.colors&&ch.colors[i])||PALETTE[i%PALETTE.length];
+    x.fillRect(8,ly-9,11,11);x.fillStyle="#cfe3f0";x.fillText(l+"  "+(vals[i]||0),24,ly);ly+=17;});
+}
+function drawBar(c,ch){
+  const dpr=window.devicePixelRatio||1,W=360,H=220;
+  c.width=W*dpr;c.height=H*dpr;c.style.width=W+"px";c.style.height=H+"px";
+  const x=c.getContext("2d");x.scale(dpr,dpr);x.clearRect(0,0,W,H);
+  const vals=ch.values,labels=ch.labels,max=Math.max(1,...vals);
+  const padL=8,padB=38,padT=10,padR=8,cw=W-padL-padR,chh=H-padB-padT,n=vals.length;
+  const bw=Math.min(46,cw/n-6);x.textAlign="center";
+  vals.forEach((v,i)=>{const xx=padL+i*(cw/n)+(cw/n-bw)/2,h=chh*(v/max),yy=padT+chh-h;
+    x.fillStyle=(ch.colors&&ch.colors[i])||PALETTE[i%PALETTE.length];x.fillRect(xx,yy,bw,h);
+    x.fillStyle="#cfe3f0";x.font="11px sans-serif";x.fillText(v,xx+bw/2,yy-4);
+    let lab=(labels[i]||"").length>6?(labels[i]||"").slice(0,6):(labels[i]||"");
+    x.fillText(lab,xx+bw/2,H-24);});
+}
+function drawLine(c,ch){
+  const dpr=window.devicePixelRatio||1,W=360,H=220;
+  c.width=W*dpr;c.height=H*dpr;c.style.width=W+"px";c.style.height=H+"px";
+  const x=c.getContext("2d");x.scale(dpr,dpr);x.clearRect(0,0,W,H);
+  const vals=ch.values,labels=ch.labels,max=Math.max(1,...vals),min=Math.min(0,...vals);
+  const padL=8,padB=28,padT=10,padR=8,cw=W-padL-padR,chh=H-padB-padT;
+  x.strokeStyle=(ch.colors&&ch.colors[0])||GREEN;x.lineWidth=2;x.beginPath();
+  vals.forEach((v,i)=>{const xx=padL+(vals.length<=1?cw/2:i*cw/(vals.length-1));
+    const yy=padT+chh-((v-min)/(max-min||1))*chh;
+    if(i===0)x.moveTo(xx,yy);else x.lineTo(xx,yy);
+    x.fillStyle=(ch.colors&&ch.colors[0])||GREEN;x.arc(xx,yy,2.5,0,Math.PI*2);x.fill();});
+  x.stroke();x.fillStyle="#cfe3f0";x.font="10px sans-serif";x.textAlign="center";
+  labels.forEach((l,i)=>{const xx=padL+(vals.length<=1?cw/2:i*cw/(vals.length-1));
+    if(i%2===0||vals.length<=8)x.fillText(l,xx,H-10);});
+}
+
+function kpiCard(label,value,cls){
+  return `<div class="kpi"><div class="l">${esc(label)}</div><div class="v ${cls||''}">${esc(value)}</div></div>`;
+}
+function top10Bars(rows,max){
+  return `<div class="bars">${rows.map(r=>`<div class="bar"><div class="nm">${esc(r.name)}</div>
+    <div class="track"><div class="fill" style="width:${max?r.value/max*100:0}%">${r.value}</div></div></div>`).join("")}</div>`;
+}
+function deptTable(rows){
+  return `<table><thead><tr><th>部门</th><th>系统数</th><th>告警数</th><th>指标数</th><th>平均健康度</th></tr></thead><tbody>${
+    rows.map(d=>`<tr><td>${esc(d.dept)}</td><td>${d.systems}</td><td>${d.alerts}</td><td>${d.metrics}</td>
+      <td><span class="hb"><i style="width:${(d.health*100).toFixed(0)}%;background:${statusColor(d.health)}"></i></span> ${(d.health*100).toFixed(1)}%</td></tr>`).join("")
+  }</tbody></table>`;
+}
+function canvasCard(title,tag,chart,drawFn){
+  const id="cv"+Math.random().toString(36).slice(2);
+  return `<div class="card"><h3>${esc(title)}<span class="tag">${esc(tag||"")}</span></h3>
+    <div class="body"><canvas id="${id}"></canvas></div></div>`+
+    `<script>setTimeout(()=>{const c=document.getElementById("${id}");if(c&&${JSON.stringify(chart)})draw${drawFn}(c,${JSON.stringify(chart)});},0);<\/script>`;
+}
+
+(async function(){
+  const params=new URLSearchParams(location.search);
+  const focus=params.get("focus")||"overall";
+  const me=await api("/api/me").catch(()=>({}));
+  const ov=await api("/api/view?module=workbench&sub=overview").catch(()=>({}));
+  const tr=await api("/api/view?module=metric&sub=trend").catch(()=>({}));
+  const an=await api("/api/view?module=alert&sub=analysis").catch(()=>({}));
+  const tenantName=me.tenantName||"";
+  document.querySelector(".head h1").innerHTML="智能运维监控 <span>大屏</span> · "+esc(tenantName);
+
+  const ovSum=ov.summary||[], trSum=tr.summary||[], anSum=an.summary||[];
+  const kpis=document.getElementById("kpis");
+  const grid=document.getElementById("grid");
+
+  function renderKpis(){
+    const cards=[
+      {l:"接入系统", v:ovSum[0]?ovSum[0].value:"-", c:"g"},
+      {l:"纳管指标", v:ovSum[1]?ovSum[1].value:"-", c:"g"},
+      {l:"活跃告警", v:anSum[0]?anSum[0].value:"-", c:"r"},
+      {l:"平均健康度", v:trSum[2]?trSum[2].value:"-", c:"a"},
+      {l:"今日采集", v:trSum[0]?trSum[0].value:"-", c:""},
+      {l:"今日告警", v:trSum[1]?trSum[1].value:"-", c:"r"},
+    ];
+    kpis.innerHTML=cards.map(c=>kpiCard(c.l,c.v,c.c)).join("");
+  }
+  renderKpis();
+
+  if(focus==="alertTop10"){
+    const ch=an.charts&&an.charts[0];
+    const rows=(ch?ch.labels.map((n,i)=>({name:n,value:ch.values[i]})):[])
+      .sort((a,b)=>b.value-a.value).slice(0,10);
+    const max=Math.max(1,...rows.map(r=>r.value));
+    grid.style.gridTemplateColumns="1fr";
+    grid.innerHTML=`<div class="card span2"><h3>告警数 TOP10 业务系统<span class="tag">实时</span></h3>
+      <div class="body">${rows.length?top10Bars(rows,max):'<div class="err">暂无数据</div>'}</div></div>`+
+      canvasCard("告警级别分布","引擎",an.charts&&an.charts[2],"Pie");
+  } else if(focus==="deptHealth"){
+    const rows=(an.tables&&an.tables[1]&&an.tables[1].rows)||(ov.rows)||[];
+    grid.style.gridTemplateColumns="1fr";
+    grid.innerHTML=`<div class="card span2"><h3>各部门告警与健康度<span class="tag">实时</span></h3>
+      <div class="body">${rows.length?deptTable(rows):'<div class="err">暂无数据</div>'}</div></div>`+
+      canvasCard("系统状态分布","实时",an.charts&&an.charts[1],"Pie");
+  } else {
+    // overall 综合大屏
+    const topCh=an.charts&&an.charts[0];
+    const topRows=(topCh?topCh.labels.map((n,i)=>({name:n,value:topCh.values[i]})):[])
+      .sort((a,b)=>b.value-a.value).slice(0,10);
+    const topMax=Math.max(1,...topRows.map(r=>r.value));
+    grid.style.gridTemplateColumns="repeat(2,1fr)";
+    grid.innerHTML=
+      `<div class="card span2"><h3>告警数 TOP10 业务系统<span class="tag">实时</span></h3>
+        <div class="body">${topRows.length?top10Bars(topRows,topMax):'<div class="err">暂无数据</div>'}</div></div>`+
+      canvasCard("系统状态分布","实时",an.charts&&an.charts[1],"Pie")+
+      canvasCard("部门健康度","实时",{labels:(ov.rows||[]).map(d=>d.dept),values:(ov.rows||[]).map(d=>d.alerts),colors:[GREEN]},"Bar")+
+      canvasCard("今日告警趋势","按小时",an.charts&&an.charts[3],"Line")+
+      canvasCard("今日指标采集趋势","按小时",tr.charts&&tr.charts[0],"Line");
+  }
+  // 自动刷新
+  setTimeout(()=>location.reload(), 15000);
+})();
+</script>
+</body>
+</html>

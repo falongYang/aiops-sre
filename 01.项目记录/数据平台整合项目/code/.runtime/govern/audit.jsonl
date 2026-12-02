@@ -1,0 +1,1 @@
+{"ts": "2026-10-29T14:38:35.294857+00:00", "actor": "platform-orchestrator", "action": "gold_publish", "target": "gold.alert_top10", "result": "allow", "detail": "门禁通过，允许 Gold 发布", "health_total": 91.85}

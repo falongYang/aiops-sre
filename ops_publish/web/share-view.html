@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>只读分享 · 智能运维监控平台</title>
+<style>
+:root{--gd:#009B4D;--line:#e2eae5;--muted:#7a8a80;--bg:#f4f8f5}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:#22302a;padding:28px}
+.wrap{max-width:1080px;margin:0 auto}
+.head{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.badge{background:#e6f6ee;color:#007a3c;border:1px solid #a9ddc2;border-radius:20px;padding:2px 10px;font-size:11px;white-space:nowrap}
+h1{font-size:19px}
+.meta{color:var(--muted);font-size:12px;margin-bottom:20px;line-height:1.6}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:18px}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:13px 15px}
+.card .cl{color:var(--muted);font-size:12px}
+.card .cv{font-size:22px;font-weight:700;margin-top:3px;color:#173f2a}
+.card .ct{color:var(--muted);font-size:11px;margin-top:3px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:16px}
+.panel h2{font-size:14px;margin-bottom:10px}
+table{width:100%;border-collapse:collapse;font-size:12.5px;table-layout:fixed}
+th,td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+th{color:var(--muted);font-weight:600;background:#f7faf8}
+tr:hover td{background:#f6fbf8}
+.chart{width:100%;height:190px}
+.footer{color:var(--muted);font-size:11px;text-align:center;margin-top:24px;line-height:1.7}
+.empty{padding:40px;text-align:center;color:var(--muted)}
+.pill{display:inline-block;border-radius:10px;padding:1px 8px;font-size:11px;background:#eef2ef;color:#556}
+</style>
+</head>
+<body>
+<div class="wrap" id="root"><div class="empty">正在加载分享内容…</div></div>
+
+<script>
+var TOKEN = new URLSearchParams(location.search).get("token") || "";
+function esc(s){ var d=document.createElement("div"); d.textContent=(s==null?"":String(s)); return d.innerHTML; }
+
+function fmtTs(ts){
+  try{ var d=new Date(parseFloat(ts)*1000);
+    return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")+
+      " "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"); }catch(e){ return ""; }
+}
+
+// 简易 SVG 折线 / 柱状图（零依赖，只读展示）
+function svgChart(chart){
+  var labels=chart.labels||[], values=(chart.values||[]).map(function(v){return parseFloat(v)||0;});
+  if(!values.length) return "";
+  var W=1000, H=190, P=34, w=W-P*2, h=H-P-16;
+  var max=Math.max.apply(null,values), min=Math.min.apply(null,values);
+  if(max===min){ max=min+1; }
+  var pts=values.map(function(v,i){
+    var x=P+(labels.length>1? i*w/(labels.length-1) : w/2);
+    var y=P+h-(v-min)/(max-min)*h;
+    return [x,y];
+  });
+  var gd="#009B4D";
+  var g='<svg class="chart" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" style="width:100%;height:190px">';
+  [0,.25,.5,.75,1].forEach(function(t){
+    var y=P+h*t;
+    g+='<line x1="'+P+'" y1="'+y+'" x2="'+(W-P)+'" y2="'+y+'" stroke="#eef2ef"/>';
+    g+='<text x="'+(P-6)+'" y="'+(y+3)+'" font-size="9" fill="#9aa8a0" text-anchor="end">'+
+      (min+(max-min)*(1-t)).toFixed(0)+'</text>';
+  });
+  if(chart.type==="bar"){
+    var bw=w/Math.max(1,values.length)*0.55;
+    pts.forEach(function(p2,i){
+      g+='<rect x="'+(p2[0]-bw/2)+'" y="'+p2[1]+'" width="'+bw+'" height="'+(P+h-p2[1])+
+        '" rx="3" fill="'+gd+'" opacity="0.85"/>';
+    });
+  }else{
+    g+='<polyline fill="none" stroke="'+gd+'" stroke-width="2.2" stroke-linejoin="round" points="'+
+      pts.map(function(p2){return p2[0].toFixed(1)+","+p2[1].toFixed(1);}).join(" ")+'"/>';
+    g+='<polygon fill="'+gd+'" opacity="0.10" points="'+P+","+(P+h)+" "+
+      pts.map(function(p2){return p2[0].toFixed(1)+","+p2[1].toFixed(1);}).join(" ")+" "+(W-P)+","+(P+h)+'"/>';
+    pts.forEach(function(p2){ g+='<circle cx="'+p2[0]+'" cy="'+p2[1]+'" r="3" fill="#fff" stroke="'+gd+'" stroke-width="1.6"/>'; });
+  }
+  var step=Math.ceil(labels.length/10);
+  labels.forEach(function(lb,i){
+    if(i%step) return;
+    var x=P+(labels.length>1? i*w/(labels.length-1) : w/2);
+    g+='<text x="'+x+'" y="'+(H-2)+'" font-size="9" fill="#9aa8a0" text-anchor="middle">'+esc(String(lb).slice(0,10))+'</text>';
+  });
+  return g+"</svg>";
+}
+
+function pieChart(chart){
+  var labels=chart.labels||[], values=(chart.values||[]).map(function(v){return parseFloat(v)||0;});
+  var colors=chart.colors||["#009B4D","#2EB872","#7FD1A6","#4A90D9","#FF9F40"];
+  var total=values.reduce(function(a,b){return a+b;},0);
+  if(!total) return "";
+  var cx=95, cy=95, r=70, ang=-Math.PI/2, g='<svg class="chart" viewBox="0 0 1000 190" style="width:100%;height:190px">';
+  values.forEach(function(v,i){
+    var a2=ang+v/total*Math.PI*2, large=(a2-ang)>Math.PI?1:0;
+    var x1=cx+r*Math.cos(ang), y1=cy+r*Math.sin(ang);
+    var x2=cx+r*Math.cos(a2), y2=cy+r*Math.sin(a2);
+    g+='<path d="M'+cx+","+cy+" L"+x1.toFixed(1)+","+y1.toFixed(1)+" A"+r+","+r+" 0 "+large+" 1 "+
+      x2.toFixed(1)+","+y2.toFixed(1)+' Z" fill="'+colors[i%colors.length]+'" opacity="0.9"/>';
+    ang=a2;
+  });
+  labels.forEach(function(lb,i){
+    var y=36+i*17;
+    g+='<rect x="220" y="'+(y-8)+'" width="10" height="10" rx="2" fill="'+colors[i%colors.length]+'"/>'+
+      '<text x="238" y="'+y+'" font-size="12" fill="#22302a">'+esc(lb)+"："+
+      esc(values[i])+"（"+(values[i]/total*100).toFixed(1)+"%）</text>";
+  });
+  return g+"</svg>";
+}
+
+function render(v, info){
+  var h='<div class="head"><h1>'+esc(info.title || v.title || "只读分享")+'</h1>'+
+    '<span class="badge">🔗 只读分享</span></div>'+
+    '<div class="meta">'+(v.desc?esc(v.desc)+"<br>":"")+
+    '创建人：'+esc(info.by||"—")+' · 创建时间：'+esc(info.created||"—")+
+    ' · 本页面为免登录只读视图，数据在生成时即定格</div>';
+  (v.summary||[]).forEach(function(c){
+    // 聚合到卡片栅格
+  });
+  if((v.summary||[]).length){
+    h+='<div class="cards">'+v.summary.map(function(c){
+      return '<div class="card"><div class="cl">'+esc(c.label)+'</div><div class="cv">'+esc(c.value)+
+        '</div><div class="ct">'+esc(c.trend||"")+(c.sub?" · "+esc(c.sub):"")+'</div></div>';
+    }).join("")+"</div>";
+  }
+  (v.charts||[]).forEach(function(ch){
+    var svg=(ch.type==="pie")?pieChart(ch):(ch.type==="bar"||ch.type==="line")?svgChart(ch):"";
+    if(svg) h+='<div class="panel"><h2>'+esc(ch.title||"")+'</h2>'+svg+'</div>';
+  });
+  var tables=(v.tables&&v.tables.length)?v.tables:[v];
+  tables.forEach(function(tb){
+    if(!tb.columns||!tb.rows||!tb.rows.length) return;
+    h+='<div class="panel"><h2>'+esc(tb.title||"明细数据")+'</h2><table><thead><tr>'+
+      tb.columns.map(function(c){return "<th>"+esc(c.title)+"</th>";}).join("")+
+      '</tr></thead><tbody>'+tb.rows.map(function(r){
+        return "<tr>"+tb.columns.map(function(c){
+          var val=r[c.key];
+          if(c.key==="ops"||c.key==="__actions") val="";
+          return "<td title=\""+esc(val)+"\">"+esc(val)+"</td>";
+        }).join("")+"</tr>";
+      }).join("")+"</tbody></table></div>";
+  });
+  h+='<div class="footer">智能运维监控平台 · 只读分享（令牌鉴权，过期或吊销后自动失效）<br>'+
+    '<a href="/" style="color:#007a3c">前往平台登录 →</a></div>';
+  document.getElementById("root").innerHTML=h;
+  document.title=(info.title||"只读分享")+" · 智能运维监控平台";
+}
+
+async function boot(){
+  if(!TOKEN){ document.getElementById("root").innerHTML='<div class="empty">缺少分享令牌</div>'; return; }
+  try{
+    var r=await fetch("/api/share/"+encodeURIComponent(TOKEN), {credentials:"omit"});
+    var d=await r.json();
+    if(!r.ok || !d.ok){
+      document.getElementById("root").innerHTML='<div class="empty">🔗 '+esc(d.error||"分享不可用")+
+        '<br><br><a href="/" style="color:#007a3c">前往平台登录 →</a></div>';
+      return;
+    }
+    render(d.view||{}, d);
+  }catch(e){
+    document.getElementById("root").innerHTML='<div class="empty">加载失败：'+esc(e.message)+'</div>';
+  }
+}
+boot();
+</script>
+</body>
+</html>

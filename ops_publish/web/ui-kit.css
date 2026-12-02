@@ -1,0 +1,141 @@
+/* ==========================================================================
+ * ui-kit.css —— 全站显示偏好与细节体验（门户 + 独立能力页共用）
+ * 零依赖，浅色企业绿主题；由 ui-kit.js 在 <html> 上写 data-ui-* 属性驱动。
+ * ========================================================================== */
+
+/* ---------- 密度：紧凑模式收紧留白 ---------- */
+html[data-ui-density="compact"] .v2-panel{padding:10px 12px;margin-bottom:9px}
+html[data-ui-density="compact"] .v2-bar{margin-bottom:7px;gap:7px}
+html[data-ui-density="compact"] .v2-tb th{padding:6px 9px}
+html[data-ui-density="compact"] .v2-tb td{padding:5px 9px}
+html[data-ui-density="compact"] .v2-kpi{padding:8px 11px}
+html[data-ui-density="compact"] .v2-term{padding:8px 10px}
+html[data-ui-density="compact"] .v2-block{padding:8px 9px;margin-bottom:7px}
+html[data-ui-density="compact"] .v2-sc{padding:9px}
+html[data-ui-density="compact"] .card{padding:10px 12px}
+html[data-ui-density="compact"] th,
+html[data-ui-density="compact"] td{padding:6px 10px}
+html[data-ui-density="compact"] .sub-item{padding:5px 10px}
+html[data-ui-density="compact"] .mod{margin-bottom:3px}
+html[data-ui-density="compact"] .mod-head{padding:7px 10px}
+html[data-ui-density="compact"] .content{padding:14px 18px}
+html[data-ui-density="compact"] .v2-wrap{padding:12px 18px 34px}
+html[data-ui-density="compact"] .cmdk-item{padding:6px 16px}
+
+/* ---------- 字号：仅显式选择时覆盖页面默认值 ---------- */
+html[data-ui-font="small"] body{font-size:12px}
+html[data-ui-font="small"] .v2-tb{font-size:11.5px}
+html[data-ui-font="small"] .v2-term .d{font-size:11.5px}
+html[data-ui-font="large"] body{font-size:14.5px}
+html[data-ui-font="large"] .v2-tb{font-size:13.5px}
+html[data-ui-font="large"] .v2-term .d{font-size:13px}
+
+/* ---------- 表格斑马纹 ---------- */
+html[data-ui-zebra="on"] .v2-tb tbody tr:nth-child(even) td{background:#fafcfb}
+html[data-ui-zebra="on"] .panel table tbody tr:nth-child(even) td{background:#fafcfb}
+html[data-ui-zebra="off"] .v2-tb tbody tr:nth-child(even) td{background:#fff}
+
+/* ---------- 圆角风格 ---------- */
+html[data-ui-radius="flat"] .v2-panel,
+html[data-ui-radius="flat"] .v2-kpi,
+html[data-ui-radius="flat"] .v2-term,
+html[data-ui-radius="flat"] .v2-block,
+html[data-ui-radius="flat"] .v2-in,
+html[data-ui-radius="flat"] .v2-sel,
+html[data-ui-radius="flat"] .v2-btn,
+html[data-ui-radius="flat"] .v2-qbox,
+html[data-ui-radius="flat"] .card,
+html[data-ui-radius="flat"] .panel,
+html[data-ui-radius="flat"] .mod{border-radius:4px}
+
+/* ---------- 减少动效 ---------- */
+html[data-ui-motion="off"] *,
+html[data-ui-motion="off"] *:before,
+html[data-ui-motion="off"] *:after{transition:none!important;animation:none!important}
+
+/* ---------- 左下角悬浮工具（避开能力页右下角的 iframe 工具条） ---------- */
+.ui-dock{position:fixed;left:14px;bottom:14px;z-index:1200;display:flex;gap:5px;
+  padding:5px;border-radius:10px;background:rgba(255,255,255,.96);opacity:.88;
+  border:1px solid #e2e9e5;box-shadow:0 6px 20px rgba(20,50,35,.14);transition:opacity .15s}
+.ui-dock:hover{opacity:1}
+.ui-dock button{border:1px solid #e2e9e5;background:#fff;color:#17211c;
+  border-radius:7px;padding:5px 9px;font-size:11px;font-family:inherit;
+  cursor:pointer;white-space:nowrap}
+.ui-dock button:hover{border-color:#009B4D;color:#007a3c;background:#e8f6ee}
+.ui-dock button.on{background:#009B4D;border-color:#009B4D;color:#fff}
+.ui-dock #uiTop{display:none}
+.ui-dock #uiTop.show{display:inline-block}
+
+/* ---------- 偏好设置弹窗 ---------- */
+.ui-mask{position:fixed;inset:0;z-index:3300;background:rgba(12,28,20,.45);
+  display:none;align-items:center;justify-content:center;padding:20px}
+.ui-mask.show{display:flex}
+.ui-dialog{width:min(540px,94vw);max-height:88vh;overflow:auto;background:#fff;
+  border-radius:14px;box-shadow:0 26px 70px rgba(0,0,0,.3);border:1px solid #e2e9e5}
+.ui-dialog .hd{display:flex;align-items:center;justify-content:space-between;
+  padding:14px 18px;border-bottom:1px solid #e2e9e5}
+.ui-dialog .hd b{font-size:15px;color:#000}
+.ui-dialog .hd span{cursor:pointer;font-size:21px;line-height:1;color:#6b7a72}
+.ui-dialog .bd{padding:16px 18px}
+.ui-dialog .grp{margin-bottom:16px}
+.ui-dialog .grp:last-child{margin-bottom:0}
+.ui-dialog .gl{font-size:12px;font-weight:700;color:#000;margin-bottom:7px}
+.ui-dialog .gd{font-size:11px;color:#6b7a72;margin-bottom:8px;line-height:1.6}
+.ui-opts{display:flex;gap:7px;flex-wrap:wrap}
+.ui-opt{border:1px solid #e2e9e5;background:#fff;color:#42524a;border-radius:8px;
+  padding:7px 13px;font-size:12px;font-family:inherit;cursor:pointer;white-space:nowrap}
+.ui-opt:hover{border-color:#009B4D;color:#007a3c}
+.ui-opt.on{background:#009B4D;border-color:#009B4D;color:#fff;font-weight:700}
+.ui-dialog .ft{display:flex;justify-content:space-between;align-items:center;gap:10px;
+  padding:12px 18px;border-top:1px solid #e2e9e5;background:#fafcfb;
+  font-size:11px;color:#6b7a72}
+.ui-dialog .ft button{border:1px solid #e2e9e5;background:#fff;color:#42524a;
+  border-radius:8px;padding:7px 14px;font-size:12px;font-family:inherit;cursor:pointer}
+.ui-dialog .ft button:hover{border-color:#009B4D;color:#007a3c}
+.ui-kbd{display:inline-block;border:1px solid #d8e2dc;border-bottom-width:2px;
+  border-radius:5px;padding:1px 6px;font-size:10.5px;background:#fafcfb;color:#42524a;
+  font-family:ui-monospace,Menlo,Consolas,monospace;margin:0 2px}
+.ui-help-row{display:flex;justify-content:space-between;gap:12px;
+  padding:7px 0;border-bottom:1px dashed #e9efeb;font-size:12px}
+.ui-help-row:last-child{border-bottom:0}
+.ui-help-row span{color:#42524a}
+
+/* ---------- 表格工具条 ---------- */
+.ui-tbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;
+  margin:0 0 8px;font-size:11px;color:#6b7a72}
+.ui-tbar .lb{font-size:11px;font-weight:700;color:#42524a;margin-right:2px}
+.ui-tbtn{border:1px solid #e2e9e5;background:#fff;color:#42524a;border-radius:7px;
+  padding:4px 9px;font-size:11px;font-family:inherit;cursor:pointer;white-space:nowrap}
+.ui-tbtn:hover{border-color:#009B4D;color:#007a3c;background:#e8f6ee}
+.ui-tbtn.on{background:#e8f6ee;border-color:#009B4D;color:#007a3c;font-weight:700}
+.ui-tbar .pos{position:relative}
+.ui-cols{display:none;position:absolute;z-index:800;top:calc(100% + 5px);left:0;
+  min-width:190px;max-height:280px;overflow:auto;padding:7px;background:#fff;
+  border:1px solid #e2e9e5;border-radius:9px;box-shadow:0 12px 32px rgba(18,50,34,.18)}
+.ui-cols.show{display:block}
+.ui-cols label{display:flex;align-items:center;gap:7px;padding:4px 5px;
+  font-size:11.5px;color:#17211c;cursor:pointer;white-space:nowrap}
+.ui-cols label:hover{background:#e8f6ee;border-radius:5px}
+.ui-cols input{accent-color:#009B4D;margin:0}
+th.ui-sortable{cursor:pointer;user-select:none}
+th.ui-sortable:hover{color:#007a3c}
+th.ui-sortable:after{content:" ↕";font-size:10px;color:#9aa8a0}
+th.ui-sortable.asc:after{content:" ↑";color:#009B4D}
+th.ui-sortable.desc:after{content:" ↓";color:#009B4D}
+.ui-col-hidden{display:none!important}
+
+/* ---------- 截断全文提示 ---------- */
+.ui-tip{position:fixed;z-index:3400;max-width:min(460px,80vw);max-height:190px;
+  overflow:auto;background:#11271c;color:#eaf6ee;padding:9px 12px;border-radius:9px;
+  font-size:11.5px;line-height:1.7;white-space:pre-wrap;word-break:break-word;
+  box-shadow:0 12px 34px rgba(0,0,0,.3);display:none;cursor:pointer}
+.ui-tip.show{display:block}
+.ui-tip small{display:block;color:#8fbfa4;font-size:10px;margin-top:5px}
+[ui-full]{cursor:help}
+
+/* ---------- 轻量操作提示 ---------- */
+#uiToast{position:fixed;left:50%;bottom:26px;z-index:3600;
+  transform:translateX(-50%) translateY(8px);opacity:0;pointer-events:none;
+  background:#11271c;color:#eaf6ee;padding:9px 16px;border-radius:9px;
+  font-size:12px;box-shadow:0 12px 34px rgba(0,0,0,.3);transition:.2s}
+#uiToast.show{opacity:1;transform:translateX(-50%) translateY(0)}

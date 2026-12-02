@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>数据平台概要设计 · DataWorks 对比分析与综合设计</title>
+<style>
+  :root{
+    --green:#00864A;          /* 企业绿 主色 */
+    --green-2:#00A862;        /* 企业绿 亮色 */
+    --green-soft:#E6F4EC;     /* 浅绿底 */
+    --green-line:#BFE3CD;     /* 浅绿线 */
+    --ink:#111111;            /* 标题黑 */
+    --text:#2B2B2B;
+    --muted:#6B7785;
+    --bg:#F5F7F6;
+    --card:#FFFFFF;
+    --border:#E2E8E5;
+    --warn:#C8741A;
+    --bad:#B23A48;
+    --good:#00864A;
+    --scale:1;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    background:var(--bg); color:var(--text); line-height:1.7; font-size:15px;
+  }
+  a{color:var(--green);text-decoration:none;}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 22px 80px;}
+
+  /* Hero */
+  .hero{
+    background:linear-gradient(135deg,#00864A 0%,#00A862 100%);
+    color:#fff;padding:46px 32px 40px;border-radius:0 0 22px 22px;margin-bottom:26px;
+    box-shadow:0 8px 30px rgba(0,134,74,.18);
+  }
+  .hero .tag{display:inline-block;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);
+    padding:4px 12px;border-radius:30px;font-size:12.5px;letter-spacing:.5px;margin-bottom:14px;}
+  .hero h1{margin:0 0 8px;font-size:30px;font-weight:800;letter-spacing:.5px;}
+  .hero p{margin:0;opacity:.95;font-size:14.5px;max-width:760px;}
+  .hero .meta{margin-top:18px;display:flex;flex-wrap:wrap;gap:10px;}
+  .hero .meta span{background:rgba(255,255,255,.14);padding:6px 12px;border-radius:8px;font-size:12.5px;}
+
+  /* TOC */
+  .toc{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px 20px;margin-bottom:26px;}
+  .toc b{color:var(--ink);font-size:14px;}
+  .toc ul{list-style:none;padding:0;margin:10px 0 0;display:flex;flex-wrap:wrap;gap:8px 18px;}
+  .toc li a{font-size:13.5px;color:var(--green);}
+
+  section{margin:0 0 30px;}
+  h2{color:var(--ink);font-size:22px;margin:0 0 6px;padding-left:13px;border-left:5px solid var(--green);}
+  h3{color:var(--ink);font-size:17px;margin:24px 0 8px;}
+  h4{color:var(--green);font-size:14.5px;margin:16px 0 4px;}
+  p{margin:8px 0;}
+  .lead{color:var(--muted);font-size:14px;margin-top:2px;}
+
+  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:20px 22px;margin:14px 0;
+    box-shadow:0 2px 10px rgba(20,40,30,.04);}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;}
+  @media(max-width:820px){.grid2,.grid3{grid-template-columns:1fr;}}
+
+  table{width:100%;border-collapse:collapse;font-size:13.5px;margin:10px 0;}
+  th,td{border:1px solid var(--border);padding:9px 11px;text-align:left;vertical-align:top;}
+  thead th{background:var(--green);color:#fff;font-weight:700;border-color:var(--green);}
+  tbody tr:nth-child(even){background:#FBFDFC;}
+  .cell-main{background:var(--green-soft)!important;font-weight:600;color:var(--ink);}
+  .pill{display:inline-block;padding:2px 9px;border-radius:20px;font-size:12px;font-weight:600;}
+  .pill.g{background:var(--green-soft);color:var(--green);}
+  .pill.w{background:#FCEFE2;color:var(--warn);}
+  .pill.b{background:#FBE7E9;color:var(--bad);}
+
+  .pros{background:#F2FBF5;border-left:4px solid var(--good);}
+  .cons{background:#FDF1F2;border-left:4px solid var(--bad);}
+  .pros h4{color:var(--good);}
+  .cons h4{color:var(--bad);}
+  ul.clean{margin:6px 0 0;padding-left:18px;}
+  ul.clean li{margin:5px 0;}
+
+  /* score bars */
+  .bar-row{display:grid;grid-template-columns:170px 1fr;gap:10px;align-items:center;margin:7px 0;font-size:13px;}
+  .bar-track{background:#EEF3F0;border-radius:8px;height:16px;position:relative;overflow:hidden;}
+  .bar-fill{height:100%;border-radius:8px;background:linear-gradient(90deg,#00864A,#00A862);}
+  .bar-fill.alt{background:linear-gradient(90deg,#2E6FB0,#5AA0E0);}
+  .bar-fill.alt2{background:linear-gradient(90deg,#9A6CB0,#C79AD8);}
+  .bar-val{position:absolute;right:8px;top:0;font-size:11px;color:#fff;line-height:16px;font-weight:700;}
+
+  .arch{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:22px;margin:14px 0;}
+  .layer{border:1.5px solid var(--green-line);border-radius:12px;padding:14px 16px;margin:10px 0;background:var(--green-soft);}
+  .layer .lt{font-weight:800;color:var(--green);font-size:15px;margin-bottom:4px;}
+  .layer .ld{font-size:13px;color:var(--text);}
+  .layer.center{background:#fff;border-style:dashed;}
+  .rail{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px;}
+  .rail .r{background:#fff;border:1px solid var(--border);border-radius:10px;padding:10px;text-align:center;font-size:12.5px;color:var(--ink);}
+  .rail .r b{display:block;color:var(--green);font-size:13px;margin-bottom:3px;}
+  .arrow{text-align:center;color:var(--green);font-size:18px;line-height:1;margin:2px 0;}
+
+  .note{background:#FFF8EC;border-left:4px solid var(--warn);padding:12px 16px;border-radius:0 10px 10px 0;font-size:13.5px;margin:12px 0;}
+  .key{background:var(--green-soft);border:1px solid var(--green-line);border-radius:10px;padding:12px 16px;font-size:13.5px;margin:10px 0;}
+  .key b{color:var(--ink);}
+
+  .footer{margin-top:40px;padding-top:18px;border-top:1px solid var(--border);color:var(--muted);font-size:12.5px;}
+  .badge{display:inline-block;background:var(--green);color:#fff;font-size:11px;padding:2px 8px;border-radius:6px;margin-right:6px;vertical-align:middle;}
+  .src{font-size:12px;color:var(--muted);}
+</style>
+</head>
+<body>
+<div class="hero">
+  <span class="tag">P002 项目经理 · 数据平台选型与概要设计</span>
+  <h1>数据平台概要设计</h1>
+  <p>以阿里云 DataWorks 为主基准，对比 Azure Data Factory（含 AWS Glue 补充参照）同类工具，拆解功能点与优缺点，综合各家所长，形成一套可落地、可治理、可规避云锁定风险的数据平台总体方案。并针对本团队智能运维场景（65 套系统接入、6,157 项指标、告警监控）做实例化映射。</p>
+  <div class="meta">
+    <span>主基准：阿里云 DataWorks</span>
+    <span>对比对象：Azure Data Factory（AWS Glue 补充）</span>
+    <span>产出：对比矩阵 + 概要设计</span>
+    <span>主题：企业绿 / 黑标题</span>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <div class="toc">
+    <b>目录</b>
+    <ul>
+      <li><a href="#s1">1. 对比范围与对象</a></li>
+      <li><a href="#s2">2. 三方能力总览</a></li>
+      <li><a href="#s3">3. 功能点对比矩阵</a></li>
+      <li><a href="#s4">4. 各自优缺点</a></li>
+      <li><a href="#s5">5. 综合能力评分</a></li>
+      <li><a href="#s6">6. 集各家所长研判</a></li>
+      <li><a href="#s7">7. 数据平台概要设计</a></li>
+      <li><a href="#s8">8. 智能运维场景实例化</a></li>
+      <li><a href="#s9">9. 实施路线与风险</a></li>
+    </ul>
+  </div>
+
+  <!-- 1 -->
+  <section id="s1">
+    <h2>1. 对比范围与对象说明</h2>
+    <p class="lead">明确本次对比的边界，避免“功能清单罗列”而缺乏研判主线。</p>
+    <div class="card">
+      <div class="grid3">
+        <div>
+          <h4>① 主基准 · 阿里云 DataWorks</h4>
+          <p style="font-size:13.5px">一站式智能大数据<strong>开发治理</strong>平台。强项在“开发+治理+服务”全链路闭环，与阿里云计算引擎（MaxCompute/Hologres/Flink/PAI）深度绑定，国内政务、金融案例多。</p>
+        </div>
+        <div>
+          <h4>② 对比 · Azure Data Factory（ADF）</h4>
+          <p style="font-size:13.5px">完全托管的<strong>无服务器数据集成</strong>服务（ETL/ELT）。强项在连接器广度、混合集成（Self-hosted IR）、低代码 Mapping Data Flows 与 Azure 生态。治理/建模能力弱。</p>
+        </div>
+        <div>
+          <h4>③ 补充 · AWS Glue</h4>
+          <p style="font-size:13.5px">纯 Serverless 数据集成，强在<strong>自动 Schema 发现（Crawler）、数据目录、流式 ETL、开源 Spark 可移植</strong>。作为 ADF 的“能力补位点”参与对比。</p>
+        </div>
+      </div>
+      <div class="note">
+        <b>研判主线：</b>DataWorks 的优势在“治理与服务闭环”，短板在云锁定与第三方/开源融合；ADF 的优势在“集成广度与混合连接”，短板在无内建治理/建模；Glue 的优势在“Serverless 与可移植”，短板在生态绑定 AWS。本设计取三者之长，规避三者之短。
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 -->
+  <section id="s2">
+    <h2>2. 三方能力总览</h2>
+    <div class="card">
+      <table>
+        <thead>
+          <tr><th style="width:18%">维度</th><th>阿里云 DataWorks（主）</th><th>Azure Data Factory</th><th>AWS Glue（补充）</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>产品定位</td><td class="cell-main">一站式大数据开发治理平台</td><td>无服务器数据集成 / ETL 服务</td><td>无服务器数据集成（ETL/ELT）</td></tr>
+          <tr><td>核心范式</td><td class="cell-main">集成·开发·建模·治理·服务 全链路</td><td>Pipeline / Activity / Data Flow / IR</td><td>Data Catalog · Crawler · Visual ETL · Streaming</td></tr>
+          <tr><td>数据源/连接器</td><td class="cell-main">50+ 异构源，离线/实时/全增量一体</td><td>90+ 内置连接器（含 AWS/GCP/SaaS/本地）</td><td>100+ 数据源</td></tr>
+          <tr><td>实时/流式</td><td class="cell-main">实时同步 + Flink 流计算</td><td>弱：批/微批，事件触发为主</td><td>强：Streaming ETL，毫秒级 Real-Time Mode</td></tr>
+          <tr><td>数据开发</td><td class="cell-main">多引擎 DAG、Notebook、Copilot</td><td>Mapping Data Flows（托管 Spark）</td><td>Glue Studio 生成 PySpark/Scala</td></tr>
+          <tr><td>数据建模</td><td class="cell-main">数仓分层、维度建模、指标中心</td><td>弱（“哑管道”，需 Databricks 补建模）</td><td>弱（建模交由 Spark/dbt）</td></tr>
+          <tr><td>数据治理</td><td class="cell-main">质量健康分、血缘、资产盘点、安全中心</td><td>无内建，需 Purview / 外部工具</td><td>Data Catalog + Lake Formation 权限</td></tr>
+          <tr><td>数据服务</td><td class="cell-main">数据 API、加速、推送</td><td>弱（靠 Synapse/Power BI）</td><td>弱（靠 Athena/Redshift）</td></tr>
+          <tr><td>AI 辅助</td><td class="cell-main">Copilot + Data Agent（对话式治理）</td><td>有限（Fabric 中增强）</td><td>生成式 AI 代码生成、Spark 现代化</td></tr>
+          <tr><td>混合/跨云</td><td class="cell-main">跨云/跨账号/复杂网络连通</td><td>Self-hosted IR 混合集成最强</td><td>跨云连接器，Spark 可移植</td></tr>
+          <tr><td>成本模型</td><td class="cell-main">订阅+按量（资源组/CU）</td><td>按活动/数据移动/DF vCore/IR 分项计费</td><td>按 DPU-小时、按秒计费</td></tr>
+          <tr><td>云锁定风险</td><td class="cell-main">高（阿里云生态）</td><td>高（Azure 生态）</td><td>中低（开源 Spark，可移植）</td></tr>
+        </tbody>
+      </table>
+      <p class="src">资料来源：阿里云帮助中心 / DataWorks 产品页、Microsoft Learn & Azure 产品页、AWS Glue 官方文档、G2 / TrustRadius 用户评测（2026）。</p>
+    </div>
+  </section>
+
+  <!-- 3 -->
+  <section id="s3">
+    <h2>3. 功能点对比矩阵</h2>
+    <p class="lead">逐能力项对比，主基准列以浅绿高亮。✓ 支持 / △ 部分支持 / ✗ 不支持或需外部。</p>
+    <div class="card">
+      <table>
+        <thead>
+          <tr><th style="width:22%">功能点</th><th>DataWorks</th><th>ADF</th><th>Glue</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>离线批量同步</td><td class="cell-main">✓ 调度周期可配</td><td>✓</td><td>✓</td></tr>
+          <tr><td>实时/流式集成</td><td class="cell-main">✓ 实时同步 + Flink</td><td>△ 微批/事件触发</td><td>✓ Streaming ETL</td></tr>
+          <tr><td>全增量一体化</td><td class="cell-main">✓ 全量增量自动合并</td><td>△ 需自行编排</td><td>△</td></tr>
+          <tr><td>异构源广度</td><td class="cell-main">✓ 50+</td><td>✓ 90+</td><td>✓ 100+</td></tr>
+          <tr><td>复杂网络连通</td><td class="cell-main">✓ 公网/IDC/VPC/跨云</td><td>✓ Self-hosted IR</td><td>✓ VPC/本地</td></tr>
+          <tr><td>可视化低代码开发</td><td class="cell-main">✓ DAG + Notebook</td><td>✓ Mapping Data Flows</td><td>✓ Glue Studio</td></tr>
+          <tr><td>多计算引擎支持</td><td class="cell-main">✓ MaxC/Holo/Flink/EMR…</td><td>△ 需外部计算</td><td>✓ Spark/EMR/Athena</td></tr>
+          <tr><td>智能数据建模</td><td class="cell-main">✓ 分层/维度/指标</td><td>✗ 需外部</td><td>✗ 需外部</td></tr>
+          <tr><td>数据质量监控</td><td class="cell-main">✓ 健康分/规则</td><td>✗ 需 Purview</td><td>△ Lake Formation</td></tr>
+          <tr><td>元数据/数据目录</td><td class="cell-main">✓ 数据地图</td><td>△ 需 Purview</td><td>✓ Data Catalog</td></tr>
+          <tr><td>血缘分析</td><td class="cell-main">✓ 内建</td><td>△ 需外部</td><td>△ 有限</td></tr>
+          <tr><td>资产盘点/分级分类</td><td class="cell-main">✓ 内建</td><td>✗ 需 Purview</td><td>△ Lake Formation</td></tr>
+          <tr><td>安全/脱敏/权限</td><td class="cell-main">✓ 安全中心</td><td>✓ Entra ID/RBAC</td><td>✓ Lake Formation</td></tr>
+          <tr><td>数据服务 API</td><td class="cell-main">✓ API+推送+加速</td><td>✗ 需 Synapse/APIM</td><td>✗ 需 Athena/外部</td></tr>
+          <tr><td>CI/CD & 版本</td><td class="cell-main">✓ 发布流程</td><td>✓ DevOps/GitHub</td><td>✓ Git/Notebook</td></tr>
+          <tr><td>AI 辅助开发</td><td class="cell-main">✓ Copilot/Data Agent</td><td>△ Fabric 中</td><td>✓ AI 代码生成</td></tr>
+          <tr><td>运维/基线/告警</td><td class="cell-main">✓ 智能基线/全链路诊断</td><td>✓ Monitor/Alert</td><td>✓ CloudWatch</td></tr>
+          <tr><td>避免云锁定</td><td class="cell-main">✗ 高绑定</td><td>✗ 高绑定</td><td>✓ 开源 Spark 可移植</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 4 -->
+  <section id="s4">
+    <h2>4. 各自优缺点清单</h2>
+
+    <div class="grid3">
+      <div class="card pros">
+        <h4>DataWorks · 优点</h4>
+        <ul class="clean">
+          <li>全链路闭环：集成→开发→建模→治理→服务一体化</li>
+          <li>图形化易上手，Copilot 提升开发效率</li>
+          <li>性能强：PB 级同步、千万级任务调度</li>
+          <li>治理能力强：质量健康分、血缘、资产盘点、安全中心</li>
+          <li>国内合规与政务/金融案例丰富，中文体验好</li>
+          <li>数据服务开箱即用（API/推送/加速）</li>
+        </ul>
+      </div>
+      <div class="card cons">
+        <h4>DataWorks · 缺点</h4>
+        <ul class="clean">
+          <li>云锁定：高度绑定阿里云生态（MaxC/Holo…）</li>
+          <li>开源/第三方集成弱于 Airflow，插件生态不够丰富</li>
+          <li>多团队细粒度权限仍有提升空间</li>
+          <li>成本对中小团队偏高，计费项复杂</li>
+          <li>极大规模部分算子性能待优化</li>
+          <li>Copilot 对复杂业务逻辑理解有限</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="grid3">
+      <div class="card pros">
+        <h4>ADF · 优点</h4>
+        <ul class="clean">
+          <li>连接器极广（90+，含 AWS/GCP/SaaS/本地）</li>
+          <li>完全 Serverless，按量付费，免运维</li>
+          <li>Mapping Data Flows 低代码，非开发者可用</li>
+          <li>Self-hosted IR 混合集成能力强</li>
+          <li>SSIS IR 支持遗留 SSIS 包平滑迁移</li>
+          <li>与 Azure 生态（Synapse/ADLS/Key Vault/Monitor）深度集成</li>
+        </ul>
+      </div>
+      <div class="card cons">
+        <h4>ADF · 缺点</h4>
+        <ul class="clean">
+          <li><b>无内建数据治理 / 数据质量</b>（需 Purview 或外部）</li>
+          <li>建模能力弱，被称“哑管道”，需 Databricks 补建模</li>
+          <li>Mapping Data Flows 集群启动延迟 4–6 分钟，迭代慢</li>
+          <li>流式/实时弱，仅批/微批、事件触发</li>
+          <li>调试复杂管道困难，错误信息不透明</li>
+          <li>定价分项多、难预估；战略模糊（Fabric 替代）</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="card pros" style="border-left:4px solid #9A6CB0;">
+      <h4 style="color:#7A4F8C">AWS Glue · 优点 / 缺点（补充参照）</h4>
+      <div class="grid2">
+        <div>
+          <b style="color:var(--good)">优点</b>
+          <ul class="clean">
+            <li>纯 Serverless，按秒计费，自动扩缩（GB→PB）</li>
+            <li>Crawler 自动 Schema 发现，集中 Data Catalog</li>
+            <li>流式 ETL + Real-Time Mode（毫秒级）</li>
+            <li>基于开源 Spark/Python/Scala，<b>无供应商锁定</b></li>
+            <li>开放表格式（Iceberg/Hudi/Delta），AI 代码生成</li>
+          </ul>
+        </div>
+        <div>
+          <b style="color:var(--bad)">缺点</b>
+          <ul class="clean">
+            <li>冷启动延迟，不适合亚分钟级实时</li>
+            <li>复杂转换仍需 PySpark，学习曲线陡</li>
+            <li>大规模转换成本不可预测</li>
+            <li>主要绑定 AWS 生态（Athena/Redshift/SageMaker）</li>
+            <li>数据质量需配合 Lake Formation 补齐</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 -->
+  <section id="s5">
+    <h2>5. 综合能力评分（1–5，基于公开资料与评测综合研判）</h2>
+    <div class="card">
+      <div class="bar-row"><span>数据集成能力</span><div class="bar-track"><div class="bar-fill" style="width:100%"><span class="bar-val">5</span></div></div></div>
+      <div class="bar-row"><span></span><div class="bar-track"><div class="bar-fill alt" style="width:100%"><span class="bar-val">5</span></div></div></div>
+      <div class="bar-row"><span></span><div class="bar-track"><div class="bar-fill alt2" style="width:100%"><span class="bar-val">5</span></div></div></div>
+
+      <div class="bar-row"><span>实时/流式能力</span><div class="bar-track"><div class="bar-fill" style="width:80%"><span class="bar-val">4</span></div></div></div>
+      <div class="bar-row"><span></span><div class="bar-track"><div class="bar-fill alt" style="width:40%"><span class="bar-val">2</span></div></div></div>
+      <div class="bar-row"><span></span><div class="bar-track"><div class="bar-fill alt2" style="width:80%"><span class="bar-val">4</span></div></div></div>
+
+      <div class="bar-row"><span>数据建模</span><div class="bar-track"><div class="bar-fill" style="width:100%"><span class="bar-val">5</span></div></div></div>
+      <div class="bar-row"><span></span><div class="bar-track"><div class="bar-fill alt" style="width:40%"><span class="bar-val">2</span></div></div></div>
+      <div class="bar-row"><span></span><div class="bar-track"><div class="bar-fill alt2" style="width:40%"><span class="bar-val">2</span></div></div></div>
+
+      <div class="bar-row"><span>数据治理/质量</span><div class="bar-track"><div class="bar-fill" style="width:100%"><span class="bar-val">5</span></div></div></div>
+      <div class="bar-row"><span></span><div class="bar-track"><div class="bar-fill alt" style="width:40%"><span class="bar-val">2</span></div></div></div>
+      <div class="bar-row"><span></span><div class="bar-track"><div class="bar-fill alt2" style="width:60%"><span class="bar-val">3</span></div></div></div>
+
+      <div class="bar-row"><span>数据目录/元数据</span><div class="bar-track"><div class="bar-fill" style="width:80%"><span class="bar-val">4</span></div></div></div>
+      <div class="bar-row"><span></span><div class="bar-track"><div class="bar-fill alt" style="width:60%"><span class="bar-val">3</span></div></div></div>
+      <div class="bar-row"><span></span><div class="bar-track"><div class="bar-fill alt2" style="width:100%"><span class="bar-val">5</span></div></div></div>
+
+      <div class="bar-row"><span>数据服务/API</span><div class="bar-track"><div class="bar-fill" style="width:100%"><span class="bar-val">5</span></div></div></div>
+      <div class="bar-row"><span></span><div class="bar-track"><div class="bar-fill alt" style="width:40%"><span class="bar-val">2</span></div></div></div>
+      <div class="bar-row"><span></span><div class="bar-track"><div class="bar-fill alt2" style="width:40%"><span class="bar-val">2</span></div></div></div>
+
+      <div class="bar-row"><span>低代码/可视化</span><div class="bar-track"><div class="bar-fill" style="width:100%"><span class="bar-val">5</span></div></div></div>
+      <div class="bar-row"><span></span><div class="bar-track"><div class="bar-fill alt" style="width:100%"><span class="bar-val">5</span></div></div></div>
+      <div class="bar-row"><span></span><div class="bar-track"><div class="bar-fill alt2" style="width:80%"><span class="bar-val">4</span></div></div></div>
+
+      <div class="bar-row"><span>AI 智能辅助</span><div class="bar-track"><div class="bar-fill" style="width:100%"><span class="bar-val">5</span></div></div></div>
+      <div class="bar-row"><span></span><div class="bar-track"><div class="bar-fill alt" style="width:40%"><span class="bar-val">2</span></div></div></div>
+      <div class="bar-row"><span></span><div class="bar-track"><div class="bar-fill alt2" style="width:80%"><span class="bar-val">4</span></div></div></div>
+
+      <div class="bar-row"><span>混合/跨云集成</span><div class="bar-track"><div class="bar-fill" style="width:80%"><span class="bar-val">4</span></div></div></div>
+      <div class="bar-row"><span></span><div class="bar-track"><div class="bar-fill alt" style="width:100%"><span class="bar-val">5</span></div></div></div>
+      <div class="bar-row"><span></span><div class="bar-track"><div class="bar-fill alt2" style="width:80%"><span class="bar-val">4</span></div></div></div>
+
+      <div class="bar-row"><span>可移植/避锁定</span><div class="bar-track"><div class="bar-fill" style="width:40%"><span class="bar-val">2</span></div></div></div>
+      <div class="bar-row"><span></span><div class="bar-track"><div class="bar-fill alt" style="width:40%"><span class="bar-val">2</span></div></div></div>
+      <div class="bar-row"><span></span><div class="bar-track"><div class="bar-fill alt2" style="width:80%"><span class="bar-val">4</span></div></div></div>
+
+      <p class="src" style="margin-top:14px">说明：每条维度含三行，依次为 <span class="pill g">DataWorks</span> <span class="pill" style="background:#E8F0F8;color:#2E6FB0">ADF</span> <span class="pill" style="background:#F1E9F5;color:#7A4F8C">Glue</span>。评分为本方案综合公开资料的主观研判，用于设计取舍，非厂商基准测试。</p>
+    </div>
+  </section>
+
+  <!-- 6 -->
+  <section id="s6">
+    <h2>6. 集各家所长 · 综合研判</h2>
+    <p class="lead">把三家能力“取长补短”，映射为本平台应采纳的设计决策。</p>
+    <div class="card">
+      <table>
+        <thead>
+          <tr><th style="width:20%">应采纳的能力</th><th style="width:16%">借鉴来源</th><th>设计落点</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><b>全链路治理闭环</b></td><td><span class="pill g">DataWorks</span></td><td>平台不把“治理”当外挂，集成即落元数据、开发即绑质量规则、产出即注册数据资产。</td></tr>
+          <tr><td><b>指标中心 / 维度建模</b></td><td><span class="pill g">DataWorks</span></td><td>内建指标管理与数仓分层规范，避免“哑管道”导致口径漂移（ADF/Glue 短板）。</td></tr>
+          <tr><td><b>数据服务化（API/推送）</b></td><td><span class="pill g">DataWorks</span></td><td>Gold 层数据一键封装为标准 API，供大屏、告警、业务系统调用。</td></tr>
+          <tr><td><b>广连接 + 混合集成</b></td><td><span class="pill" style="background:#E8F0F8;color:#2E6FB0">ADF</span></td><td>提供 80+ 连接器与本地代理（Self-hosted 思路），覆盖国产化/ legacy 系统接入。</td></tr>
+          <tr><td><b>低代码数据流</b></td><td><span class="pill" style="background:#E8F0F8;color:#2E6FB0">ADF</span></td><td>可视化 DAG + 拖拽转换，降低非开发人员门槛（规避 DataWorks 对技术背景依赖）。</td></tr>
+          <tr><td><b>自动 Schema 发现</b></td><td><span class="pill" style="background:#F1E9F5;color:#7A4F8C">Glue</span></td><td>Crawler 式自动元数据发现，写入集中数据目录，减少手工登记。</td></tr>
+          <tr><td><b>开放表格式 / 可移植</b></td><td><span class="pill" style="background:#F1E9F5;color:#7A4F8C">Glue</span></td><td>存储层采用 Iceberg/Delta 开放格式，计算引擎可替换，规避云锁定。</td></tr>
+          <tr><td><b>流式 / 实时</b></td><td><span class="pill g">DataWorks</span>+<span class="pill" style="background:#F1E9F5;color:#7A4F8C">Glue</span></td><td>实时同步 + Flink/流式 ETL 双通道，满足告警秒级、指标分钟级诉求。</td></tr>
+          <tr><td><b>AI 辅助开发</b></td><td><span class="pill g">DataWorks</span>+<span class="pill" style="background:#F1E9F5;color:#7A4F8C">Glue</span></td><td>Copilot 式 SQL/转化生成 + 智能排错，沉淀为本平台“智能助手”。</td></tr>
+          <tr><td><b>CI/CD 与版本治理</b></td><td><span class="pill" style="background:#E8F0F8;color:#2E6FB0">ADF</span>+<span class="pill g">DataWorks</span></td><td>Pipeline/模型即代码，Git 管理、多环境发布、变更评审。</td></tr>
+        </tbody>
+      </table>
+      <div class="key">
+        <b>核心取舍结论：</b>以 <b>DataWorks 的“治理+服务闭环”为骨架</b>，补入 <b>ADF 的连接器/混合集成/低代码</b>，再以 <b>Glue 的开放表格式+自动目录+Serverless 弹性</b> 打底，最终形成“<b>不锁定单一云、治理内建、实时与批量并重、服务化输出</b>”的平台。
+      </div>
+    </div>
+  </section>
+
+  <!-- 7 -->
+  <section id="s7">
+    <h2>7. 数据平台概要设计</h2>
+
+    <h3>7.1 设计原则</h3>
+    <div class="card">
+      <div class="grid2">
+        <ul class="clean">
+          <li><b>ELT 优先：</b>计算下推到引擎，存储与计算分离。</li>
+          <li><b>湖仓一体：</b>统一对象存储 + 开放表格式（Iceberg/Delta）。</li>
+          <li><b>Medallion 分层：</b>Bronze→Silver→Gold（+Platinum）渐进精炼。</li>
+          <li><b>治理内建：</b>质量/血缘/资产/安全贯穿全链路。</li>
+        </ul>
+        <ul class="clean">
+          <li><b>指标/语义层独立：</b>口径一次定义、处处复用，杜绝报表漂移。</li>
+          <li><b>可移植：</b>开放格式 + 可替换引擎，规避云锁定。</li>
+          <li><b>服务化输出：</b>Gold 即 API，支撑大屏/告警/自助分析。</li>
+          <li><b>AI 赋能：</b>智能助手覆盖开发、治理、运维。</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>7.2 总体架构（分层 + 横向支撑）</h3>
+    <div class="arch">
+      <div class="layer"><div class="lt">应用层 · 价值出口</div><div class="ld">运维监控大屏 · 告警中心 · 自助 BI/即席查询 · AI 分析与数据产品 · 外部系统对接</div></div>
+      <div class="arrow">▲</div>
+      <div class="layer"><div class="lt">数据服务层 · 服务化</div><div class="ld">统一 API 网关（鉴权/限流/加速）· 数据推送 · 指标/语义层（口径中心）· 数据产品目录</div></div>
+      <div class="arrow">▲</div>
+      <div class="layer"><div class="lt">数据治理层 · 内建</div><div class="ld">数据质量（健康分/规则/稽核）· 元数据与数据地图（自动发现+血缘）· 资产盘点与分级分类 · 安全中心（脱敏/RBAC/ABAC/审计）</div></div>
+      <div class="arrow">▲</div>
+      <div class="layer"><div class="lt">数据开发层 · 加工</div><div class="ld">可视化 DAG + 低代码转换 · Notebook（SQL/Python）· Copilot 智能助手 · 指标建模与维度建模 · Git/CI-CD 多环境发布</div></div>
+      <div class="arrow">▲</div>
+      <div class="layer"><div class="lt">存储与计算层 · 湖仓一体（Medallion）</div><div class="ld">Bronze 原始落地（不可变/追加）· Silver 清洗校验 · Gold 业务就绪/聚合 · Platinum 机器学习特征 · 开放表格式 Iceberg/Delta · 多引擎（批/流/交互式）</div></div>
+      <div class="arrow">▲</div>
+      <div class="layer"><div class="lt">数据集成层 · 接入</div><div class="ld">离线/实时/全增量一体化 · 自动 Schema 发现（Crawler）· 80+ 连接器 · 本地代理（混合集成）· 跨云/跨账号/复杂网络</div></div>
+      <div class="arrow">▲</div>
+      <div class="layer center"><div class="lt">数据源 · 各类系统</div><div class="ld">业务库（MySQL/Oracle/PG）· 消息队列（Kafka）· 日志/文件 · SaaS/API · IoT/时序 · 国产化与 Legacy 系统</div></div>
+
+      <div class="rail">
+        <div class="r"><b>调度编排</b>依赖 DAG / 基线 / 补数</div>
+        <div class="r"><b>安全权限</b>RBAC/ABAC/脱敏/审计</div>
+        <div class="r"><b>运维监控</b>全链路诊断/告警/可观测</div>
+        <div class="r"><b>AI 助手</b>代码生成/智能治理/排错</div>
+      </div>
+    </div>
+
+    <h3>7.3 核心模块设计要点</h3>
+    <div class="grid2">
+      <div class="card">
+        <h4>① 数据集成层</h4>
+        <ul class="clean">
+          <li>离线/实时/全增量一体化（学 DataWorks）</li>
+          <li>自动 Schema 发现写入数据目录（学 Glue Crawler）</li>
+          <li>80+ 连接器 + 本地代理覆盖混合/国产化（学 ADF）</li>
+          <li>统一写入 Bronze，禁止旁路绕过分层</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h4>② 存储与计算层</h4>
+        <ul class="clean">
+          <li>对象存储 + Iceberg/Delta 开放格式（学 Glue 避锁定）</li>
+          <li>Medallion：Bronze 原始 / Silver 校验 / Gold 业务</li>
+          <li>批（Spark/引擎）、流（Flink/流式 ETL）双通道</li>
+          <li>分区/压缩/Z-Order/物化视图做性能工程</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h4>③ 数据开发层</h4>
+        <ul class="clean">
+          <li>可视化 DAG + 拖拽转换（学 ADF 低代码）</li>
+          <li>Notebook 多引擎 + Copilot（学 DataWorks）</li>
+          <li>指标/维度建模内建，口径唯一（补 ADF/Glue 短板）</li>
+          <li>Pipeline 即代码，Git + CI/CD 多环境</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h4>④ 数据治理层</h4>
+        <ul class="clean">
+          <li>质量规则 + 健康分（学 DataWorks）</li>
+          <li>自动元数据 + 血缘（DataWorks 地图 + Glue Catalog）</li>
+          <li>资产盘点、分级分类、脱敏（安全中心）</li>
+          <li>Gold 数据集登记为“数据产品”并定责</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h4>⑤ 数据服务层</h4>
+        <ul class="clean">
+          <li>Gold 数据一键封装 API（学 DataWorks 服务）</li>
+          <li>API 网关：鉴权/限流/加速/分组授权</li>
+          <li>指标/语义层独立，口径一次定义</li>
+          <li>数据推送至大屏、告警、业务系统</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h4>⑥ 安全与运维</h4>
+        <ul class="clean">
+          <li>RBAC/ABAC + 字段级脱敏 + 全量审计</li>
+          <li>智能基线、全链路诊断、异常告警</li>
+          <li>可观测：新鲜度/质量/失败率/成本</li>
+          <li>AI 助手参与排错与治理建议</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8 -->
+  <section id="s8">
+    <h2>8. 智能运维场景实例化</h2>
+    <p class="lead">将本设计映射到当前项目：65 套系统接入（已 63 套 100% 接入）、6,157 项指标、告警数量 TOP10 监控。</p>
+    <div class="card">
+      <table>
+        <thead><tr><th style="width:24%">场景诉求</th><th style="width:18%">平台落点</th><th>实现说明</th></tr></thead>
+        <tbody>
+          <tr><td>65 套系统指标接入</td><td>数据集成层</td><td>通过混合代理 + 多连接器接入 5 个部门系统；剩余 2 套纳入 P0 接入清单，统一落 Bronze。</td></tr>
+          <tr><td>6,157 项指标管理</td><td>指标/语义层</td><td>指标中心统一定义口径与血缘，避免跨系统重复计算与漂移；指标注册即质量规则。</td></tr>
+          <tr><td>告警数量 TOP10 图表</td><td>Gold + 数据服务</td><td>聚合为 Gold 业务就绪表，经 API 推送至监控大屏；口径在语义层固化。</td></tr>
+          <tr><td>部门级对接进度多维统计</td><td>数据治理/资产</td><td>资产盘点按部门/系统/接入率/指标数多维统计，自动生成进度视图。</td></tr>
+          <tr><td>实时告警时延</td><td>流式通道</td><td>Kafka→流式 ETL→Gold，秒级告警；批通道做 T+1 全量复核。</td></tr>
+          <tr><td>合规与安全</td><td>安全中心</td><td>分级分类、字段脱敏、审计留痕，满足国企数据安全要求。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 9 -->
+  <section id="s9">
+    <h2>9. 实施路线与风险建议</h2>
+    <div class="card">
+      <h4>分阶段路线</h4>
+      <table>
+        <thead><tr><th style="width:14%">阶段</th><th style="width:22%">目标</th><th>关键交付</th></tr></thead>
+        <tbody>
+          <tr><td><b>P0 底座</b></td><td>集成 + 湖仓底座</td><td>连接器/代理就绪、Bronze/Silver 落地、自动目录、完成剩余 2 套接入</td></tr>
+          <tr><td><b>P1 治理</b></td><td>开发 + 治理闭环</td><td>DAG/Notebook/Copilot、质量规则、血缘、指标中心、Gold 建模</td></tr>
+          <tr><td><b>P2 服务</b></td><td>服务化 + AI</td><td>API 网关、语义层、监控大屏/告警 TOP10、智能助手上线</td></tr>
+          <tr><td><b>P3 优化</b></td><td>性能与成本</td><td>分区/物化视图、成本治理、跨云可移植验证、数据产品化</td></tr>
+        </tbody>
+      </table>
+
+      <h4 style="margin-top:18px">风险与对策</h4>
+      <div class="grid2">
+        <div class="cons" style="border-radius:10px">
+          <h4>主要风险</h4>
+          <ul class="clean">
+            <li>过度依赖单一云导致锁定（DataWorks/ADF 共性）</li>
+            <li>治理滞后于接入，形成“有数无治”</li>
+            <li>实时成本与复杂管道调试难（ADF/Glue 启示）</li>
+            <li>指标口径漂移、报表不一致</li>
+          </ul>
+        </div>
+        <div class="pros" style="border-radius:10px">
+          <h4>对策</h4>
+          <ul class="clean">
+            <li>开放表格式 + 可替换引擎，预留跨云能力</li>
+            <li>治理内建：接入即落目录、产出即注册资产</li>
+            <li>统一指标/语义层，口径一次定义</li>
+            <li>可观测与成本治理同步建设</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="footer">
+    <p><span class="badge">交付物</span>本文档为《数据平台概要设计》首版，涵盖工具对比与综合方案。可进一步导出为 Word / PPT 用于向产品、架构专家评审。</p>
+    <p class="src">对比基准：阿里云 DataWorks（主）｜ Azure Data Factory（对比）｜ AWS Glue（补充）。资料截至 2026-10，来源于各厂商官方文档与公开用户评测，评分为综合研判，仅供选型与设计参考。</p>
+  </div>
+
+</div>
+</body>
+</html>

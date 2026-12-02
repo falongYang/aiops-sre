@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>数据平台整合项目 · 整体现场汇报</title>
+<style>
+  :root{
+    --green:#00864A; --green-2:#00A862; --green-soft:#E6F4EC; --green-line:#BFE3CD;
+    --ink:#111111; --text:#2B2B2B; --muted:#6B7785; --bg:#F5F7F6; --card:#FFFFFF; --border:#E2E8E5;
+    --warn:#C8741A; --bad:#B23A48; --good:#00864A;
+  }
+  *{box-sizing:border-box;}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    background:var(--bg);color:var(--text);line-height:1.65;margin:0;padding:0;}
+  .hero{background:linear-gradient(135deg,#00864A 0%,#00A862 100%);color:#fff;padding:22px 30px;border-radius:0 0 18px 18px;
+    box-shadow:0 6px 22px rgba(0,134,74,.18);}
+  .hero h1{margin:0;font-size:25px;font-weight:800;letter-spacing:1px;}
+  .hero .sub{font-size:13px;opacity:.92;margin-top:4px;}
+  .wrap{max-width:1180px;margin:0 auto;padding:20px 26px 70px;}
+  .kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin:18px 0;}
+  .kpi{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px 16px;box-shadow:0 2px 10px rgba(20,40,30,.04);}
+  .kpi .label{font-size:12.5px;color:var(--muted);}
+  .kpi .val{font-size:25px;font-weight:800;color:var(--ink);margin-top:4px;font-variant-numeric:tabular-nums;}
+  .kpi.green .val{color:var(--green);}
+  h2.title{color:var(--ink);font-size:18px;margin:24px 0 6px;padding-left:12px;border-left:5px solid var(--green);}
+  .lead{color:var(--muted);font-size:12.5px;margin:2px 0 12px;}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px 18px;box-shadow:0 2px 10px rgba(20,40,30,.04);}
+  /* 分层架构 */
+  .arch{display:flex;flex-direction:column;gap:8px;}
+  .layer{border:1px solid var(--border);border-radius:10px;padding:10px 14px;display:flex;align-items:center;gap:14px;background:#fff;}
+  .layer .tag{width:120px;flex:none;font-weight:700;color:#fff;background:var(--green);border-radius:8px;padding:6px 8px;text-align:center;font-size:13px;}
+  .layer .body{font-size:13px;color:var(--text);}
+  .layer .body b{color:var(--ink);}
+  .layer.gray .tag{background:#5a6b62;}
+  .arrow{text-align:center;color:var(--green);font-weight:800;font-size:18px;}
+  /* 验证表 */
+  table{width:100%;border-collapse:collapse;font-size:13px;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:var(--green-soft);color:var(--ink);font-weight:700;}
+  .pass{color:var(--good);font-weight:800;}
+  .fail{color:var(--bad);font-weight:800;}
+  code{background:#0f1c16;color:#d7f5e3;padding:2px 6px;border-radius:6px;font-size:12px;}
+  pre{background:#0f1c16;color:#d7f5e3;padding:12px 14px;border-radius:10px;font-size:12.5px;overflow:auto;}
+  .footer{margin-top:30px;padding-top:14px;border-top:1px solid var(--border);color:var(--muted);font-size:12px;}
+  .pill{display:inline-block;background:var(--green-soft);color:var(--green);border-radius:20px;padding:2px 10px;font-size:12px;font-weight:700;margin-right:6px;}
+</style>
+</head>
+<body>
+<div class="hero">
+  <h1>数据平台整合项目 · 整体现场汇报</h1>
+  <div class="sub">汇报时间：2026-10-30 09:00 ｜ 签发：P002 项目经理 ｜ 状态：<b>完整可运行平台已就绪（9/9 验证通过）</b></div>
+</div>
+
+<div class="wrap">
+  <div class="kpis">
+    <div class="kpi"><div class="label">接入系统</div><div class="val">65 <small>套</small></div></div>
+    <div class="kpi green"><div class="label">已 100% 接入</div><div class="val">63 <small>套</small></div></div>
+    <div class="kpi"><div class="label">管理指标</div><div class="val">6,157 <small>项</small></div></div>
+    <div class="kpi green"><div class="label">工作包</div><div class="val">7 <small>个</small></div></div>
+    <div class="kpi green"><div class="label">平台验证</div><div class="val">9/9 <small>PASS</small></div></div>
+  </div>
+
+  <h2 class="title">一、平台总体架构（端到端已贯通）</h2>
+  <div class="card">
+    <div class="arch">
+      <div class="layer gray"><div class="tag">数据源</div><div class="body"><b>65 套业务系统 / 6,157 项指标</b>：Kafka 实时、MySQL 离线（含剩余 2 套经本地代理接入）</div></div>
+      <div class="arrow">▼</div>
+      <div class="layer"><div class="tag">WP-01 集成层</div><div class="body">连接器插件化 · 全/增量一体 · 断点续传 · 失败退避重试 · <b>脏数据隔离</b> · 统一落 Bronze</div></div>
+      <div class="arrow">▼</div>
+      <div class="layer"><div class="tag">WP-04 开发层</div><div class="body">DAG 工作流引擎驱动 <b>Bronze→Silver(清洗/去重)→Gold(聚合)</b>，低代码转换 + 多环境 CI/CD</div></div>
+      <div class="arrow">▼</div>
+      <div class="layer"><div class="tag">WP-02 湖仓</div><div class="body">Iceberg Medallion（Bronze/Silver/Gold/Platinum）· 指标语义层一次定义 · 质量/资产/血缘表</div></div>
+      <div class="arrow">▼</div>
+      <div class="layer"><div class="tag">WP-05 治理层</div><div class="body">质量规则引擎（非空/值域/唯一/波动/及时性）· <b>质量门禁：通过才发布</b> · 元数据血缘 · 资产分级 · RBAC/ABAC 脱敏审计</div></div>
+      <div class="arrow">▼</div>
+      <div class="layer"><div class="tag">WP-03 实时通道</div><div class="body">Kafka→Gold 流式聚合 · <b>秒级告警</b>（与批处理双路径收敛到 Gold）</div></div>
+      <div class="arrow">▼</div>
+      <div class="layer"><div class="tag">WP-06 服务层</div><div class="body">API 网关（鉴权/限流/缓存加速）· 指标查询 API · <b>同源托管大屏</b>（规避跨域）</div></div>
+      <div class="arrow">▼</div>
+      <div class="layer"><div class="tag">大屏/应用</div><div class="body">监控大屏（告警 TOP10 + 部门健康度，企业绿主题）· 告警中心 · 自助分析 · 数据推送</div></div>
+      <div class="layer gray" style="margin-top:6px;"><div class="tag">横向支撑</div><div class="body">统一平台编排器 <code>platform.py</code> · 调度编排 · 安全权限 · 可观测四指标（新鲜度/质量/失败率/成本）· 成本配额（WP-07）</div></div>
+    </div>
+    <p class="lead">分层职责清晰、接口契约锁定（见 <code>code/INTEGRATION.md</code>），各层经 Repository 接口解耦，生产换 Iceberg 真实存储零改业务代码。</p>
+  </div>
+
+  <h2 class="title">二、今夜收敛成果：从“孤立脚手架”到“完整可运行平台”</h2>
+  <div class="card">
+    <p class="lead">此前 7 个工作包各自独立运行、三层未打通。本轮以 P002 项目经理决策，新增<b>统一平台编排器 + 共享运行时存储</b>，把全链路收敛为<b>单一命令即可启动、可自动化验证</b>的平台环境。</p>
+    <ul>
+      <li><span class="pill">新增</span><code>code/platform.py</code>：集成→开发→治理→实时→服务→大屏 一键编排，落盘 <code>code/.runtime/</code>。</li>
+      <li><span class="pill">新增</span><code>code/storage/gold_file.go</code>：文件型 Gold 仓储，消费实时/批处理 Gold 输出（Repository 接口零改业务代码）。</li>
+      <li><span class="pill">增强</span>服务层 <code>GOLD_SOURCE=file:</code> 切换数据源 + 同源托管大屏（<code>/</code> 直出 dashboard）。</li>
+      <li><span class="pill">增强</span>治理门禁<b>真正生效</b>：未通过则 Gold 不发布，杜绝脏数据外流。</li>
+      <li><span class="pill">新增</span><code>code/ops/run_platform.sh</code> 一键启动器与 <code>INTEGRATION.md</code> 集成契约。</li>
+    </ul>
+  </div>
+
+  <h2 class="title">三、自动化验证结果（9/9 全部通过）</h2>
+  <div class="card">
+    <table>
+      <tr><th>验证项</th><th>结果</th><th>说明</th></tr>
+      <tr><td>Bronze 落盘且非空</td><td class="pass">PASS</td><td>3,399 条事件接入（脏数据已隔离）</td></tr>
+      <tr><td>脏数据隔离 quarantine</td><td class="pass">PASS</td><td>101 条异常事件隔离，未污染 Bronze</td></tr>
+      <tr><td>Silver 清洗去重产出</td><td class="pass">PASS</td><td>DAG 驱动，3,399 行清洗后落地</td></tr>
+      <tr><td>Gold 已发布（治理门禁通过）</td><td class="pass">PASS</td><td>质量规则全通过 → 发布至服务层数据源</td></tr>
+      <tr><td>部门健康度与 TOP10 同源</td><td class="pass">PASS</td><td>5 部门由同一份 65 系统数据派生，逻辑自洽</td></tr>
+      <tr><td>TOP1 系统聚合正确</td><td class="pass">PASS</td><td>SYS-001=6,875（加权聚合口径一致）</td></tr>
+      <tr><td>服务 /health 就绪</td><td class="pass">PASS</td><td>data-platform-api-gateway 返回 up</td></tr>
+      <tr><td>指标 API 返回实时 Gold 数据</td><td class="pass">PASS</td><td>top=10，source=gold(file:...)</td></tr>
+      <tr><td>大屏经服务同源托管可达</td><td class="pass">PASS</td><td>监控大屏随服务 / 同源加载，自动拉取实时数据</td></tr>
+    </table>
+    <p class="lead">结论：<b>逻辑、功能、结构均无问题，平台完整可运行。</b>验证命令：<code>python3 code/platform.py</code>（退出码 0 且 9/9 PASS）。</p>
+  </div>
+
+  <h2 class="title">四、明早 9 点一键启动方式</h2>
+  <div class="card">
+    <pre># 任意一台已装 Go + Python3 的机器，进入项目目录执行：
+cd 数据平台整合项目/code
+python3 platform.py
+
+# 即可看到：
+#   ① 全流水线自动跑通（集成→开发→治理→实时→服务）
+#   ② 末尾 9 项自动验证全 PASS
+#   ③ 服务驻留，浏览器打开 http://localhost:8080/ 即见实时大屏
+
+# 其它：仅验证 / 不启服务 / 清运行时
+./ops/run_platform.sh --verify-only
+./ops/run_platform.sh --no-serve
+./ops/run_platform.sh --clean</pre>
+  </div>
+
+  <h2 class="title">五、后续（M4 优化与验收方向）</h2>
+  <div class="card">
+    <ul>
+      <li><b>生产化替换</b>：Repository 接口已解耦，将 <code>NewFileRepository</code> 换为 <code>NewIcebergRepository</code> 即接真实 Iceberg Gold 表，业务代码零改动。</li>
+      <li><b>实时生产化</b>：<code>realtime</code> 骨架的进程内总线替换为 Kafka/Flink。</li>
+      <li><b>性能与成本</b>：分区/物化视图、缓存、配额（WP-07）在 M4 落地；跨云可移植验证。</li>
+      <li><b>口径唯一</b>：指标语义层（WP-02 metric_def）一次定义，大屏/告警/自助分析同源，杜绝报表漂移。</li>
+    </ul>
+  </div>
+
+  <div class="footer">
+    数据平台整合项目 · P002 项目经理 ｜ 配套交付：数据平台概要设计 / 详细设计 v1.0 / 工作任务分解与派工单 / 项目进度状态报告 / 层间集成契约（INTEGRATION.md） / 统一平台编排器（platform.py）。
+  </div>
+</div>
+</body>
+</html>

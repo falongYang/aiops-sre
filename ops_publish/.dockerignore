@@ -1,0 +1,12 @@
+# 不纳入镜像的内容
+__pycache__/
+*.pyc
+*.pyo
+data/ops.db
+data/ops.db-journal
+data/lake/
+*.log
+.git/
+.DS_Store
+.idea/
+.vscode/

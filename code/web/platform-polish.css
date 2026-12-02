@@ -1,0 +1,141 @@
+/* ==========================================================================
+   平台细节增强（表格工具 / 视图辅助 / 专注模式 / 打印）
+   企业绿主题，零依赖，可由门户与各能力页共用
+   ========================================================================== */
+:root{
+  --pt-green:#009B4D; --pt-green-d:#007a3c; --pt-green-l:#e6f6ee;
+  --pt-line:#e0eae4; --pt-muted:#71857a; --pt-ink:#16241c;
+}
+
+/* ---------- 表格工具条 ---------- */
+.pt-tools{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;position:relative;font-size:12px}
+.pt-search{height:26px;width:152px;border:1px solid var(--pt-line);border-radius:6px;
+  padding:0 8px;font-size:12px;background:#fff;color:var(--pt-ink);outline:none}
+.pt-search:focus{border-color:var(--pt-green);box-shadow:0 0 0 3px rgba(0,155,77,.10)}
+.pt-search::placeholder{color:#9aaba1}
+.pt-count{color:var(--pt-muted);font-size:11px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pt-hint{color:#9aaba1;font-size:11px;white-space:nowrap}
+.pt-btn{height:26px;border:1px solid var(--pt-line);background:#fff;color:#334a3d;
+  border-radius:6px;padding:0 9px;font-size:11.5px;cursor:pointer;white-space:nowrap;
+  font-family:inherit;line-height:1}
+.pt-btn:hover{border-color:var(--pt-green);background:var(--pt-green-l);color:var(--pt-green-d)}
+.pt-btn.on{background:var(--pt-green-l);border-color:#b9ddc8;color:var(--pt-green-d);font-weight:700}
+.pt-pop{position:absolute;top:30px;right:0;z-index:9995;min-width:184px;max-height:320px;
+  overflow:auto;background:#fff;border:1px solid #cfdfd5;border-radius:9px;
+  box-shadow:0 10px 30px rgba(0,60,30,.18);padding:7px}
+.pt-pop[hidden]{display:none}
+.pt-pop .pt-h{font-size:11px;font-weight:700;color:#000;padding:4px 8px 6px;
+  border-bottom:1px solid var(--pt-line);margin-bottom:4px}
+.pt-pop label{display:flex;align-items:center;gap:7px;padding:5px 7px;border-radius:5px;
+  color:#2f4438;cursor:pointer;white-space:nowrap;font-size:12px}
+.pt-pop label:hover{background:var(--pt-green-l)}
+.pt-pop label input{accent-color:var(--pt-green);margin:0}
+.pt-mi{display:block;width:100%;text-align:left;border:none;background:transparent;
+  padding:7px 9px;border-radius:6px;font-size:12px;color:#2f4438;cursor:pointer;
+  white-space:nowrap;font-family:inherit}
+.pt-mi:hover{background:var(--pt-green-l);color:var(--pt-green-d)}
+.pt-sep{height:1px;background:var(--pt-line);margin:5px 2px}
+.pt-retry{margin-left:8px;vertical-align:middle}
+
+/* 表头排序 */
+th.pt-sortable{cursor:pointer;user-select:none;white-space:nowrap}
+th.pt-sortable:hover{background:var(--pt-green-l);color:var(--pt-green-d)}
+th .pt-arrow{margin-left:5px;color:var(--pt-green);font-size:11px;font-weight:700}
+/* 紧凑密度 */
+.pt-compact table{font-size:12px}
+.pt-compact th,.pt-compact td{padding:4px 8px}
+/* 单表放大 */
+.pt-max{position:fixed!important;inset:14px!important;z-index:9992;max-height:none!important;
+  overflow:auto!important;background:#fff!important;border-radius:12px!important;padding:18px!important;
+  box-shadow:0 0 0 100vmax rgba(12,26,19,.45),0 16px 50px rgba(0,0,0,.28)!important}
+body.pt-locked{overflow:hidden}
+
+/* ---------- 加载骨架屏 ---------- */
+.pt-skeleton{padding:8px 2px}
+.pt-sk-line{height:14px;border-radius:6px;margin-bottom:12px;
+  background:linear-gradient(90deg,#edf3ef 25%,#f8fbf9 50%,#edf3ef 75%);
+  background-size:200% 100%;animation:ptShine 1.35s ease-in-out infinite}
+@keyframes ptShine{0%{background-position:200% 0}100%{background-position:-200% 0}}
+
+/* ---------- 顶栏工具菜单 ---------- */
+#ptToolsBtn{position:relative}
+#ptToolsBtn.pt-active{border-color:#fff;background:rgba(255,255,255,.3)}
+#ptToolsMenu{position:fixed;z-index:10000;width:252px;background:#fff;
+  border:1px solid #cfdfd5;border-radius:10px;box-shadow:0 12px 36px rgba(0,60,30,.22);
+  padding:8px;display:none}
+#ptToolsMenu.on{display:block}
+#ptToolsMenu .pt-mi{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#ptToolsMenu .pt-mi .pt-k{font-size:10.5px;color:#8a9a91;white-space:nowrap}
+#ptToolsMenu .pt-mi.sel{background:var(--pt-green-l);color:var(--pt-green-d);font-weight:700}
+#ptToolsMenu .pt-mh{font-size:10.5px;font-weight:700;color:#8a9a91;letter-spacing:.4px;
+  padding:6px 9px 4px}
+.pt-refresh-dot{display:inline-block;width:6px;height:6px;border-radius:50%;
+  background:var(--pt-green);margin-left:5px;vertical-align:middle}
+
+/* ---------- 悬浮按钮 ---------- */
+#ptFabWrap{position:fixed;right:20px;bottom:22px;z-index:9990;display:flex;
+  flex-direction:column;gap:8px}
+.pt-fab{width:38px;height:38px;border-radius:50%;border:1px solid #bfe3ce;background:#fff;
+  color:var(--pt-green-d);box-shadow:0 4px 14px rgba(0,60,30,.16);cursor:pointer;
+  font-size:16px;display:none;align-items:center;justify-content:center;padding:0}
+.pt-fab.show{display:flex}
+.pt-fab:hover{background:var(--pt-green-l);border-color:var(--pt-green)}
+
+/* ---------- 专注模式 ---------- */
+.pt-focus .topbar,.pt-focus .sidebar,.pt-focus #quickBar,.pt-focus .crumb{display:none!important}
+.pt-focus .content{padding-top:6px}
+#ptExitFocus{position:fixed;top:10px;right:12px;z-index:10002;display:none;
+  border:1px solid #bfe3ce;background:#fff;color:var(--pt-green-d);border-radius:8px;
+  padding:6px 12px;font-size:12px;cursor:pointer;box-shadow:0 4px 14px rgba(0,60,30,.18)}
+.pt-focus #ptExitFocus{display:block}
+
+/* ---------- 快捷键帮助 ---------- */
+.pt-overlay{position:fixed;inset:0;z-index:10005;background:rgba(12,26,19,.45);
+  display:flex;align-items:center;justify-content:center;padding:20px}
+.pt-dialog{width:min(560px,94vw);max-height:86vh;overflow:auto;background:#fff;
+  border-radius:12px;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.pt-dialog header{display:flex;align-items:center;justify-content:space-between;
+  padding:14px 18px;border-bottom:1px solid var(--pt-line)}
+.pt-dialog header b{font-size:14px;color:#000}
+.pt-dialog header button{border:none;background:transparent;font-size:20px;
+  color:#8a9a91;cursor:pointer;line-height:1}
+.pt-dialog .pt-dbody{padding:14px 18px 20px}
+.pt-krow{display:flex;align-items:center;gap:12px;padding:7px 0;
+  border-bottom:1px dashed #eef3ef;font-size:12.5px;color:#334a3d}
+.pt-krow:last-child{border-bottom:none}
+.pt-krow kbd{min-width:104px;display:inline-block;text-align:center;
+  border:1px solid #d6e3da;border-bottom-width:2px;border-radius:5px;background:#f8fbf9;
+  padding:3px 7px;font-size:11px;color:#2f4438;font-family:inherit;white-space:nowrap}
+.pt-dsec{font-size:11px;font-weight:700;color:var(--pt-green-d);margin:14px 0 4px}
+.pt-dsec:first-child{margin-top:0}
+
+/* ---------- 打印 / 导出 PDF ---------- */
+@media print{
+  .topbar,.sidebar,#quickBar,.crumb,.view-actions,.pt-tools,.ou-colbar,.ou-colpanel,
+  #ptFabWrap,#ptToolsMenu,#ptExitFocus,.pt-overlay,.batch-bar,.frame-bar{display:none!important}
+  .app{height:auto!important;display:block!important}
+  .body{display:block!important}
+  .content{overflow:visible!important;padding:0!important;height:auto!important}
+  #view{overflow:visible!important}
+  .panel{break-inside:auto;box-shadow:none;border:1px solid #ccc;overflow:visible!important}
+  .pt-max{position:static!important;inset:auto!important;box-shadow:none!important;padding:14px!important}
+  thead{display:table-header-group}
+  tr{break-inside:avoid}
+  h1,h2,h3,h4,.view-title,.panel-title{color:#000!important}
+  @page{margin:12mm}
+}
+
+/* --------------------------------------------------------------------------
+   汇总类图表移除后的「明细表」替代组件：各业务模块统一用表格呈现原本的
+   柱状图 / 饼图 / 排行 / 趋势数据，汇总图表本身集中在报表中心。
+   -------------------------------------------------------------------------- */
+.dt-tbl{width:100%;border-collapse:collapse;font-size:11.5px;color:#1f2937}
+.dt-tbl th,.dt-tbl td{padding:6px 9px;border-bottom:1px solid #eef1f3;
+  text-align:left;white-space:nowrap}
+.dt-tbl th{background:#f7faf8;color:#4b5563;font-weight:600}
+.dt-tbl tbody tr:hover{background:#f3faf6}
+.dt-tbl td:not(:first-child),.dt-tbl th:not(:first-child){text-align:right}
+.dt-tbl td:first-child,.dt-tbl th:first-child{text-align:left}
+.dt-scroll{max-height:240px;overflow:auto;border:1px solid #e9edeb;border-radius:8px}
+.dt-scroll .dt-tbl th{position:sticky;top:0;z-index:1}
+.dt-note{font-size:11px;color:#6b7280;margin:7px 0;line-height:1.6}

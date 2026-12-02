@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>CMDB 配置管理控制台</title>
+<link rel="stylesheet" href="/static/ops-ui.css">
+<style>
+:root{
+  --green:#009B4D; --green2:#2EB872; --green-l:#e8f6ee; --bg:#f4f7f5;
+  --panel:#fff; --line:#e2e9e5; --text:#17211c; --muted:#6b7a72;
+  --amber:#e9871a; --red:#d94b3d; --blue:#3b7fd4; --shadow:0 1px 3px rgba(20,50,35,.07);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;font-size:13px}
+header{background:#fff;border-bottom:1px solid var(--line);padding:14px 22px 0;
+  display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:10px}
+h1{font-size:19px;margin:0 0 3px;color:#111;font-weight:650;letter-spacing:.2px}
+.sub{color:var(--muted);font-size:12px;margin-bottom:12px}
+.badge{display:inline-block;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:600;
+  background:var(--green-l);color:var(--green);border:1px solid #bfe6cf}
+.badge.gray{background:#f1f3f2;color:#667;border-color:#dfe4e1}
+.badge.amber{background:#fff4e6;color:#b56a08;border-color:#ffd9a8}
+.badge.red{background:#fdeceb;color:#c33c2e;border-color:#f7c4be}
+.badge.blue{background:#eaf3fc;color:#2b6cb0;border-color:#c3dcf5}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav button{background:transparent;border:0;border-bottom:2px solid transparent;padding:9px 15px;
+  cursor:pointer;color:var(--muted);font-size:13px;font-weight:600}
+nav button:hover{color:var(--green)}
+nav button.on{color:var(--green);border-bottom-color:var(--green)}
+main{padding:18px 22px 40px}
+section{display:none} section.on{display:block}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:13px 15px;box-shadow:var(--shadow)}
+.card .l{color:var(--muted);font-size:11px;margin-bottom:6px}
+.card .v{font-size:22px;font-weight:700;color:#111;line-height:1.1}
+.card .s{font-size:11px;color:var(--muted);margin-top:5px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;
+  padding:15px 17px;margin-bottom:14px;box-shadow:var(--shadow)}
+.panel h2{font-size:14px;margin:0 0 3px;color:#111;font-weight:650}
+.panel .hint{color:var(--muted);font-size:11.5px;margin:0 0 12px;line-height:1.6}
+.row{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.row.end{justify-content:flex-end}
+button.btn{border:1px solid var(--green);background:var(--green);color:#fff;padding:7px 14px;
+  border-radius:7px;cursor:pointer;font-size:12px;font-weight:600}
+button.btn:hover{background:#008a44}
+button.btn.ghost{background:#fff;color:var(--green)}
+button.btn.gray{background:#fff;color:#5c6b63;border-color:var(--line)}
+button.btn.red{background:#fff;color:var(--red);border-color:#f0b9b2}
+button.btn:disabled{opacity:.5;cursor:not-allowed}
+button.mini{border:1px solid var(--line);background:#fff;color:var(--green);border-radius:5px;
+  padding:3px 8px;font-size:11px;cursor:pointer;margin-right:4px}
+button.mini.red{color:var(--red)}
+button.mini:disabled{opacity:.4;cursor:not-allowed}
+input,select,textarea{border:1px solid var(--line);border-radius:6px;padding:7px 9px;font-size:12px;
+  background:#fff;color:var(--text);outline:none;font-family:inherit}
+input:focus,select:focus,textarea:focus{border-color:var(--green)}
+textarea{width:100%;min-height:90px;resize:vertical;line-height:1.6}
+label.f{display:flex;flex-direction:column;gap:5px;font-size:11.5px;color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{text-align:left;color:var(--muted);font-weight:600;padding:8px 9px;border-bottom:1px solid var(--line);
+  background:#fafcfb;white-space:nowrap}
+td{padding:7px 9px;border-bottom:1px solid #f0f3f1;vertical-align:middle}
+tr:hover td{background:#fafdfb}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;color:#4a5a52}
+.tags{display:flex;gap:4px;flex-wrap:wrap}
+.tag{background:var(--green-l);color:#087a3d;border:1px solid #c9e9d7;border-radius:4px;
+  padding:1px 6px;font-size:10.5px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:11px}
+.mcard{background:#fff;border:1px solid var(--line);border-radius:9px;padding:12px 13px;
+  border-left:3px solid var(--green);transition:box-shadow .15s}
+.mcard:hover{box-shadow:0 3px 12px rgba(20,60,40,.1)}
+.mcard .top{display:flex;align-items:center;gap:8px;margin-bottom:7px}
+.mcard .ico{font-size:18px}
+.mcard .nm{font-weight:650;font-size:13px;color:#111}
+.mcard .meta{color:var(--muted);font-size:11px;line-height:1.7}
+.mcard .ops{margin-top:9px;display:flex;gap:4px}
+.empty{padding:26px;text-align:center;color:var(--muted);font-size:12px}
+.scroll{max-height:430px;overflow:auto;border:1px solid var(--line);border-radius:7px}
+.rule{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);
+  border-radius:8px;margin-bottom:8px;background:#fff}
+.rule input{margin-top:3px}
+.rule .rn{font-weight:650;color:#111;font-size:12.5px}
+.rule .rd{color:var(--muted);font-size:11.5px;line-height:1.6;margin-top:3px}
+.rule .rs{font-size:10.5px;color:var(--green);margin-top:3px}
+.split{display:grid;grid-template-columns:1fr 300px;gap:14px}
+@media(max-width:1000px){.split{grid-template-columns:1fr}}
+#topoSvg{width:100%;height:560px;background:#fbfdfc;border:1px solid var(--line);border-radius:9px;cursor:grab}
+#topoSvg:active{cursor:grabbing}
+.node{cursor:pointer}
+.node rect{transition:opacity .15s}
+.node:hover rect{stroke-width:2.5}
+.legend{display:flex;gap:10px;flex-wrap:wrap;margin-top:9px;font-size:11px;color:var(--muted)}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:4px}
+.detail{background:#fff;border:1px solid var(--line);border-radius:9px;padding:13px;font-size:12px}
+.detail h3{margin:0 0 8px;font-size:13px;color:#111}
+.kv{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px dashed #eef2ef}
+.kv span:first-child{color:var(--muted)}
+.notice{background:#fffaf0;border:1px solid #ffe4b3;color:#8a5b11;border-radius:7px;
+  padding:9px 12px;font-size:11.5px;line-height:1.6;margin-bottom:12px}
+.notice.ok{background:#eefaf3;border-color:#bfe6cf;color:#0a6c3c}
+.overlay{position:fixed;inset:0;background:rgba(15,30,22,.36);display:flex;align-items:center;
+  justify-content:center;z-index:50;padding:20px}
+.modal{background:#fff;border-radius:12px;width:min(560px,100%);max-height:88vh;overflow:auto;
+  box-shadow:0 16px 50px rgba(10,40,25,.25)}
+.modal .mh{padding:14px 18px;border-bottom:1px solid var(--line);font-weight:650;font-size:14px;
+  display:flex;justify-content:space-between;align-items:center;color:#111}
+.modal .mh span{cursor:pointer;color:var(--muted);font-size:20px;line-height:1}
+.modal .mb{padding:16px 18px;display:grid;gap:12px}
+.modal .mf{padding:12px 18px;border-top:1px solid var(--line);display:flex;
+  justify-content:flex-end;gap:8px}
+.toast{position:fixed;right:20px;bottom:20px;background:#173d29;color:#fff;padding:10px 16px;
+  border-radius:8px;font-size:12px;z-index:99;box-shadow:0 6px 20px rgba(0,0,0,.18)}
+.checkline{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:#3d4a43}
+.checkline label{display:flex;align-items:center;gap:4px}
+.small{font-size:11px;color:var(--muted)}
+</style>
+<link rel="stylesheet" href="/static/platform-polish.css">
+<link rel="stylesheet" href="/static/ai-assistant.css">
+</head>
+<body>
+<header>
+  <div>
+    <h1>CMDB 配置管理控制台</h1>
+    <div class="sub">元模型驱动 · 自动发现 / 人工对接双入口 · 大模型智能治理</div>
+  </div>
+  <div style="display:flex;align-items:center;gap:8px;padding-bottom:10px">
+    <span id="engineBadge" class="badge gray">引擎检测中…</span>
+    <span id="statBadge" class="badge">—</span>
+  </div>
+  <nav id="nav" style="width:100%">
+    <button data-tab="models">模型管理</button>
+    <button data-tab="relations">关系管理</button>
+    <button data-tab="topology">拓扑视图</button>
+    <button data-tab="discovery">自动发现</button>
+    <button data-tab="ai">智能治理</button>
+  </nav>
+</header>
+
+<main>
+  <!-- 模型管理 -->
+  <section id="tab-models">
+    <div class="cards" id="modelCards"></div>
+    <div class="panel">
+      <h2>CI 模型（配置项目录）</h2>
+      <p class="hint">模型定义属性结构，新增模型后即可在「配置项台账」与拓扑中创建该类型实例；内置模型可修改名称/属性，但不可删除。</p>
+      <div class="row"><button class="btn" id="btnNewModel">＋ 新建 CI 模型</button>
+        <button class="btn ghost" id="btnNewRelType">＋ 新建关系类型</button>
+        <button class="btn gray" id="btnExport">导出 CMDB JSON</button></div>
+      <div class="grid" id="modelGrid"></div>
+    </div>
+    <div class="panel">
+      <h2>关系类型</h2>
+      <p class="hint">定义源/目标模型约束与方向；关系实例在「关系管理」中维护，也可由自动发现和大模型生成。</p>
+      <div class="scroll"><table id="relTypeTable"></table></div>
+    </div>
+  </section>
+
+  <!-- 关系管理 -->
+  <section id="tab-relations">
+    <div class="cards" id="relCards"></div>
+    <div class="panel">
+      <h2>关系实例</h2>
+      <p class="hint">支持人工新建与删除；来源字段区分种子数据 / 自动发现 / 人工录入，删除配置项会级联删除其全部关系。</p>
+      <div class="row">
+        <select id="relFilter"><option value="">全部关系类型</option></select>
+        <input id="relSearch" placeholder="搜索源或目标配置项" style="width:220px">
+        <button class="btn" id="btnNewRel">＋ 新建关系</button>
+        <span class="small" id="relCount"></span>
+      </div>
+      <div class="scroll"><table id="relTable"></table></div>
+    </div>
+  </section>
+
+  <!-- 拓扑 -->
+  <section id="tab-topology">
+    <div class="panel">
+      <h2>配置拓扑</h2>
+      <p class="hint">聚焦模式以某个业务系统为中心展现 1~3 跳邻居；全局模式按 CI 模型聚合分层。滚轮缩放、拖拽平移、点击节点查看详情与关联关系。</p>
+      <div class="row">
+        <select id="topoMode"><option value="focus">聚焦系统</option><option value="global">全局分层</option></select>
+        <input id="topoCi" list="ciList" placeholder="输入系统名称（支持模糊）" style="width:240px">
+        <datalist id="ciList"></datalist>
+        <select id="topoDepth"><option value="1">1 跳</option><option value="2">2 跳</option><option value="3">3 跳</option></select>
+        <select id="topoModel"><option value="">全部模型</option></select>
+        <select id="topoDept"><option value="">全部部门</option></select>
+        <button class="btn" id="btnTopo">绘制拓扑</button>
+        <button class="btn gray" id="btnTopoReset">重置视图</button>
+      </div>
+      <div class="split">
+        <div>
+          <svg id="topoSvg" viewBox="0 0 1100 680" preserveAspectRatio="xMidYMid meet">
+            <defs>
+              <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6"
+                markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 0 L 10 5 L 0 10 z" fill="#9aa9a1"></path>
+              </marker>
+            </defs>
+            <g id="viewport"><g id="edges"></g><g id="nodes"></g></g>
+          </svg>
+          <div class="legend" id="topoLegend"></div>
+        </div>
+        <div class="detail" id="topoDetail">
+          <h3>节点详情</h3><div class="small">点击拓扑中的节点查看配置项属性、标签与关联关系。</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 自动发现 -->
+  <section id="tab-discovery">
+    <div class="panel">
+      <h2>发现规则</h2>
+      <p class="hint">规则从真实数据源（DataStore 系统状态、采集任务、ClickHouse 指标流、关系语义、孤儿检查）扫描候选差异；执行后先预览，再由人工采纳或忽略。</p>
+      <div id="ruleList"></div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn" id="btnRunDisc">▶ 执行自动发现</button>
+        <button class="btn gray" id="btnAllRules">全选规则</button>
+        <span class="small" id="autoDiscHint"></span>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>发现批次与候选差异</h2>
+      <div class="row">
+        <select id="batchSel" style="min-width:280px"></select>
+        <button class="btn" id="btnApplySel">采纳选中</button>
+        <button class="btn gray" id="btnApplyAll">采纳全部</button>
+        <button class="btn red" id="btnIgnoreSel">忽略选中</button>
+        <span class="small" id="batchInfo"></span>
+      </div>
+      <div class="scroll"><table id="candTable"></table></div>
+    </div>
+    <div class="panel">
+      <h2>历史批次</h2>
+      <div class="scroll" style="max-height:220px"><table id="batchTable"></table></div>
+    </div>
+  </section>
+
+  <!-- 智能治理 -->
+  <section id="tab-ai">
+    <div class="panel">
+      <h2>大模型接入配置</h2>
+      <p class="hint">填写任意 OpenAI 兼容的 <span class="mono">/chat/completions</span> 地址与密钥后，自动发现与自动打标签改用大模型推理；未配置或调用失败时自动降级到本地语义规则引擎，功能不中断。密钥仅存服务端配置中心，接口不回显明文。</p>
+      <div id="aiStatus" class="notice">正在检测引擎…</div>
+      <div class="row">
+        <label class="f" style="flex:2;min-width:260px">Endpoint
+          <input id="aiEndpoint" placeholder="https://.../v1/chat/completions"></label>
+        <label class="f" style="flex:1;min-width:150px">模型
+          <input id="aiModel" placeholder="hunyuan"></label>
+        <label class="f" style="flex:1;min-width:150px">API Key
+          <input id="aiKey" type="password" placeholder="留空表示不修改"></label>
+        <label class="f" style="width:100px">超时(秒)
+          <input id="aiTimeout" type="number" value="20"></label>
+        <button class="btn" id="btnSaveAi">保存配置</button>
+        <button class="btn gray" id="btnTestAi">刷新状态</button>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>① 大模型自动发现：运维文本 → CI / 关系候选</h2>
+      <p class="hint">粘贴架构说明、交接文档、工单描述等中文文本，模型抽取配置项与依赖关系；结果经过白名单校验与去重后进入候选列表，可一键采纳。</p>
+      <textarea id="aiText" placeholder="示例：渠道服务系统部署在 10.20.1.10 主机上，依赖 GaussDB 主库，并调用统一门户；数据集成平台同步到离线数仓。"></textarea>
+      <div class="row" style="margin-top:9px">
+        <button class="btn" id="btnAiDiscover">智能解析</button>
+        <button class="btn ghost" id="btnAiDiscoverApply">解析并直接入库</button>
+        <span class="small" id="aiDiscoverInfo"></span>
+      </div>
+      <div class="scroll" style="max-height:300px"><table id="aiCandTable"></table></div>
+    </div>
+    <div class="panel">
+      <h2>② 自动打标签</h2>
+      <p class="hint">按业务域、技术栈、重要等级、环境、责任团队、合规等级等维度批量补全标签；人工标注过的标签键受保护，不会被模型覆盖。</p>
+      <div class="row">
+        <select id="tagScope"><option value="all">全部配置项</option></select>
+        <div class="checkline" id="tagDims"></div>
+      </div>
+      <div class="row">
+        <button class="btn ghost" id="btnTagPreview">预览建议</button>
+        <button class="btn" id="btnTagApply">预览并应用到 CMDB</button>
+        <span class="small" id="tagInfo"></span>
+      </div>
+      <div class="scroll" style="max-height:320px"><table id="tagTable"></table></div>
+    </div>
+    <div class="panel">
+      <h2>智能任务记录</h2>
+      <div class="scroll" style="max-height:220px"><table id="jobTable"></table></div>
+    </div>
+  </section>
+</main>
+
+<datalist id="ciList2"></datalist>
+<div id="modalRoot"></div>
+<script src="/static/confirm-modal.js"></script>
+<script src="/static/cmdb-console.js"></script>
+<script src="/static/platform-polish.js"></script>
+<script src="/static/ai-assistant.js"></script>
+</body>
+</html>

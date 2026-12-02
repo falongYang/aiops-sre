@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+/code/data/
+/ops-deploy/app/
+/dist/
+.env

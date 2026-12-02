@@ -1,0 +1,47 @@
+# 智能运维监控平台 —— 一键容器编排（默认 SQLite 后端，开箱即用）
+# -----------------------------------------------------------------------------
+# 在 ops-deploy/ 目录执行：
+#   docker compose up -d --build                 # 默认 SQLite，开箱即用
+#   docker compose down                          # 停止并移除容器（数据卷保留）
+#   docker compose logs -f                       # 跟踪日志
+#
+# 可选：复制 ops.env.example 为 .env 修改对外端口 / 初始口令 / 数据库；
+#       compose 会自动读取 .env（缺失也不影响默认运行）。
+#
+# MySQL 后端见 docker-compose.mysql.yml（docker-start.sh --mysql 自动叠加）。
+# -----------------------------------------------------------------------------
+services:
+  ops-platform:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: ops-platform:${VERSION:-1.0.0}
+    container_name: ops-platform
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      PORT: "8080"
+      DATABASE_URL: "${DATABASE_URL:-sqlite:///data/ops.db}"
+      OPS_ADMIN_PASSWORD: "${OPS_ADMIN_PASSWORD:-}"
+    ports:
+      - "${HOST_PORT:-8080}:8080"
+    volumes:
+      - ops_data:/app/data
+      - ops_logs:/app/logs
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8080/api/health').status==200 else 1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "3"
+
+volumes:
+  ops_data:
+  ops_logs:

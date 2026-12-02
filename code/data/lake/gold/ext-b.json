@@ -1,0 +1,10 @@
+{
+  "ts": "2026-11-11 10:44:52",
+  "tenant": "ext-b",
+  "systems": 8,
+  "metrics": 681,
+  "alerts": 557,
+  "abnormal": 3,
+  "active_alerts": 13,
+  "avg_health": 0.7216
+}

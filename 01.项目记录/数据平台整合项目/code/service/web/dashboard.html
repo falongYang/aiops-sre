@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>智能运维监控大屏 · 数据平台整合项目</title>
+<!--
+  自包含监控大屏（前端 E011）。
+  · 企业绿主题 / 黑标题，与既有大屏（数据平台概要/详细设计 HTML）风格一致。
+  · 纯静态示例数据（离线可双击打开）。后续将 dataMode 切为 API 即可对接 code/service。
+  · 图表用原生 SVG 自渲染，无任何外部依赖（不依赖 CDN，完全离线）。
+-->
+<style>
+  :root{
+    --green:#00864A; --green-2:#00A862; --green-soft:#E6F4EC; --green-line:#BFE3CD;
+    --ink:#111111; --text:#2B2B2B; --muted:#6B7785; --bg:#F5F7F6; --card:#FFFFFF; --border:#E2E8E5;
+    --warn:#C8741A; --bad:#B23A48; --good:#00864A; --scale:1;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    background:var(--bg);color:var(--text);line-height:1.6;font-size:14px;}
+  /* Hero（企业绿渐变，白字） */
+  .hero{background:linear-gradient(135deg,#00864A 0%,#00A862 100%);color:#fff;padding:18px 26px;border-radius:0 0 18px 18px;
+    display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;box-shadow:0 6px 22px rgba(0,134,74,.18);}
+  .hero h1{margin:0;font-size:22px;font-weight:800;letter-spacing:1px;}
+  .hero .sub{font-size:12.5px;opacity:.92;margin-top:2px;}
+  .hero .clock{font-size:13px;opacity:.95;font-variant-numeric:tabular-nums;}
+  .wrap{max-width:1280px;margin:0 auto;padding:18px 22px 60px;}
+
+  /* KPI 行 */
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:16px 0;}
+  .kpi{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px 16px;box-shadow:0 2px 10px rgba(20,40,30,.04);}
+  .kpi .label{font-size:12.5px;color:var(--muted);}
+  .kpi .val{font-size:26px;font-weight:800;color:var(--ink);margin-top:4px;font-variant-numeric:tabular-nums;}
+  .kpi .val small{font-size:13px;font-weight:600;color:var(--green);margin-left:4px;}
+  .kpi.green .val{color:var(--green);}
+
+  /* 黑标题 + 绿左边框（与既有大屏一致） */
+  h2.title{color:var(--ink);font-size:18px;margin:22px 0 4px;padding-left:12px;border-left:5px solid var(--green);}
+  .lead{color:var(--muted);font-size:12.5px;margin:2px 0 12px;}
+
+  .grid2{display:grid;grid-template-columns:1.15fr .85fr;gap:16px;}
+  @media(max-width:920px){.grid2,.kpis{grid-template-columns:1fr;}}
+
+  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px 18px;box-shadow:0 2px 10px rgba(20,40,30,.04);}
+  .card h3{color:var(--ink);font-size:15px;margin:0 0 10px;}
+
+  /* 柱状/条形图 SVG 容器 */
+  .chart{width:100%;}
+  .bar-track{fill:#EEF3F0;}
+  .bar-fill{fill:url(#barGrad);}
+  .bar-label{fill:var(--ink);font-size:12px;font-weight:600;}
+  .bar-val{fill:var(--green);font-size:12px;font-weight:700;}
+  .axis{stroke:var(--border);}
+
+  /* 部门健康度 */
+  .dept{display:flex;flex-direction:column;gap:12px;}
+  .dept .row{display:grid;grid-template-columns:84px 1fr 54px;align-items:center;gap:10px;}
+  .dept .name{font-size:13px;color:var(--ink);font-weight:600;}
+  .dept .meter{height:14px;background:#EEF3F0;border-radius:8px;overflow:hidden;}
+  .dept .meter > span{display:block;height:100%;border-radius:8px;}
+  .dept .score{font-size:13px;font-weight:800;text-align:right;font-variant-numeric:tabular-nums;}
+  .tag{display:inline-block;padding:1px 8px;border-radius:20px;font-size:11px;font-weight:700;margin-left:6px;}
+  .tag.g{background:var(--green-soft);color:var(--green);}
+  .tag.w{background:#FCEFE2;color:var(--warn);}
+  .tag.b{background:#FBE7E9;color:var(--bad);}
+
+  .toolbar{display:flex;gap:10px;align-items:center;margin:6px 0 0;flex-wrap:wrap;}
+  button.btn{background:var(--green);color:#fff;border:none;border-radius:8px;padding:7px 14px;font-size:13px;font-weight:600;cursor:pointer;}
+  button.btn:hover{background:var(--green-2);}
+  .hint{font-size:12px;color:var(--muted);}
+  .src-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--warn);margin-right:5px;vertical-align:middle;}
+
+  .footer{margin-top:30px;padding-top:14px;border-top:1px solid var(--border);color:var(--muted);font-size:12px;}
+  code{background:#0f1c16;color:#d7f5e3;padding:2px 6px;border-radius:6px;font-size:12px;}
+</style>
+</head>
+<body>
+<div class="hero">
+  <div>
+    <h1>智能运维监控大屏</h1>
+    <div class="sub">数据平台整合项目 · 65 套系统接入 / 6,157 项指标 / 告警 TOP10 监控</div>
+  </div>
+  <div class="clock" id="clock">--:--:--</div>
+</div>
+
+<div class="wrap">
+  <!-- KPI -->
+  <div class="kpis">
+    <div class="kpi"><div class="label">接入系统</div><div class="val">65 <small>套</small></div></div>
+    <div class="kpi green"><div class="label">已 100% 接入</div><div class="val">63 <small>套</small></div></div>
+    <div class="kpi"><div class="label">管理指标</div><div class="val">6,157 <small>项</small></div></div>
+    <div class="kpi green"><div class="label">当前周期告警 TOP1</div><div class="val" id="kpiTop1">SYS-A</div></div>
+  </div>
+
+  <div class="grid2" id="gridWrap">
+    <section id="secTop">
+      <h2 class="title">告警数量 TOP10</h2>
+      <div class="lead">维度：system · 口径固化于语义层（gold.alert_top10）。数据来源：<span class="src-dot" id="srcDot"></span><span id="srcText">静态示例数据</span></div>
+      <div class="card"><h3>告警数量 TOP10（柱状图）</h3><div id="topChart" class="chart"></div></div>
+    </section>
+    <section id="secDept">
+      <h2 class="title">部门健康度</h2>
+      <div class="lead">按部门聚合的健康评分与告警分布（gold.dept_health 语义层）。</div>
+      <div class="card"><h3>部门健康度</h3><div id="deptList" class="dept"></div></div>
+    </section>
+  </div>
+
+  <div class="toolbar">
+    <button class="btn" id="btnRefresh">刷新（接 API）</button>
+    <span class="hint" id="hint">点击可尝试从 <code>code/service</code> 拉取实时数据；离线时回退静态示例。</span>
+  </div>
+
+  <div class="footer">
+    前端大屏（E011）· 企业绿主题 / 黑标题，与《数据平台概要设计》《数据平台详细设计》大屏风格一致。
+    当前为离线静态示例；接入 <code>GET /api/v1/metrics/alert_top10</code> 与 <code>GET /api/v1/metrics/dept_health</code> 即可切换为实时数据（见 dashboard.js 内 dataMode）。
+  </div>
+</div>
+
+<script>
+/* ============ 静态示例数据（与 code/storage Gold 内存桩一致） ============ */
+const STATIC_TOP10 = [
+  {name:"SYS-A",value:1280},{name:"SYS-F",value:1056},{name:"SYS-C",value:932},
+  {name:"SYS-B",value:870},{name:"SYS-H",value:744},{name:"SYS-D",value:690},
+  {name:"SYS-G",value:612},{name:"SYS-E",value:538},{name:"SYS-J",value:477},
+  {name:"SYS-I",value:421}
+];
+const STATIC_DEPT = [
+  {dept:"运行中心",score:92.5,alert:1280},{dept:"网络部",score:88.0,alert:1056},
+  {dept:"财务部",score:81.3,alert:932},{dept:"综管部",score:76.7,alert:870},
+  {dept:"研发中心",score:69.4,alert:744}
+];
+
+/* dataMode: "static" 静态示例 | "api" 实时（按钮切换） */
+let dataMode = "static";
+/* 大屏经数据服务层同源托管（/），故使用相对路径，避免跨域（CORS）。 */
+const API_BASE = "";
+const API_KEY  = "demo-key";
+
+/* ---------- 渲染：告警 TOP10 横向柱状图（纯 SVG 自渲染） ---------- */
+function renderTopChart(list){
+  const W=560, rowH=34, padL=70, padR=60, padT=10, padB=24;
+  const H = padT+padB+list.length*rowH;
+  const max = Math.max.apply(null, list.map(d=>d.value)) || 1;
+  let svg = `<svg viewBox="0 0 ${W} ${H}" width="100%" preserveAspectRatio="xMinYMin meet" role="img">`;
+  // 渐变定义
+  svg += `<defs><linearGradient id="barGrad" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#00864A"/><stop offset="100%" stop-color="#00A862"/>
+          </linearGradient></defs>`;
+  list.forEach((d,i)=>{
+    const y = padT + i*rowH;
+    const bw = Math.max(2,(d.value/max)*(W-padL-padR));
+    svg += `<text class="bar-label" x="${padL-10}" y="${y+rowH/2+4}" text-anchor="end">${d.name}</text>`;
+    svg += `<rect class="bar-track" x="${padL}" y="${y+6}" width="${W-padL-padR}" height="${rowH-12}" rx="6"/>`;
+    svg += `<rect class="bar-fill" x="${padL}" y="${y+6}" width="${bw}" height="${rowH-12}" rx="6">
+              <title>${d.name}: ${d.value}</title></rect>`;
+    svg += `<text class="bar-val" x="${padL+bw+8}" y="${y+rowH/2+4}">${d.value}</text>`;
+  });
+  // 基线
+  svg += `<line class="axis" x1="${padL}" y1="${H-padB+6}" x2="${W-padR}" y2="${H-padB+6}"/>`;
+  svg += `</svg>`;
+  document.getElementById("topChart").innerHTML = svg;
+  document.getElementById("kpiTop1").textContent = list[0] ? list[0].name : "—";
+}
+
+/* ---------- 渲染：部门健康度 ---------- */
+function healthTag(s){
+  if(s>=85) return `<span class="tag g">健康</span>`;
+  if(s>=75) return `<span class="tag w">关注</span>`;
+  return `<span class="tag b">预警</span>`;
+}
+function healthColor(s){ return s>=85?"#00864A":(s>=75?"#C8741A":"#B23A48"); }
+function renderDept(list){
+  const html = list.map(d=>{
+    const c = healthColor(d.score);
+    return `<div class="row">
+      <span class="name">${d.dept}</span>
+      <span class="meter"><span style="width:${d.score}%;background:${c}"></span></span>
+      <span class="score" style="color:${c}">${d.score.toFixed(1)}${healthTag(d.score)}</span>
+    </div>`;
+  }).join("");
+  document.getElementById("deptList").innerHTML = html;
+}
+
+/* ---------- 数据模式切换 ---------- */
+function setSource(text, isLive){
+  document.getElementById("srcText").textContent = text;
+  document.getElementById("srcDot").style.background = isLive ? "#00864A" : "#C8741A";
+}
+function renderStatic(){
+  dataMode="static";
+  renderTopChart(STATIC_TOP10);
+  renderDept(STATIC_DEPT);
+  setSource("静态示例数据", false);
+}
+
+async function renderFromAPI(){
+  try{
+    const [t,d] = await Promise.all([
+      fetch(`${API_BASE}/api/v1/metrics/alert_top10?dimension=system&top=10&apikey=${API_KEY}`).then(r=>r.json()),
+      fetch(`${API_BASE}/api/v1/metrics/dept_health?apikey=${API_KEY}`).then(r=>r.json())
+    ]);
+    if(t && t.data && t.data.top){
+      renderTopChart(t.data.top.map(x=>({name:x.name,value:x.value})));
+    }
+    if(d && d.data && d.data.items){
+      renderDept(d.data.items.map(x=>({dept:x.dept,score:x.score,alert:x.alert_count})));
+    }
+    dataMode="api";
+    setSource("实时 API（code/service）", true);
+    document.getElementById("hint").textContent = "已连接 API 网关，数据实时刷新。";
+  }catch(e){
+    renderStatic();
+    document.getElementById("hint").textContent = "未检测到 API 服务（"+API_BASE+"），已回退静态示例。先运行 code/service 再点刷新。";
+  }
+}
+
+/* ---------- 时钟 ---------- */
+function tick(){
+  const n=new Date();
+  const p=x=>String(x).padStart(2,"0");
+  document.getElementById("clock").textContent = `数据时间 ${p(n.getHours())}:${p(n.getMinutes())}:${p(n.getSeconds())}`;
+}
+
+/* 初始化：优先尝试实时 API（同源），失败回退静态示例 */
+renderStatic();  // 先以静态占位，避免首屏空白
+renderFromAPI().then(()=>{}).catch(()=>{});
+tick(); setInterval(tick,1000);
+document.getElementById("btnRefresh").addEventListener("click", ()=>{
+  if(dataMode==="api"){ renderStatic(); document.getElementById("hint").textContent="已切回静态示例。"; }
+  else { renderFromAPI(); }
+});
+
+/* ---------- 大屏聚焦（来自门户 ?focus=） ---------- */
+(function applyFocus(){
+  const p = new URLSearchParams(location.search);
+  const f = p.get("focus") || "overall";
+  const wrap = document.getElementById("gridWrap");
+  const secTop = document.getElementById("secTop");
+  const secDept = document.getElementById("secDept");
+  if(f==="alertTop10"){ document.body.classList.add("focus-top"); secDept.style.display="none"; wrap.style.display="block"; document.title="告警TOP10大屏"; }
+  else if(f==="deptHealth"){ document.body.classList.add("focus-dept"); secTop.style.display="none"; wrap.style.display="block"; document.title="部门健康度大屏"; }
+  else { document.body.classList.add("focus-all"); }
+})();
+</script>
+</body>
+</html>

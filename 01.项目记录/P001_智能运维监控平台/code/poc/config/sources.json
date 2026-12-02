@@ -1,0 +1,18 @@
+{
+  "sources": [
+    {
+      "id": "crm-opensource",
+      "name": "CRM 业务系统（开源测试项目联调）",
+      "enabled": true,
+      "format": "json_array",
+      "url": "http://127.0.0.1:19090/metrics",
+      "interval_ms": 400,
+      "timeout_ms": 3000,
+      "ci": "D04-SYS1",
+      "dept": "D04",
+      "units": {},
+      "headers": {},
+      "note": "本机开源测试系统 cmd/testsys（模拟 MySQL+统一身份认证+CRM 域）。可替换为任意 GitHub 开源项目的 /metrics 端点。"
+    }
+  ]
+}

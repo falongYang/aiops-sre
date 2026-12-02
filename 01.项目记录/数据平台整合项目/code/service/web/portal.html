@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>数据平台 · 统一门户</title>
+<style>
+  :root{
+    --green:#009B4D; --green-d:#007a3d; --green-l:#e6f6ee; --ink:#1f2329; --ink2:#5b6470;
+    --line:#e6e9ef; --bg:#f5f7fa; --card:#ffffff; --blue:#2F6FED; --orange:#F5A623;
+    --red:#E24A4A; --purple:#7B61FF; --teal:#13B5B1; --grey:#9AA5B1;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",Segoe UI,Roboto,Helvetica,Arial,sans-serif;
+    color:var(--ink);background:var(--bg);font-size:14px;line-height:1.5}
+  a{color:var(--blue);text-decoration:none}
+  button{font-family:inherit;cursor:pointer}
+  /* ---------- 登录 ---------- */
+  #login{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
+    background:linear-gradient(135deg,#009B4D 0%,#007a3d 100%)}
+  .login-card{width:380px;background:#fff;border-radius:14px;padding:34px 32px;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+  .login-logo{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+  .login-logo .mark{width:38px;height:38px;border-radius:9px;background:var(--green);color:#fff;
+    display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px}
+  .login-logo h1{font-size:19px;color:#000}
+  .login-sub{color:var(--ink2);font-size:12px;margin:4px 0 22px}
+  .login-card label{display:block;font-size:12px;color:var(--ink2);margin:14px 0 6px}
+  .login-card input{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font-size:14px;outline:none}
+  .login-card input:focus{border-color:var(--green)}
+  .login-btn{width:100%;margin-top:22px;background:var(--green);color:#fff;border:none;padding:11px;border-radius:8px;font-size:15px;font-weight:600}
+  .login-btn:hover{background:var(--green-d)}
+  .login-hint{margin-top:14px;font-size:12px;color:var(--ink2);text-align:center}
+  .login-err{color:var(--red);font-size:12px;margin-top:10px;text-align:center;min-height:16px}
+  /* ---------- 布局 ---------- */
+  #app{display:none;height:100vh;grid-template-columns:232px 1fr;grid-template-rows:56px 1fr;
+    grid-template-areas:"side top" "side main"}
+  #sidebar{grid-area:side;background:#0f1f17;color:#cfe9da;display:flex;flex-direction:column;overflow:hidden}
+  #sidebar .brand{height:56px;display:flex;align-items:center;gap:10px;padding:0 18px;color:#fff;border-bottom:1px solid rgba(255,255,255,.08)}
+  #sidebar .brand .mark{width:30px;height:30px;border-radius:8px;background:var(--green);display:flex;align-items:center;justify-content:center;font-weight:700}
+  #sidebar .brand b{font-size:15px}
+  #nav{flex:1;overflow-y:auto;padding:10px 0}
+  .nav-mod{padding:9px 18px 4px;font-size:11px;color:#7fa78f;letter-spacing:.5px}
+  .nav-sub{display:flex;align-items:center;gap:8px;padding:9px 18px 9px 26px;color:#cfe9da;cursor:pointer;font-size:13.5px;border-left:3px solid transparent}
+  .nav-sub:hover{background:rgba(255,255,255,.06);color:#fff}
+  .nav-sub.active{background:rgba(0,155,77,.22);border-left-color:var(--green);color:#fff;font-weight:600}
+  .nav-sub .ic{width:18px;text-align:center;opacity:.85}
+  #topbar{grid-area:top;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;
+    justify-content:space-between;padding:0 20px}
+  #topbar .crumb{color:var(--ink2);font-size:13px}
+  #topbar .crumb b{color:var(--ink)}
+  #topbar .right{display:flex;align-items:center;gap:14px}
+  .tenant-sel{font-size:13px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
+  .user-box{display:flex;align-items:center;gap:9px}
+  .avatar{width:32px;height:32px;border-radius:50%;background:var(--green);color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600}
+  .user-meta b{font-size:13px;color:#000;display:block;line-height:1.1}
+  .user-meta span{font-size:11px;color:var(--ink2)}
+  .btn-ghost{border:1px solid var(--line);background:#fff;color:var(--ink2);padding:6px 12px;border-radius:8px;font-size:12.5px}
+  .btn-ghost:hover{border-color:var(--green);color:var(--green)}
+  #main{grid-area:main;overflow-y:auto;padding:22px 26px 40px}
+  /* ---------- 内容 ---------- */
+  .page-head{margin-bottom:16px}
+  .page-head h2{font-size:20px;color:#000}
+  .page-head p{color:var(--ink2);font-size:13px;margin-top:3px}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:18px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:11px;padding:14px 16px}
+  .card .lab{font-size:12px;color:var(--ink2)}
+  .card .val{font-size:24px;font-weight:700;color:#000;margin-top:4px}
+  .card .val .u{font-size:13px;font-weight:500;color:var(--ink2);margin-left:3px}
+  .card .trend{font-size:11px;margin-top:2px}
+  .charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin-bottom:18px}
+  .chart-card{background:var(--card);border:1px solid var(--line);border-radius:11px;padding:14px 16px}
+  .chart-card h4{font-size:13px;color:#000;margin-bottom:8px;font-weight:600}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:11px;overflow:hidden}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  thead th{background:#fafbfc;color:var(--ink2);font-weight:600;text-align:left;padding:11px 14px;border-bottom:1px solid var(--line);white-space:nowrap}
+  tbody td{padding:10px 14px;border-bottom:1px solid #f0f2f5;color:var(--ink)}
+  tbody tr:hover{background:var(--green-l)}
+  td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+  .tag{display:inline-block;padding:2px 9px;border-radius:20px;background:var(--green-l);color:var(--green-d);font-size:12px}
+  .badge{display:inline-block;padding:2px 9px;border-radius:6px;font-size:12px;font-weight:500}
+  .b-green{background:#e6f6ee;color:#007a3d}.b-blue{background:#eaf0fe;color:#2F6FED}
+  .b-orange{background:#fef3e0;color:#b9760a}.b-red{background:#fdeaea;color:#c0341f}
+  .b-grey{background:#eef1f4;color:#5b6470}.b-purple{background:#f0ecff;color:#5b3fd6}
+  .pct{display:flex;align-items:center;gap:8px}
+  .pct .bar{flex:1;height:8px;background:#eef1f4;border-radius:5px;overflow:hidden}
+  .pct .bar i{display:block;height:100%;background:var(--green)}
+  .pct span{width:42px;text-align:right;color:var(--ink2);font-size:12px}
+  .loading{padding:60px;text-align:center;color:var(--ink2)}
+  .empty{padding:40px;text-align:center;color:var(--ink2)}
+  .toolbar{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+  .toolbar .btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 13px;font-size:12.5px;color:var(--ink)}
+  .toolbar .btn.primary{background:var(--green);color:#fff;border-color:var(--green)}
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:900px){#app{grid-template-columns:0 1fr}.grid-2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<!-- 登录 -->
+<div id="login">
+  <div class="login-card">
+    <div class="login-logo"><div class="mark">邮</div><h1>智能运维监控平台</h1></div>
+    <div class="login-sub">中国企业 · 新一代智能运维监控平台</div>
+    <label>账号</label>
+    <input id="lg-user" value="admin" autocomplete="username" />
+    <label>密码</label>
+    <input id="lg-pwd" type="password" value="Admin@123" autocomplete="password" />
+    <button class="login-btn" onclick="doLogin()">登 录</button>
+    <div class="login-err" id="lg-err"></div>
+    <div class="login-hint">演示账号：admin / Admin@123（平台管理员）<br/>其他：post_admin、dev_zhang、ops_li、viewer_wang</div>
+  </div>
+</div>
+
+<!-- 主应用 -->
+<div id="app">
+  <aside id="sidebar">
+    <div class="brand"><div class="mark">邮</div><b>智能运维平台</b></div>
+    <nav id="nav"></nav>
+  </aside>
+  <header id="topbar">
+    <div class="crumb" id="crumb"></div>
+    <div class="right">
+      <select class="tenant-sel" id="tenant-sel" onchange="switchTenant(this.value)"></select>
+      <div class="user-box">
+        <div class="avatar" id="avatar">A</div>
+        <div class="user-meta"><b id="uname">-</b><span id="urole">-</span></div>
+      </div>
+      <button class="btn-ghost" onclick="doLogout()">退出</button>
+    </div>
+  </header>
+  <main id="main">
+    <div class="loading">加载中…</div>
+  </main>
+</div>
+
+<script>
+const API = "";
+let STATE = { user:null, menu:[], tenants:[], perms:{}, route:null };
+
+// ---------- 状态色 ----------
+function statusClass(v){
+  if(v==null) return "b-grey";
+  const s = String(v);
+  if(["正常","健康","成功","运行中","已发布","生效","活跃","通过"].includes(s)) return "b-green";
+  if(["失败","异常","降级","阻断","错误","已拒绝","失败率"].some(x=>s.includes(x))) return "b-red";
+  if(["告警","接入中","排队中","审批中","待审批","重要","次要"].includes(s)) return "b-orange";
+  if(["已暂停","已下线"].includes(s)) return "b-grey";
+  return "b-blue";
+}
+function fmt(n){ if(typeof n!=="number") return n; return n.toLocaleString("en-US"); }
+
+// ---------- 初始化 ----------
+async function boot(){
+  try{
+    const me = await api("/api/auth/me");
+    STATE.user = me.data.user; STATE.menu = me.data.menu; STATE.tenants = me.data.tenants; STATE.perms = me.data.permissions||{};
+    showApp();
+  }catch(e){
+    document.getElementById("login").style.display="flex";
+  }
+}
+function showApp(){
+  document.getElementById("login").style.display="none";
+  document.getElementById("app").style.display="grid";
+  const u = STATE.user;
+  document.getElementById("uname").textContent = u.display_name;
+  document.getElementById("urole").textContent = (u.roles||[]).join("、");
+  document.getElementById("avatar").textContent = (u.display_name||"U").slice(0,1);
+  // 租户下拉
+  const sel = document.getElementById("tenant-sel");
+  sel.innerHTML = "";
+  (STATE.tenants||[]).forEach(t=>{
+    const o=document.createElement("option"); o.value=t.id; o.textContent=t.name;
+    if(t.id===u.tenant_id) o.selected=true; sel.appendChild(o);
+  });
+  sel.disabled = !(u.is_platform_admin && STATE.tenants.length>1) && STATE.tenants.length<=1;
+  renderNav();
+  goHome();
+}
+function renderNav(){
+  const nav = document.getElementById("nav"); nav.innerHTML="";
+  STATE.menu.forEach(m=>{
+    const mod=document.createElement("div"); mod.className="nav-mod"; mod.textContent=m.name; nav.appendChild(mod);
+    m.children.forEach(sub=>{
+      const el=document.createElement("div"); el.className="nav-sub"; el.dataset.api=sub.api; el.dataset.name=sub.name;
+      el.innerHTML=`<span class="ic">▸</span>${sub.name}`;
+      el.onclick=()=>openSub(m,sub);
+      nav.appendChild(el);
+    });
+  });
+}
+function setActive(api){
+  document.querySelectorAll(".nav-sub").forEach(e=>e.classList.toggle("active", e.dataset.api===api));
+}
+
+// ---------- 路由 ----------
+function goHome(){ openHome(); }
+function openHome(){
+  setActive("");
+  document.getElementById("crumb").innerHTML = `<b>门户首页</b> / 运营总览`;
+  loadView("/api/portal/overview", "运营总览", true);
+}
+function openSub(m, sub){
+  setActive(sub.api);
+  document.getElementById("crumb").innerHTML = `<b>${m.name}</b> / ${sub.name}`;
+  if(m.key==="screen"){ renderScreen(sub); return; }
+  loadView(sub.api, sub.name, false);
+}
+function renderScreen(sub){
+  const focus = sub.key; // overall | alertTop10 | deptHealth
+  const main=document.getElementById("main");
+  main.innerHTML = `<div class="page-head"><h2>${sub.name}</h2><p>全屏实时监控大屏（同源托管，实时数据，支持自动回退静态示例）。</p></div>
+    <div class="panel" style="height:calc(100vh - 190px);overflow:hidden">
+      <iframe src="/dashboard?focus=${focus}" style="width:100%;height:100%;border:0;background:#fff"></iframe>
+    </div>`;
+}
+
+async function loadView(api, title, isHome){
+  const main = document.getElementById("main");
+  main.innerHTML = `<div class="loading">加载中…</div>`;
+  try{
+    const tv = await apiGet(api);
+    if(isHome) renderHome(tv); else renderTable(tv);
+  }catch(e){
+    main.innerHTML = `<div class="empty">加载失败：${e.message}</div>`;
+  }
+}
+
+// ---------- 渲染：首页 ----------
+function renderHome(tv){
+  const main=document.getElementById("main");
+  let html = `<div class="page-head"><h2>${tv.title}</h2><p>${tv.desc||""}</p></div>`;
+  html += cardsHTML(tv.summary);
+  html += `<div class="charts">`;
+  (tv.charts||[]).forEach(c=> html += chartCard(c));
+  html += `</div>`;
+  // 首页快捷入口（大屏为全屏 iframe，不放入表格型快捷入口）
+  html += `<div class="panel" style="padding:16px 18px"><h4 style="margin-bottom:10px;color:#000">常用入口</h4><div class="toolbar">`;
+  STATE.menu.forEach(m=>{ if(m.key==="screen") return; m.children.forEach(s=> html+=`<button class="btn" onclick="openByApi('${s.api}','${m.name}','${s.name}')">${m.name} · ${s.name}</button>`); });
+  html += `</div></div>`;
+  main.innerHTML = html;
+}
+function openByApi(api,m,name){ setActive(api); document.getElementById("crumb").innerHTML=`<b>${m}</b> / ${name}`; loadView(api,name,false); }
+
+// ---------- 渲染：表格视图 ----------
+function renderTable(tv){
+  const main=document.getElementById("main");
+  let html = `<div class="page-head"><h2>${tv.title}</h2><p>${tv.desc||""}</p></div>`;
+  html += cardsHTML(tv.summary);
+  (tv.charts||[]).forEach(c=>{ html += `<div class="charts">`+chartCard(c)+`</div>`; });
+  html += `<div class="toolbar"><button class="btn primary">+ 新建</button><button class="btn">导入</button><button class="btn">导出</button><button class="btn">刷新</button></div>`;
+  html += `<div class="panel"><table><thead><tr>`;
+  tv.columns.forEach(c=> html += `<th class="${c.type==='number'?'num':''}">${c.label}</th>`);
+  html += `</tr></thead><tbody>`;
+  tv.rows.forEach(r=>{
+    html += `<tr>`;
+    tv.columns.forEach(c=> html += `<td class="${c.type==='number'?'num':''}">${cell(r[c.key], c.type)}</td>`);
+    html += `</tr>`;
+  });
+  html += `</tbody></table></div>`;
+  if(tv.rows.length===0) html += `<div class="empty">暂无数据</div>`;
+  main.innerHTML = html;
+}
+function cell(v, type){
+  if(v==null) return "-";
+  if(type==="status") return `<span class="badge ${statusClass(v)}">${v}</span>`;
+  if(type==="tag") return `<span class="tag">${v}</span>`;
+  if(type==="percent"){ const n=Number(v)||0; return `<div class="pct"><div class="bar"><i style="width:${Math.min(100,n)}%"></i></div><span>${n}%</span></div>`; }
+  if(type==="number") return fmt(v);
+  return String(v);
+}
+function cardsHTML(cards){
+  if(!cards||!cards.length) return "";
+  return `<div class="cards">`+cards.map(c=>{
+    const color=c.color||"#000";
+    return `<div class="card"><div class="lab">${c.label}</div>
+      <div class="val" style="color:${color}">${c.value}${c.unit?`<span class="u">${c.unit}</span>`:""}</div>
+      ${c.trend?`<div class="trend" style="color:${c.trend.includes('-')?'var(--red)':'var(--green)'}">${c.trend}</div>`:""}</div>`;
+  }).join("")+`</div>`;
+}
+
+// ---------- 图表 ----------
+function chartCard(c){
+  let body="";
+  if(c.type==="bar") body=barSVG(c);
+  else if(c.type==="donut") body=donutSVG(c);
+  else if(c.type==="line") body=lineSVG(c);
+  return `<div class="chart-card"><h4>${c.title}</h4>${body}</div>`;
+}
+function barSVG(c){
+  const items=c.data||[]; if(!items.length) return "<div class='empty'>无数据</div>";
+  const max=Math.max(...items.map(i=>i.value),1);
+  const rowH=26, W=560, labelW=130, barX=labelW, barW=W-labelW-54, pad=8;
+  const H=items.length*rowH+pad*2;
+  let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" preserveAspectRatio="xMinYMin meet">`;
+  let y=pad;
+  items.forEach(it=>{
+    const w=(it.value/max)*barW;
+    s+=`<text x="0" y="${y+13}" font-size="12" fill="#5b6470">${it.label}</text>`;
+    s+=`<rect x="${barX}" y="${y+2}" width="${w}" height="16" rx="3" fill="${it.color||'#009B4D'}"></rect>`;
+    s+=`<text x="${barX+w+6}" y="${y+14}" font-size="11" fill="#1f2329">${fmt(Math.round(it.value*10)/10)}${c.unit||''}</text>`;
+    y+=rowH;
+  });
+  return s+`</svg>`;
+}
+function donutSVG(c){
+  const items=c.data||[]; if(!items.length) return "<div class='empty'>无数据</div>";
+  const total=items.reduce((a,b)=>a+b.value,0)||1;
+  const R=58, C=2*Math.PI*R, cx=70, cy=70;
+  let s=`<svg viewBox="0 0 220 150" width="100%"><g transform="translate(${cx-70},8)">`;
+  let off=0;
+  items.forEach(it=>{
+    const len=it.value/total*C;
+    s+=`<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="${it.color||'#009B4D'}" stroke-width="18" stroke-dasharray="${len} ${C-len}" stroke-dashoffset="${-off}" transform="rotate(-90 ${cx} ${cy})"></circle>`;
+    off+=len;
+  });
+  s+=`</g><text x="146" y="70" font-size="13" fill="#1f2329" font-weight="600">${fmt(Math.round(total*10)/10)}</text>`;
+  s+=`<text x="146" y="86" font-size="10" fill="#5b6470">${c.unit||'总计'}</text>`;
+  let ly=108; items.forEach(it=>{
+    s+=`<rect x="146" y="${ly-9}" width="10" height="10" rx="2" fill="${it.color||'#009B4D'}"></rect>`;
+    s+=`<text x="160" y="${ly}" font-size="11" fill="#5b6470">${it.label} ${fmt(Math.round(it.value*10)/10)}</text>`; ly+=16;
+  });
+  return s+`</svg>`;
+}
+function lineSVG(c){
+  const items=c.data||[]; if(items.length<2) return barSVG(c);
+  const W=560,H=160,pad=14;
+  const vals=items.map(i=>i.value); const max=Math.max(...vals),min=Math.min(...vals);
+  const rng=(max-min)||1; const stepX=(W-pad*2)/(items.length-1);
+  let pts=items.map((it,i)=>{
+    const x=pad+i*stepX; const y=H-pad-((it.value-min)/rng)*(H-pad*2);
+    return [x,y];
+  });
+  const d=pts.map((p,i)=>(i?"L":"M")+p[0].toFixed(1)+" "+p[1].toFixed(1)).join(" ");
+  let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" preserveAspectRatio="xMinYMin meet">`;
+  s+=`<polyline points="${pts.map(p=>p[0]+","+p[1]).join(" ")}" fill="none" stroke="rgba(0,155,77,.15)" stroke-width="0"></polyline>`;
+  s+=`<path d="${d}" fill="none" stroke="#009B4D" stroke-width="2.5"></path>`;
+  pts.forEach((p,i)=>{ s+=`<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="#009B4D"></circle>`;
+    if(i%2===0) s+=`<text x="${p[0]}" y="${H-2}" font-size="9" fill="#9AA5B1" text-anchor="middle">${items[i].label}</text>`; });
+  s+=`<text x="${pad}" y="12" font-size="11" fill="#5b6470">${fmt(max)}${c.unit||''}</text><text x="${pad}" y="${H-2}" font-size="11" fill="#5b6470">${fmt(min)}${c.unit||''}</text>`;
+  return s+`</svg>`;
+}
+
+// ---------- API ----------
+async function api(method, path, body){
+  const opt={method, credentials:"same-origin", headers:{"Content-Type":"application/json"}};
+  if(body) opt.body=JSON.stringify(body);
+  const res=await fetch(API+path, opt);
+  let json; try{ json=await res.json(); }catch(e){ throw new Error("响应解析失败"); }
+  if(!res.ok){ throw new Error(json.message||("HTTP "+res.status)); }
+  return json;
+}
+async function apiGet(path){ return api("GET", path); }
+
+async function doLogin(){
+  const err=document.getElementById("lg-err"); err.textContent="";
+  try{
+    const r=await api("POST","/api/auth/login",{username:document.getElementById("lg-user").value, password:document.getElementById("lg-pwd").value});
+    if(r.code===0){ await boot(); }
+    else err.textContent=r.message||"登录失败";
+  }catch(e){ err.textContent=e.message; }
+}
+async function doLogout(){
+  try{ await api("POST","/api/auth/logout"); }catch(e){}
+  location.reload();
+}
+async function switchTenant(tid){
+  try{ await api("POST","/api/auth/switch-tenant",{tenant_id:tid}); await boot(); }
+  catch(e){ alert("切换租户失败："+e.message); }
+}
+document.getElementById("lg-pwd").addEventListener("keydown",e=>{ if(e.key==="Enter") doLogin(); });
+
+boot();
+</script>
+</body>
+</html>

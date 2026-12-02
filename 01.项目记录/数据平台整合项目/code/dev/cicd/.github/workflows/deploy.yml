@@ -1,0 +1,62 @@
+# 多环境发布流水线（dev / test / prod）
+# 对应详细设计 6.4：多环境发布 + 变更评审（manual approval）。
+# 设计：
+#   1) 代码合并到 main 表示“变更已通过 PR 评审”（变更评审在 GitHub 侧完成）。
+#   2) 顺序推进 dev -> test -> prod，每环境独立部署 + 冒烟验证。
+#   3) prod 需人工审批（environment 的 required reviewers），失败可回滚到上一版本。
+name: deploy-devlayer
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_env:
+        description: '目标环境'
+        required: true
+        default: 'dev'
+        type: choice
+        options: [dev, test, prod]
+
+# 环境审批策略：在仓库 Settings > Environments 配置：
+#   dev   -> 自动
+#   test  -> 自动 + 自动冒烟
+#   prod  -> required reviewers（变更评审落地点）
+jobs:
+  deploy-dev:
+    if: ${{ github.event.inputs.target_env == 'dev' || github.event.inputs.target_env == '' }}
+    runs-on: ubuntu-latest
+    environment: dev
+    steps:
+      - uses: actions/checkout@v4
+      - name: 部署到 dev（应用 DAG/转换定义）
+        run: echo "apply --env=dev code/dev/dag code/dev/transform"
+      - name: 冒烟验证
+        run: cd code/dev && python main.py
+
+  deploy-test:
+    if: ${{ github.event.inputs.target_env == 'test' }}
+    needs: [deploy-dev]
+    runs-on: ubuntu-latest
+    environment: test
+    steps:
+      - uses: actions/checkout@v4
+      - name: 部署到 test（含质量门禁校验）
+        run: echo "apply --env=test code/dev/dag code/dev/transform"
+      - name: 跑质量门禁 / 回归
+        run: cd code/dev && python main.py
+
+  deploy-prod:
+    if: ${{ github.event.inputs.target_env == 'prod' }}
+    needs: [deploy-test]
+    runs-on: ubuntu-latest
+    environment:
+      name: prod
+      # 变更评审：此处需人工批准；审批人记录在 environment 的 reviewers
+    steps:
+      - uses: actions/checkout@v4
+      - name: 部署到 prod（生产环境）
+        run: echo "apply --env=prod code/dev/dag code/dev/transform"
+      - name: 生产冒烟 + 观测就绪
+        run: cd code/dev && python main.py
+      - name: 回滚预案（失败时手动触发）
+        if: ${{ failure() }}
+        run: echo "rollback --env=prod --to last-good"

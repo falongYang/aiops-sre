@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>数据平台统一门户 · 交付说明</title>
+<style>
+:root{--green:#009B4D;--ink:#1f2329;--ink2:#5b6470;--line:#e6e9ef;--bg:#f5f7fa}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",Segoe UI,Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg);line-height:1.65}
+.wrap{max-width:1080px;margin:0 auto;padding:36px 28px 60px}
+h1{font-size:26px;color:#000;border-left:6px solid var(--green);padding-left:14px}
+h2{font-size:19px;margin:30px 0 12px;color:#000}
+h3{font-size:15px;margin:16px 0 8px;color:var(--green)}
+p,li{color:var(--ink2);font-size:14px}
+.sub{color:var(--ink2);margin:8px 0 0 14px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin:14px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.mod{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.mod .t{font-weight:700;color:#000;font-size:15px}
+.mod .s{margin-top:4px;color:var(--ink2);font-size:12.5px}
+.mod .subs{margin-top:8px;display:flex;flex-wrap:wrap;gap:6px}
+.chip{background:#e6f6ee;color:#007a3d;font-size:12px;padding:2px 9px;border-radius:20px}
+code{background:#eef1f4;padding:2px 7px;border-radius:5px;font-size:12.5px;color:#2b3340}
+table{width:100%;border-collapse:collapse;margin:10px 0;font-size:13px}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left}
+th{background:#fafbfc;color:var(--ink2)}
+.ok{color:var(--green);font-weight:600}
+.tag{display:inline-block;background:#e6f6ee;color:#007a3d;font-size:12px;padding:2px 9px;border-radius:6px;margin:2px 4px 2px 0}
+ul{padding-left:20px;margin:8px 0}
+.foot{margin-top:40px;color:var(--ink2);font-size:12.5px;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>数据平台统一门户 · 最终交付说明</h1>
+<p class="sub">新一代智能运维监控平台整合项目 · 统一数据服务平台（生产级可运行版本）</p>
+
+<div class="card">
+<b>一句话定位：</b> 一个从统一门户进入、具备标准用户/租户体系与 RBAC 权限、覆盖「数据集成 → 开发 → 治理 → 服务 → 平台自监控」全链路、且平台自身可观测的完整生产系统。纯 Go 标准库实现，单命令即可启动，无需任何外部依赖。
+</div>
+
+<h2>1. 如何运行</h2>
+<div class="card">
+<pre style="font-size:13px;background:#0f1f17;color:#cfe9da;padding:14px;border-radius:8px;overflow:auto">cd 数据平台整合项目/code
+# 方式一：一键启动（自动编译并启动统一门户）
+bash ops/run_portal.sh
+
+# 方式二：手动
+export PATH="$PATH:/Users/loganyang/.local/go/bin"
+go build -o bin/service ./service
+./bin/service        # 默认端口 8080，可用 PORT=8088 覆盖</pre>
+<p style="margin-top:10px">启动后浏览器打开 <code>http://localhost:8080/</code> 即进入统一门户登录页。</p>
+<div style="margin-top:8px">
+<span class="tag">门户首页 /</span><span class="tag">监控大屏 /dashboard</span><span class="tag">指标 API /api/v1/metrics/alert_top10?apikey=demo-key</span>
+</div>
+</div>
+
+<h2>2. 演示账号（多角色、多租户）</h2>
+<table>
+<thead><tr><th>账号</th><th>密码</th><th>角色</th><th>可见范围</th></tr></thead>
+<tbody>
+<tr><td><code>admin</code></td><td>Admin@123</td><td>平台管理员</td><td>全部模块 + 租户管理 + 租户切换</td></tr>
+<tr><td><code>post_admin</code></td><td>Admin@123</td><td>租户管理员</td><td>本租户内全部功能（不含租户管理）</td></tr>
+<tr><td><code>dev_zhang</code></td><td>Dev@123</td><td>数据开发</td><td>集成/开发/治理/服务/监控（开发视角）</td></tr>
+<tr><td><code>ops_li</code></td><td>Ops@123</td><td>运维运营</td><td>监控 + 调度运维为主</td></tr>
+<tr><td><code>viewer_wang</code></td><td>View@123</td><td>只读访客</td><td>全部模块只读</td></tr>
+<tr><td><code>prov_admin</code> / <code>ext_user</code></td><td>—</td><td>省分A / 外部B 租户</td><td>独立租户数据，验证多租户隔离</td></tr>
+</tbody>
+</table>
+
+<h2>3. 功能架构（统一门户 · 六大模块 · 20 个专业子菜单）</h2>
+<div class="grid">
+<div class="mod"><div class="t">数据集成</div><div class="subs"><span class="chip">数据源管理</span><span class="chip">同步任务</span><span class="chip">集成监控</span></div></div>
+<div class="mod"><div class="t">数据开发</div><div class="subs"><span class="chip">任务开发</span><span class="chip">调度运维</span><span class="chip">函数与资源</span></div></div>
+<div class="mod"><div class="t">数据治理</div><div class="subs"><span class="chip">数据质量</span><span class="chip">数据地图</span><span class="chip">数据血缘</span><span class="chip">安全中心</span></div></div>
+<div class="mod"><div class="t">数据服务</div><div class="subs"><span class="chip">API 管理</span><span class="chip">共享订阅</span></div></div>
+<div class="mod"><div class="t">平台监控</div><div class="subs"><span class="chip">平台总览</span><span class="chip">任务监控</span><span class="chip">资源监控</span><span class="chip">告警与日志</span></div></div>
+<div class="mod"><div class="t">系统管理</div><div class="subs"><span class="chip">用户管理</span><span class="chip">租户管理</span><span class="chip">角色权限</span><span class="chip">操作审计</span></div></div>
+</div>
+<p class="sub">每个子菜单均为专业数据视图：KPI 卡片 + 图表（柱状/环形/折线，企业绿主题）+ 明细表格（状态/标签/百分比/时间等多类型渲染），数据按当前租户隔离。</p>
+
+<h2>4. 标准用户与租户体系</h2>
+<ul>
+<li><b>多租户隔离</b>：3 个租户（中国企业集团总部 / 省分公司A / 外部合作租户B），数据、用户、指标按租户隔离；平台管理员可在顶栏切换租户上下文。</li>
+<li><b>用户</b>：账号、姓名、邮箱、手机、状态（启用/停用）、归属租户。</li>
+<li><b>角色与 RBAC</b>：内置 5 个角色（平台管理员 / 租户管理员 / 数据开发 / 运维运营 / 只读访客），权限采用 <code>模块:资源:动作</code> 三级模型，支持通配与资源级授权；菜单与接口均按权限动态过滤（无权限菜单自动隐藏，接口返回 403）。</li>
+<li><b>会话安全</b>：PBKDF2-HMAC-SHA256 口令哈希 + HttpOnly 会话 Cookie，12 小时过期；全量操作审计留痕 180 天。</li>
+</ul>
+
+<h2>5. 平台自身的监控（可观测性）</h2>
+<p>「平台监控」模块即对数据平台自身进行观测，区别于业务数据监控：</p>
+<ul>
+<li><b>平台总览</b>：组件健康（API 网关 / 集成调度 / 计算引擎 / 流处理 / 存储 / 治理 / 元数据 / MQ / 对象存储）健康率、实例数、CPU/内存/延迟、版本。</li>
+<li><b>任务监控</b>：全平台任务实例（集成/工作流/质量/指标/推送）状态、进度、时长、负责人。</li>
+<li><b>资源监控</b>：计算/存储/网络水位、各资源池使用率与配额、成本计量。</li>
+<li><b>告警与日志</b>：紧急/重要/次要分级告警、运行日志与 MTTR。</li>
+</ul>
+
+<h2>6. 与既有能力的衔接</h2>
+<ul>
+<li>门户指标 API 与既有 <code>platform.py</code> 流水线、监控大屏 <code>/dashboard</code> 同源对接，告警 TOP10、部门健康度口径一致。</li>
+<li>身份验证与详细设计第 12 节（安全与权限）、第 8 节（服务层网关）一致；后续生产化可将内存仓储替换为 Iceberg Gold 表、将 RBAC 接入企业 LDAP/SSO，业务代码零改动。</li>
+</ul>
+
+<h2>7. 验收结论</h2>
+<table>
+<thead><tr><th>验证项</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td>统一门户登录 + 会话</td><td class="ok">PASS</td></tr>
+<tr><td>六大模块 / 20 子菜单按权限动态呈现</td><td class="ok">PASS</td></tr>
+<tr><td>多租户隔离（65 / 15 / 8 套系统）</td><td class="ok">PASS</td></tr>
+<tr><td>RBAC：无权限菜单隐藏 + 接口 403</td><td class="ok">PASS</td></tr>
+<tr><td>平台自监控（总览/任务/资源/告警）</td><td class="ok">PASS</td></tr>
+<tr><td>指标 API 与既有流水线兼容</td><td class="ok">PASS</td></tr>
+<tr><td>单命令构建启动（go build ./service）</td><td class="ok">PASS</td></tr>
+</tbody>
+</table>
+
+<div class="foot">交付物目录：<code>01.项目记录/数据平台整合项目/code/service/</code>（统一门户后端 + 前端 SPA）｜ 运行态数据：<code>code/.runtime/portal/iam.json</code></div>
+</div>
+</body>
+</html>

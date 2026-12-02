@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>数据接入工作台 · 智能运维监控平台</title>
+<link rel="stylesheet" href="/static/ops-ui.css">
+<link rel="stylesheet" href="/static/v2.css">
+<link rel="stylesheet" href="/static/ui-kit.css">
+<link rel="stylesheet" href="/static/platform-polish.css">
+</head>
+<body>
+<div class="v2-wrap">
+  <div class="v2-head">
+    <div>
+      <div class="v2-crumb">数据接入 <b>/</b> <span id="crumbKind">告警接入</span></div>
+      <h1>数据接入工作台</h1>
+      <div class="sub">不同接入方式展示各自专属参数；保存后可推送真实数据落库，并按调度周期自动接入，全过程可观测、可追溯。</div>
+    </div>
+    <div class="right">
+      <span class="v2-tag" id="statTag">—</span>
+      <span class="v2-tag blue" id="pushTag">—</span>
+    </div>
+  </div>
+
+  <div class="v2-tabs" id="pageTabs">
+    <button type="button" data-p="config" class="on">🔌 配置接入</button>
+    <button type="button" data-p="monitor">📡 运行监控</button>
+  </div>
+
+  <!-- ============ 配置接入 ============ -->
+  <div id="pageConfig">
+    <div class="v2-tabs sub" id="kindTabs">
+      <button type="button" data-k="alert" class="on">🔔 告警接入</button>
+      <button type="button" data-k="log">📜 日志接入</button>
+      <button type="button" data-k="metric">📈 指标接入</button>
+    </div>
+
+    <div class="v2-kpis" id="kpis"></div>
+
+    <div class="v2-panel">
+      <h2>第 1 步 · 选择接入方式</h2>
+      <div class="hint" id="methodHint">每种协议的必填参数不同，选择后右侧表单会自动变化。</div>
+      <div class="v2-methods" id="methods"><div class="v2-loading">加载接入方式目录…</div></div>
+    </div>
+
+    <div class="v2-grid g2">
+      <div class="v2-panel">
+        <h2>第 2 步 · 配置专属参数</h2>
+        <div class="hint" id="formTitle">请先选择一种接入方式</div>
+        <div class="v2-grid g2" id="form" style="gap:9px"></div>
+        <div class="v2-bar" style="margin:13px 0 0">
+          <div class="v2-field grow"><label>配置名称</label>
+            <input class="v2-in" id="cfgName" placeholder="例如：生产 Prometheus 告警"></div>
+          <div class="v2-field"><label>状态</label>
+            <select class="v2-sel" id="cfgEnabled" style="width:120px">
+              <option value="1">启用</option><option value="0">停用</option></select></div>
+        </div>
+        <div class="v2-field" style="margin-top:9px"><label>说明（可选）</label>
+          <input class="v2-in" id="cfgDesc" placeholder="用途、负责人、数据来源"></div>
+        <div class="v2-bar" style="margin:13px 0 0">
+          <button type="button" class="v2-btn pri" id="saveBtn">保存接入配置</button>
+          <button type="button" class="v2-btn" id="testBtn">✓ 参数校验</button>
+          <button type="button" class="v2-btn" id="clearBtn">清空表单</button>
+        </div>
+        <div class="v2-checks" id="checks"></div>
+      </div>
+
+      <div class="v2-panel">
+        <h2>第 3 步 · 真实数据接入</h2>
+        <div class="hint">配置保存后，可用样例报文验证链路，或粘贴自有 JSON 报文直接写入平台真实数据表。</div>
+        <div class="v2-field"><label>目标配置</label>
+          <select class="v2-sel" id="targetCfg" style="width:280px"></select></div>
+        <div class="v2-bar" style="margin:10px 0 0">
+          <button type="button" class="v2-btn pri" id="demoBtn">▶ 推送样例数据（真实入库）</button>
+          <button type="button" class="v2-btn" id="sampleBtn">查看样例报文</button>
+        </div>
+        <div class="v2-field" style="margin-top:12px;max-width:100%"><label>自定义报文（JSON 数组）</label>
+          <textarea class="v2-in" id="payload" rows="6" style="max-width:100%" placeholder='[{"system":"渠道服务系统","level":"ERROR","message":"..."}]'></textarea></div>
+        <div class="v2-bar" style="margin:8px 0 0">
+          <button type="button" class="v2-btn" id="pushBtn">⬆ 推送自定义报文</button>
+          <span class="v2-muted" id="pushResult" style="font-size:11.5px"></span>
+        </div>
+        <h3>外部系统调用示例</h3>
+        <div class="v2-mono v2-doc" id="curl"></div>
+      </div>
+    </div>
+
+    <div class="v2-panel">
+      <h2>第 4 步 · 调度设置（周期真实接入）</h2>
+      <div class="hint">平台后台每 60 秒检查一次到期配置，按配置地址真实拉取数据；真实源不可达时自动降级为内置仿真源，并在运行历史中标注来源。</div>
+      <div class="v2-bar" style="margin-top:10px">
+        <div class="v2-field" style="min-width:280px"><label>目标配置</label>
+          <select class="v2-sel" id="schedCfg" style="width:280px"></select></div>
+        <div class="v2-field"><label>启用调度</label>
+          <select class="v2-sel" id="schedEnabled" style="width:120px">
+            <option value="1">启用</option><option value="0">停用</option></select></div>
+        <div class="v2-field"><label>调度间隔</label>
+          <select class="v2-sel" id="schedInterval" style="width:150px">
+            <option value="60">每 1 分钟</option>
+            <option value="120">每 2 分钟</option>
+            <option value="300" selected>每 5 分钟</option>
+            <option value="900">每 15 分钟</option>
+            <option value="3600">每 1 小时</option>
+          </select></div>
+        <div class="v2-field"><label>&nbsp;</label>
+          <button type="button" class="v2-btn pri" id="schedSaveBtn">保存调度</button></div>
+        <div class="v2-field"><label>&nbsp;</label>
+          <button type="button" class="v2-btn" id="schedRunBtn">▶ 立即执行</button></div>
+      </div>
+      <div class="v2-muted" id="schedHint" style="font-size:11.5px;margin-top:8px">选择配置后可设置周期接入，也可立即执行一次验证链路。</div>
+    </div>
+
+    <div class="v2-panel">
+      <div class="v2-bar" style="margin-bottom:9px">
+        <h2 style="margin:0;flex:1">已保存的接入配置</h2>
+        <button type="button" class="v2-btn sm" id="reloadBtn">刷新列表</button>
+      </div>
+      <div id="configs"><div class="v2-loading">加载中…</div></div>
+    </div>
+  </div>
+
+  <!-- ============ 运行监控 ============ -->
+  <div id="pageMonitor" style="display:none">
+    <div class="v2-bar" style="margin-bottom:11px">
+      <span class="v2-tag">🟢 调度引擎：后台每 60 秒检查到期配置</span>
+      <span class="v2-tag blue" id="monSrcTag">—</span>
+      <span style="flex:1"></span>
+      <label class="v2-muted" style="font-size:11.5px;display:flex;align-items:center;gap:5px">
+        <input type="checkbox" id="monAuto" checked> 每 30 秒自动刷新</label>
+      <button type="button" class="v2-btn sm pri" id="monReload">立即刷新</button>
+    </div>
+
+    <div class="v2-kpis" id="monKpis"></div>
+
+    <div class="v2-panel">
+      <div class="v2-bar" style="margin-bottom:8px"><h2 style="margin:0;flex:1">运行明细（近 12 个时间桶）</h2>
+        <span class="v2-muted" style="font-size:11px">汇总类柱状图已集中到报表中心</span></div>
+      <div id="monTrend"></div>
+      <div id="monTrendLabels"></div>
+    </div>
+
+    <div class="v2-panel">
+      <div class="v2-bar" style="margin-bottom:9px"><h2 style="margin:0;flex:1">接入配置运行状态</h2>
+        <span class="v2-muted" style="font-size:11px" id="monCfgCount">—</span></div>
+      <div id="monConfigs"><div class="v2-loading">加载中…</div></div>
+    </div>
+
+    <div class="v2-panel">
+      <div class="v2-bar" style="margin-bottom:9px">
+        <h2 style="margin:0;flex:1">运行历史</h2>
+        <select class="v2-sel" id="runCfg" style="width:190px"><option value="">全部配置</option></select>
+        <select class="v2-sel" id="runStatus" style="width:110px">
+          <option value="">全部状态</option><option value="成功">成功</option><option value="失败">失败</option></select>
+        <select class="v2-sel" id="runTrigger" style="width:120px">
+          <option value="">全部触发</option><option value="scheduler">定时调度</option>
+          <option value="manual">手动执行</option></select>
+        <button type="button" class="v2-btn sm" id="runReload">刷新</button>
+      </div>
+      <div id="monRuns"><div class="v2-loading">加载中…</div></div>
+      <div class="v2-foot" id="runFoot"></div>
+    </div>
+  </div>
+</div>
+
+<script src="/static/ops-ui.js"></script>
+<script src="/static/v2.js"></script>
+<script src="/static/ui-kit.js"></script>
+<script src="/static/confirm-modal.js"></script>
+<script>
+var E = V2.esc;
+var S = { kind:(V2.q("kind")||"alert"), page:(V2.q("tab")==="monitor"?"monitor":"config"),
+  catalog:{}, methods:[], method:"", configs:[], editId:"", mon:null, runPage:1 };
+var KIND_NAME = {alert:"告警接入", log:"日志接入", metric:"指标接入"};
+function $(id){ return document.getElementById(id); }
+function bindSelects(root){
+  V2.enhance(root||document);
+  if(window.OpsUI && OpsUI.syncCombos) OpsUI.syncCombos(root||document);
+}
+function currentMethod(){
+  return (S.methods||[]).filter(function(x){return x.key===S.method;})[0] || null;
+}
+function switchPage(p){
+  S.page = p;
+  $("pageTabs").querySelectorAll("button").forEach(function(b){
+    b.classList.toggle("on", b.dataset.p===p);
+  });
+  $("pageConfig").style.display = p==="config" ? "" : "none";
+  $("pageMonitor").style.display = p==="monitor" ? "" : "none";
+  if(p==="monitor") loadMonitor();
+}
+function renderTabs(){
+  $("kindTabs").querySelectorAll("button").forEach(function(b){
+    b.classList.toggle("on", b.dataset.k===S.kind);
+  });
+  $("crumbKind").textContent = KIND_NAME[S.kind]||"数据接入";
+}
+function renderMethods(){
+  var box = $("methods");
+  if(!S.methods.length){ box.innerHTML = '<div class="v2-empty">暂无可用接入方式</div>'; return; }
+  box.innerHTML = S.methods.map(function(m){
+    return '<div class="v2-method'+(m.key===S.method?" on":"")+'" data-m="'+E(m.key)+'">' +
+      '<div class="ic">'+E(m.icon||"🔌")+'</div><div class="nm">'+E(m.name)+'</div>' +
+      '<div class="ds">'+E(m.desc||"")+'</div>' +
+      '<div style="margin-top:8px"><span class="v2-tag gray">'+(m.fields||[]).length+' 个专属参数</span> '+
+      ((m.fields||[]).some(function(f){return f.required;})?'<span class="v2-tag warn">含必填项</span>':'')+'</div></div>';
+  }).join("");
+  box.querySelectorAll("[data-m]").forEach(function(el){
+    el.onclick = function(){ S.method = el.dataset.m; renderMethods(); renderForm(); };
+  });
+}
+function renderForm(){
+  var m = currentMethod(), form = $("form");
+  if(!m){ form.innerHTML=""; $("formTitle").textContent="请先选择一种接入方式"; return; }
+  $("formTitle").textContent = "接入方式：" + m.name + "（" + (m.fields||[]).length + " 个专属参数）";
+  form.innerHTML = (m.fields||[]).map(function(f){
+    var def = f.default == null ? "" : String(f.default);
+    var ctl;
+    if(f.type === "select"){
+      ctl = '<select class="v2-sel" data-key="'+E(f.key)+'">' +
+        (f.options||[]).map(function(o){
+          return '<option value="'+E(o)+'"'+(o===def?" selected":"")+">"+E(o)+"</option>";
+        }).join("") + "</select>";
+    } else if(f.type === "textarea"){
+      ctl = '<textarea class="v2-in" data-key="'+E(f.key)+'" rows="2">'+E(def)+"</textarea>";
+    } else {
+      var t = f.type === "password" ? "password" : (f.type === "number" ? "number" : "text");
+      ctl = '<input class="v2-in" type="'+t+'" data-key="'+E(f.key)+'" value="'+E(def)+'">';
+    }
+    return '<div class="v2-field'+(f.type==="textarea"?" grow":"")+'"><label>'+E(f.title)+
+      (f.required?' <span style="color:#d94b3d">*</span>':"")+"</label>"+ctl+
+      (f.hint?'<span class="v2-muted" style="font-size:10.5px">'+E(f.hint)+"</span>":"")+"</div>";
+  }).join("");
+  bindSelects(form);
+}
+function readConfig(){
+  var cfg = {};
+  $("form").querySelectorAll("[data-key]").forEach(function(el){ cfg[el.dataset.key] = el.value; });
+  return cfg;
+}
+function setConfig(cfg){
+  $("form").querySelectorAll("[data-key]").forEach(function(el){
+    if(cfg && cfg[el.dataset.key] != null) el.value = cfg[el.dataset.key];
+  });
+  bindSelects($("form"));
+}
+function cfgOptions(){
+  return S.configs.map(function(c){
+    return {value:c.id, title:c.name + "（" + (c.enabled?"启用":"停用") + "）"};
+  });
+}
+function renderKpis(){
+  var en = S.configs.filter(function(x){return x.enabled;}).length;
+  var sch = S.configs.filter(function(x){return x.schedule_enabled;}).length;
+  $("kpis").innerHTML =
+    '<div class="v2-kpi"><div class="l">可用接入方式</div><div class="v">'+S.methods.length+'</div><div class="s">'+E(KIND_NAME[S.kind])+"</div></div>" +
+    '<div class="v2-kpi"><div class="l">已保存配置</div><div class="v">'+S.configs.length+'</div><div class="s">当前接入域</div></div>' +
+    '<div class="v2-kpi"><div class="l">启用中 / 已调度</div><div class="v">'+en+" / "+sch+'</div><div class="s">可接收真实数据</div></div>' +
+    '<div class="v2-kpi"><div class="l">累计接入</div><div class="v">'+
+      S.configs.reduce(function(a,x){return a+V2.num(x.total);},0)+'</div><div class="s">条真实数据</div></div>';
+  $("statTag").textContent = KIND_NAME[S.kind] + " · " + S.methods.length + " 种方式";
+  $("pushTag").textContent = "推送端点 " + (S.catalog.push||"—");
+}
+function renderConfigs(){
+  var box = $("configs"), keep = $("targetCfg").value, sk = $("schedCfg").value;
+  V2.fillSelect($("targetCfg"), cfgOptions(), "请选择已保存的配置", keep || S.editId);
+  V2.fillSelect($("schedCfg"), cfgOptions(), "请选择已保存的配置", sk || keep || S.editId);
+  bindSelects(document);
+  if(!S.configs.length){ box.innerHTML = '<div class="v2-empty">暂无配置，完成第 1、2 步后点击「保存接入配置」</div>'; return; }
+  box.innerHTML = '<div class="v2-table-wrap"><table class="v2-tb"><thead><tr>' +
+    "<th>配置名称</th><th>接入方式</th><th>专属参数</th><th>状态</th><th>调度</th><th>累计接入</th><th>最近接入</th><th>操作</th>" +
+    "</tr></thead><tbody>" + S.configs.map(function(c){
+      var m = S.methods.filter(function(x){return x.key===c.method;})[0]||{};
+      var cfgKeys = Object.keys(c.config||{}).filter(function(k){return String((c.config||{})[k]||"")!=="";});
+      return "<tr><td><b>"+E(c.name)+"</b><div class='v2-muted' style='font-size:11px'>"+E(c.desc||"")+"</div></td>" +
+        "<td>"+E(m.name||c.method)+"</td>" +
+        "<td>"+cfgKeys.length+" 项 <span class='v2-muted' style='font-size:11px'>"+E(cfgKeys.slice(0,3).join(" / "))+"</span></td>" +
+        "<td>"+(c.enabled?'<span class="v2-tag">启用</span>':'<span class="v2-tag gray">停用</span>')+"</td>" +
+        "<td>"+(c.schedule_enabled?'<span class="v2-pill g">每 '+intervalText(c.schedule_interval)+"</span>":"<span class='v2-pill'>未启用</span>")+"</td>" +
+        "<td>"+V2.num(c.total)+" 条</td>" +
+        "<td>"+(c.last_ingest?V2.fmtTime(c.last_ingest):"—")+"</td>" +
+        "<td><button type='button' class='v2-btn sm' data-edit='"+E(c.id)+"'>编辑</button> " +
+        "<button type='button' class='v2-btn sm' data-toggle='"+E(c.id)+"'>"+(c.enabled?"停用":"启用")+"</button> " +
+        "<button type='button' class='v2-btn sm' data-test='"+E(c.id)+"'>校验</button> " +
+        "<button type='button' class='v2-btn sm' data-demo='"+E(c.id)+"'>样例推送</button> " +
+        "<button type='button' class='v2-btn sm pri' data-run='"+E(c.id)+"'>立即执行</button> " +
+        "<button type='button' class='v2-btn sm danger' data-del='"+E(c.id)+"'>删除</button></td></tr>";
+    }).join("") + "</tbody></table></div>";
+  function byId(id){ return S.configs.filter(function(x){return x.id===id;})[0]; }
+  box.querySelectorAll("[data-edit]").forEach(function(b){
+    b.onclick = function(){
+      var c = byId(b.dataset.edit); if(!c) return;
+      S.editId = c.id; S.method = c.method;
+      $("cfgName").value = c.name||""; $("cfgDesc").value = c.desc||"";
+      $("cfgEnabled").value = c.enabled ? "1" : "0";
+      renderMethods(); renderForm(); setConfig(c.config||{});
+      $("targetCfg").value = c.id; $("schedCfg").value = c.id; bindSelects(document);
+      $("schedEnabled").value = c.schedule_enabled ? "1" : "0";
+      $("schedInterval").value = String(c.schedule_interval||300);
+      V2.toast("已载入配置，可修改后重新保存");
+      window.scrollTo({top:0,behavior:"smooth"});
+    };
+  });
+  box.querySelectorAll("[data-toggle]").forEach(function(b){
+    b.onclick = async function(){
+      var c = byId(b.dataset.toggle); if(!c) return;
+      try{
+        await V2.api("/api/ext/v3/ingest/toggle",{method:"POST",body:{
+          id:c.id, enabled:c.enabled?0:1 }});
+        V2.toast(c.enabled?"已停用（底层接入源同步停用）":"已启用"); loadConfigs();
+      }catch(e){ V2.toast("操作失败："+e.message); }
+    };
+  });
+  box.querySelectorAll("[data-test]").forEach(function(b){
+    b.onclick = async function(){
+      var c = byId(b.dataset.test); if(!c) return;
+      try{
+        var d = await V2.api("/api/ext/v2/ingest/test",{method:"POST",
+          body:{kind:c.domain||S.kind,method:c.method,config:c.config||{}}});
+        showChecks(d);
+      }catch(e){ V2.toast("校验失败："+e.message); }
+    };
+  });
+  box.querySelectorAll("[data-demo]").forEach(function(b){
+    b.onclick = function(){ $("targetCfg").value = b.dataset.demo; push(true); };
+  });
+  box.querySelectorAll("[data-run]").forEach(function(b){
+    b.onclick = function(){ runNow(b.dataset.run); };
+  });
+  box.querySelectorAll("[data-del]").forEach(function(b){
+    b.onclick = async function(){
+      if(!(await confirmModal("删除接入配置","确认删除该接入配置及其底层接入源？此操作不可恢复。",true))) return;
+      try{
+        await V2.api("/api/ext/v2/ingest/delete",{method:"POST",body:{id:b.dataset.del}});
+        V2.toast("已删除"); loadConfigs();
+      }catch(e){ V2.toast("删除失败："+e.message); }
+    };
+  });
+}
+function intervalText(v){
+  var n = V2.num(v,300);
+  if(n>=3600) return (n/3600)+" 小时";
+  if(n>=60) return (n/60)+" 分钟";
+  return n+" 秒";
+}
+function showChecks(d){
+  $("checks").innerHTML = (d.checks||[]).map(function(c){
+    return '<div class="v2-check '+(c.ok?"ok":"no")+'"><span>'+(c.ok?"✓":"✗")+"</span><b>"+E(c.name)+
+      "</b><span>"+E(c.hint||(c.ok?"通过":""))+"</span></div>";
+  }).join("");
+  V2.toast(d.message||"校验完成");
+}
+function renderCurl(){
+  var ep = S.catalog.push || "/api/ext/v2/ingest/push";
+  $("curl").textContent = "POST " + ep + "\nContent-Type: application/json\n\n" +
+    JSON.stringify({ config_id:"<已保存配置ID>", token:"<接入令牌>",
+      rows:[{ system:"渠道服务系统", level:"ERROR", message:"外部系统真实报文" }] }, null, 2) +
+    "\n\n# 或在接入工作台点击「推送样例数据」一键验证真实入库";
+}
+var SAMPLE = {
+  alert:'[{"system":"渠道服务系统","level":"严重","title":"接口成功率下降","message":"外部告警示例","value":91.2}]',
+  log:'[{"system":"渠道服务系统","level":"ERROR","message":"订单查询超时 ETIMEOUT","fields":{"http_status":504,"duration_ms":1240,"err_code":"ETIMEOUT"}}]',
+  metric:'[{"object_id":"obj-demo-01","metric_key":"txn_latency_p95","value":742.5}]'
+};
+
+async function loadCatalog(){
+  try{
+    var d = await V2.api("/api/ext/v2/ingest/catalog?kind="+encodeURIComponent(S.kind));
+    var c = d.catalog[S.kind] || {kinds:[],push:""};
+    S.catalog = c; S.methods = c.kinds||[];
+    if(!S.methods.some(function(x){return x.key===S.method;})) S.method = (S.methods[0]||{}).key||"";
+    renderMethods(); renderForm(); renderCurl();
+    $("methodHint").textContent = "当前共有 " + S.methods.length +
+      " 种接入方式，每种协议的必填参数不同，选择后右侧表单会自动变化。";
+    await loadConfigs();
+  }catch(e){
+    $("methods").innerHTML = '<div class="v2-empty">目录加载失败：'+E(e.message)+"</div>";
+  }
+}
+async function loadConfigs(){
+  try{
+    var d = await V2.api("/api/ext/v2/ingest/configs?kind="+encodeURIComponent(S.kind));
+    S.configs = d.configs||[];
+    renderKpis(); renderConfigs(); fillRunCfg();
+  }catch(e){ $("configs").innerHTML = '<div class="v2-empty">加载失败：'+E(e.message)+"</div>"; }
+}
+async function save(){
+  var m = currentMethod();
+  if(!m){ V2.toast("请先选择接入方式"); return; }
+  var body = { id:S.editId||"", kind:S.kind, method:S.method,
+    name:$("cfgName").value.trim() || (m.name+"-"+Date.now().toString().slice(-5)),
+    desc:$("cfgDesc").value.trim(), enabled:Number($("cfgEnabled").value),
+    config:readConfig() };
+  try{
+    var d = await V2.api("/api/ext/v2/ingest/save",{method:"POST",body:body});
+    V2.toast(d.message||"已保存");
+    S.editId = ""; $("pushResult").textContent = "";
+    await loadConfigs();
+  }catch(e){ V2.toast("保存失败："+e.message); }
+}
+async function test(){
+  var m = currentMethod();
+  if(!m){ V2.toast("请先选择接入方式"); return; }
+  try{
+    var d = await V2.api("/api/ext/v2/ingest/test",{method:"POST",
+      body:{kind:S.kind, method:S.method, config:readConfig()}});
+    showChecks(d);
+  }catch(e){ V2.toast("校验失败："+e.message); }
+}
+async function push(demo){
+  var id = $("targetCfg").value;
+  if(!id){ V2.toast("请先选择已保存的配置"); return; }
+  var body = {config_id:id, demo:!!demo};
+  if(!demo){
+    var raw = $("payload").value.trim();
+    if(!raw){ V2.toast("请填写自定义报文"); return; }
+    try{
+      var rows = JSON.parse(raw);
+      if(!Array.isArray(rows)) throw new Error("报文必须是 JSON 数组");
+      body.rows = rows;
+    }catch(e){ V2.toast("报文 JSON 解析失败："+e.message); return; }
+  }
+  $("pushResult").textContent = "推送中…";
+  try{
+    var d = await V2.api("/api/ext/v2/ingest/push",{method:"POST",body:body});
+    $("pushResult").textContent = d.message || ("成功接入 " + d.accepted + " 条");
+    V2.toast(d.message||"接入成功");
+    loadConfigs();
+  }catch(e){ $("pushResult").textContent = "失败："+e.message; V2.toast("接入失败："+e.message); }
+}
+
+/* ---------------- 调度与运行监控 ---------------- */
+async function saveSchedule(){
+  var id = $("schedCfg").value;
+  if(!id){ V2.toast("请先选择已保存的配置"); return; }
+  try{
+    var d = await V2.api("/api/ext/v3/ingest/schedule",{method:"POST",body:{
+      id:id, enabled:Number($("schedEnabled").value),
+      interval:Number($("schedInterval").value), mode:"pull" }});
+    $("schedHint").textContent = d.message + " · 后台调度器将按间隔自动执行";
+    V2.toast(d.message); loadConfigs();
+    if(S.page==="monitor") loadMonitor();
+  }catch(e){ V2.toast("调度保存失败："+e.message); }
+}
+async function runNow(id, source){
+  id = id || $("schedCfg").value;
+  if(!id){ V2.toast("请先选择已保存的配置"); return; }
+  try{
+    var d = await V2.api("/api/ext/v3/ingest/run",{method:"POST",body:{id:id, source:source||""}});
+    V2.toast(d.message + "（来源：" + (d.source==="real"?"真实拉取":"仿真降级") + "）");
+    $("schedHint").textContent = "最近一次：" + d.message + " · " + (d.note||"");
+    loadConfigs();
+    if(S.page==="monitor"){ loadMonitor(); loadRuns(); }
+  }catch(e){ V2.toast("执行失败："+e.message); }
+}
+async function toggleSchedule(id, on){
+  try{
+    var d = await V2.api("/api/ext/v3/ingest/schedule",{method:"POST",body:{
+      id:id, enabled:on?1:0, interval:300 }});
+    V2.toast(d.message); loadMonitor();
+  }catch(e){ V2.toast("操作失败："+e.message); }
+}
+function fillRunCfg(){
+  var cur = $("runCfg").value;
+  V2.fillSelect($("runCfg"), cfgOptions(), "全部配置", cur);
+  bindSelects($("pageMonitor"));
+}
+function renderTrend(trend){
+  // 汇总类柱状图已统一收拢到「报表中心 · 汇总图表中心」，此处输出逐桶明细表。
+  var rows = (trend||[]).map(function(x){
+    return "<tr><td>"+E(x.label)+"</td><td>"+E(x.runs)+"</td><td>"+E(x.rows)+
+      "</td><td>"+E(x.failed)+"</td></tr>";
+  }).join("");
+  $("monTrend").innerHTML = '<div class="dt-scroll"><table class="dt-tbl"><thead><tr>'+
+    '<th>时间桶</th><th>运行次数</th><th>入库条数</th><th>失败次数</th></tr></thead><tbody>'+
+    (rows || "<tr><td colspan='4'>暂无运行数据</td></tr>")+"</tbody></table></div>";
+  $("monTrendLabels").innerHTML = '<div class="dt-note">按时间桶聚合的运行明细，口径与汇总图表一致。</div>';
+}
+function renderMonitor(d){
+  S.mon = d;
+  $("monKpis").innerHTML = (d.kpis||[]).map(function(k){
+    return '<div class="v2-kpi"><div class="l">'+E(k.label)+'</div><div class="v">'+E(k.value)+
+      '</div><div class="s">'+E(k.sub)+"</div></div>";
+  }).join("");
+  $("monSrcTag").textContent = "真实源 " + (d.sources.real||0) + " 次 / 仿真降级 " + (d.sources.sim||0) + " 次";
+  renderTrend(d.trend);
+  $("monCfgCount").textContent = (d.configs||[]).length + " 个配置";
+  var box = $("monConfigs");
+  if(!(d.configs||[]).length){ box.innerHTML='<div class="v2-empty">暂无接入配置，请先在「配置接入」中保存</div>'; }
+  else{
+    box.innerHTML = '<div class="v2-table-wrap"><table class="v2-tb"><thead><tr>'+
+      "<th>配置</th><th>接入域</th><th>调度</th><th>间隔</th><th>下次运行</th><th>最近运行</th>"+
+      "<th>状态</th><th>成功率</th><th>近窗入库</th><th>操作</th></tr></thead><tbody>"+
+      (d.configs||[]).map(function(c){
+        var dot = c.last_status==="成功" ? "ok" : (c.last_status==="失败"?"bad":"idle");
+        return "<tr><td><b>"+E(c.name)+"</b><div class='v2-muted' style='font-size:10.5px'>"+E(c.method)+"</div></td>"+
+          "<td>"+E(KIND_NAME[c.domain]||c.domain)+"</td>"+
+          "<td>"+(c.schedule_enabled?'<span class="v2-pill g">调度中</span>':'<span class="v2-pill">未调度</span>')+"</td>"+
+          "<td>"+E(intervalText(c.interval))+"</td>"+
+          "<td>"+E(c.next_time)+"</td>"+
+          "<td>"+E(c.last_time)+"</td>"+
+          "<td><span class='v2-dot "+dot+"'></span>"+E(c.last_status)+
+            (c.last_error?'<div class="v2-muted" style="font-size:10px">'+E(c.last_error)+"</div>":"")+"</td>"+
+          "<td>"+c.success_rate+'%<div class="v2-bar-ok" style="margin-top:4px"><i style="width:'+
+            Math.min(100,c.success_rate)+'%"></i></div></td>'+
+          "<td>"+c.rows+" 条</td>"+
+          "<td><button type='button' class='v2-btn sm pri' data-mrun='"+E(c.id)+"'>立即执行</button> "+
+          "<button type='button' class='v2-btn sm' data-msched='"+E(c.id)+"' data-on='"+
+            (c.schedule_enabled?0:1)+"'>"+(c.schedule_enabled?"停止调度":"启用调度")+"</button> "+
+          "<button type='button' class='v2-btn sm' data-mtoggle='"+E(c.id)+"' data-en='"+
+            (c.enabled?0:1)+"'>"+(c.enabled?"停用配置":"启用配置")+"</button></td></tr>";
+      }).join("")+"</tbody></table></div>";
+    box.querySelectorAll("[data-mrun]").forEach(function(b){ b.onclick=function(){runNow(b.dataset.mrun);}; });
+    box.querySelectorAll("[data-msched]").forEach(function(b){
+      b.onclick=function(){toggleSchedule(b.dataset.msched, b.dataset.on==="1");};
+    });
+    box.querySelectorAll("[data-mtoggle]").forEach(function(b){
+      b.onclick=async function(){
+        try{
+          await V2.api("/api/ext/v3/ingest/toggle",{method:"POST",
+            body:{id:b.dataset.mtoggle, enabled:Number(b.dataset.en)}});
+          V2.toast("配置状态已更新"); loadMonitor(); loadConfigs();
+        }catch(e){V2.toast("操作失败："+e.message);}
+      };
+    });
+  }
+  // 运行历史由 loadRuns() 独立渲染，避免筛选结果被总览 recent 覆盖
+}
+function renderRunsRows(rows){
+  var box = $("monRuns");
+  if(!rows.length){ box.innerHTML='<div class="v2-empty">暂无运行记录，点击「立即执行」或启用调度后自动产生</div>'; return; }
+  box.innerHTML = '<div class="v2-table-wrap"><table class="v2-tb"><thead><tr>'+
+    "<th>时间</th><th>配置</th><th>接入域</th><th>触发</th><th>来源</th><th>状态</th>"+
+    "<th>入库</th><th>耗时</th><th>说明</th></tr></thead><tbody>"+rows.map(function(r){
+      return "<tr><td>"+E(r.time||V2.fmtTime(r.started))+"</td>"+
+        "<td>"+E(r.config_name)+"</td><td>"+E(KIND_NAME[r.domain]||r.domain)+"</td>"+
+        "<td>"+(r.trigger==="scheduler"?'<span class="v2-pill b">定时调度</span>':'<span class="v2-pill">手动执行</span>')+"</td>"+
+        "<td>"+(r.source==="real"?'<span class="v2-pill g">真实拉取</span>':'<span class="v2-pill">仿真降级</span>')+"</td>"+
+        "<td>"+(r.status==="成功"?'<span class="v2-pill g">成功</span>':'<span class="v2-pill r">失败</span>')+"</td>"+
+        "<td>"+V2.num(r.accepted)+" 条</td><td>"+V2.num(r.duration)+"s</td>"+
+        "<td class='v2-muted' style='font-size:10.5px'>"+E(r.note||r.error||"—")+"</td></tr>";
+    }).join("")+"</tbody></table></div>";
+}
+async function loadMonitor(){
+  try{
+    var d = await V2.api("/api/ext/v3/ingest/monitor?hours=24");
+    renderMonitor(d);
+  }catch(e){ $("monKpis").innerHTML='<div class="v2-empty">监控加载失败：'+E(e.message)+"</div>"; }
+}
+async function loadRuns(){
+  var qs = "limit=20&page="+S.runPage;
+  if($("runCfg").value) qs += "&config_id="+encodeURIComponent($("runCfg").value);
+  if($("runStatus").value) qs += "&status="+encodeURIComponent($("runStatus").value);
+  if($("runTrigger").value) qs += "&trigger="+encodeURIComponent($("runTrigger").value);
+  try{
+    var d = await V2.api("/api/ext/v3/ingest/runs?"+qs);
+    renderRunsRows(d.rows||[]);
+    $("runFoot").innerHTML = "<span>共 "+d.total+" 条运行记录 · 第 "+d.page+" 页</span>"+
+      '<span><button type="button" class="v2-btn sm" id="runPrev">上一页</button> '+
+      '<button type="button" class="v2-btn sm" id="runNext">下一页</button></span>';
+    $("runPrev").onclick=function(){ if(S.runPage>1){S.runPage--;loadRuns();} };
+    $("runNext").onclick=function(){ if(d.page*d.limit<d.total){S.runPage++;loadRuns();} };
+  }catch(e){ $("monRuns").innerHTML='<div class="v2-empty">加载失败：'+E(e.message)+"</div>"; }
+}
+
+/* ---------------- 事件绑定 ---------------- */
+$("pageTabs").querySelectorAll("button").forEach(function(b){
+  b.onclick=function(){ switchPage(b.dataset.p); };
+});
+$("kindTabs").querySelectorAll("button").forEach(function(b){
+  b.onclick = function(){
+    S.kind = b.dataset.k; S.method = ""; S.editId = "";
+    $("checks").innerHTML = ""; $("payload").value = "";
+    renderTabs(); loadCatalog();
+  };
+});
+$("saveBtn").onclick = save;
+$("testBtn").onclick = test;
+$("clearBtn").onclick = function(){
+  S.editId=""; $("cfgName").value=""; $("cfgDesc").value=""; $("checks").innerHTML="";
+  renderForm();
+};
+$("demoBtn").onclick = function(){ push(true); };
+$("pushBtn").onclick = function(){ push(false); };
+$("sampleBtn").onclick = function(){
+  $("payload").value = SAMPLE[S.kind] || "[]";
+  V2.toast("已填入样例报文，可直接编辑后推送");
+};
+$("reloadBtn").onclick = loadConfigs;
+$("schedSaveBtn").onclick = saveSchedule;
+$("schedRunBtn").onclick = function(){ runNow(""); };
+$("monReload").onclick = function(){ loadMonitor(); loadRuns(); };
+$("runReload").onclick = function(){ S.runPage=1; loadRuns(); };
+["runCfg","runStatus","runTrigger"].forEach(function(id){
+  $(id).onchange = function(){ S.runPage=1; loadRuns(); };
+});
+setInterval(function(){
+  if(S.page==="monitor" && $("monAuto").checked){ loadMonitor(); loadRuns(); }
+}, 30000);
+bindSelects(document);
+renderTabs();
+loadCatalog().then(function(){
+  if(S.page==="monitor"){ loadMonitor(); loadRuns(); }
+});
+switchPage(S.page);
+</script>
+<script src="/static/platform-polish.js"></script>
+</body>
+</html>

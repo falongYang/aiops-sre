@@ -1,0 +1,8202 @@
+[
+  {
+    "ts": "2026-11-16 10:06:10",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:06:30",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:06:50",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:07:10",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:07:30",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:07:51",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:08:11",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:08:31",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:08:51",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:09:11",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:09:31",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:09:52",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:10:12",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:10:32",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:10:53",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:11:13",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:11:33",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:11:53",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:12:13",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:12:34",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:12:54",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:13:14",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:13:34",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:13:54",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:14:15",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:14:35",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:14:55",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:15:15",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:15:35",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:15:55",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:16:16",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:16:36",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:16:56",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:17:16",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:17:36",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:17:57",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:18:17",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:18:37",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:18:57",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:19:17",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:19:38",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:19:59",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:20:19",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:20:39",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:21:00",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:21:20",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:21:40",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:22:00",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:22:20",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:22:41",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:23:01",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:23:21",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:23:41",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:24:01",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:24:22",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:24:42",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:25:02",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:25:22",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:25:42",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:26:03",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:26:23",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:26:43",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:27:03",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:27:23",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:27:43",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:28:04",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:28:24",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:28:44",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:29:04",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:29:24",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:29:45",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:30:05",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:30:25",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:30:46",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:31:06",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:31:26",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:31:46",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:32:06",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:32:27",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:32:47",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:33:07",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:33:27",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:33:47",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:34:07",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:34:28",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:34:48",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:35:08",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:35:29",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:35:49",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:36:09",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:36:29",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:36:49",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:37:10",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:37:30",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:37:50",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:38:10",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:38:30",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:38:50",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:39:11",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:39:31",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:39:51",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:40:12",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:40:32",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:40:52",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:41:12",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:41:32",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:41:53",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:42:13",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:42:33",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:42:53",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:43:13",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:43:34",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:43:54",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:44:14",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:44:34",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:44:55",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:45:15",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:45:35",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:45:55",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:46:15",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:46:36",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:46:56",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:47:16",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:47:36",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:47:56",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:48:17",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:48:37",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:48:57",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:49:17",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:49:37",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:49:58",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:50:19",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:50:39",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:51:00",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:51:20",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:51:40",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:52:00",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:52:20",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:52:41",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:53:01",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:53:21",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:53:41",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:54:01",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:54:21",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:54:42",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:55:02",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:55:22",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:55:42",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:56:02",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:56:23",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:56:43",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:57:03",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:57:23",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:57:44",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:58:04",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:58:24",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:58:44",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:59:04",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:59:25",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 10:59:45",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 11:00:05",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 11:00:26",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 11:00:46",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 11:01:06",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 11:01:26",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 11:01:47",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 11:02:07",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 11:02:27",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 11:02:47",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 11:03:07",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 11:03:28",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 11:03:48",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 11:04:08",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 11:04:28",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 11:04:48",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 11:05:09",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 11:05:29",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 11:05:50",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 11:06:10",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 11:06:30",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 11:06:50",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 11:07:10",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 11:07:31",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 11:07:51",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 11:08:11",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 11:08:31",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 11:08:51",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 11:09:12",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 11:09:32",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 11:09:52",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 11:10:12",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 11:10:33",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 11:10:53",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 11:11:13",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 11:11:33",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 11:11:54",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 11:12:14",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-11-16 11:12:34",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-12-02 10:59:40",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  },
+  {
+    "ts": "2026-12-02 10:59:40",
+    "tenant": "prov-a",
+    "dept": [
+      {
+        "dept": "应用平台部",
+        "systems": 2,
+        "alerts": 168,
+        "metrics": 96,
+        "health": 0.7131
+      },
+      {
+        "dept": "数据平台部",
+        "systems": 3,
+        "alerts": 329,
+        "metrics": 189,
+        "health": 0.6177
+      },
+      {
+        "dept": "运营管理部",
+        "systems": 5,
+        "alerts": 244,
+        "metrics": 464,
+        "health": 0.7979
+      },
+      {
+        "dept": "基础平台部",
+        "systems": 2,
+        "alerts": 234,
+        "metrics": 253,
+        "health": 0.5594
+      },
+      {
+        "dept": "综合支撑部",
+        "systems": 3,
+        "alerts": 188,
+        "metrics": 304,
+        "health": 0.8148
+      }
+    ]
+  }
+]

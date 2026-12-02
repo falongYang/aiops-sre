@@ -1,0 +1,58 @@
+# CI 流水线（Pipeline 即代码）
+# 对应详细设计 6.4：Pipeline/模型即代码（Git）；多环境发布；变更评审与回滚。
+# 触发：向 dev / main 分支的 Pull Request 或 push。
+name: ci-devlayer
+
+on:
+  push:
+    branches: [dev, main]
+    paths:
+      - 'code/dev/**'
+      - '.github/workflows/ci.yml'
+  pull_request:
+    branches: [dev, main]
+    paths: ['code/dev/**']
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 设置 Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: 安装依赖（离线优先）
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r code/dev/requirements.txt || echo "无外部依赖，仅标准库"
+
+      - name: 代码静态检查（桩，可接 ruff/flake8）
+        run: |
+          echo "::group::lint"
+          python -m py_compile code/dev/main.py code/dev/dag/*.py code/dev/transform/*.py
+          echo "::endgroup::"
+
+      - name: DAG 冒烟测试（一次调度模拟）
+        run: |
+          cd code/dev
+          python main.py
+
+  dag-validate:
+    runs-on: ubuntu-latest
+    # 校验 DAG 定义无环、依赖可达，并序列化供评审（门禁前检查）
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - name: 校验并导出 DAG 定义
+        run: |
+          cd code/dev
+          python -c "from dag import build_example_dag; d=build_example_dag(); print(d.render()); assert d.topo_order()"
+      - name: 上传 DAG 定义产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: dag-spec
+          path: code/dev/dag/example_dag.py

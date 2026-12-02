@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>告警处置台 · 智能运维监控平台</title>
+<link rel="stylesheet" href="/static/ops-ui.css">
+<link rel="stylesheet" href="/static/v2.css">
+<link rel="stylesheet" href="/static/ui-kit.css">
+<link rel="stylesheet" href="/static/platform-polish.css">
+<link rel="stylesheet" href="/static/ai-assistant.css">
+</head>
+<body>
+<div class="v2-wrap">
+  <div class="v2-head">
+    <div>
+      <div class="v2-crumb">告警管理 <b>/</b> 告警处置台</div>
+      <h1>告警处置台</h1>
+      <div class="sub">把告警基本信息、关联日志、指标趋势、根因建议、相似告警与处置时间线聚合到一屏，支持认领、指派、恢复、静默与转工单。</div>
+    </div>
+    <div class="right">
+      <span class="v2-tag" id="totalTag">—</span>
+      <span class="v2-tag blue" id="capTag">—</span>
+    </div>
+  </div>
+
+  <div class="v2-panel">
+    <div class="v2-bar">
+      <div class="v2-field"><label>时间范围</label>
+        <select class="v2-sel" id="fHours" style="width:120px">
+          <option value="6">最近 6 小时</option>
+          <option value="24" selected>最近 24 小时</option>
+          <option value="72">最近 3 天</option>
+          <option value="168">最近 7 天</option>
+          <option value="720">最近 30 天</option>
+        </select></div>
+      <div class="v2-field"><label>级别</label>
+        <select class="v2-sel" id="fLevel" style="width:110px"><option value="">全部级别</option></select></div>
+      <div class="v2-field"><label>业务系统</label>
+        <select class="v2-sel" id="fSystem" style="width:170px"><option value="">全部系统</option></select></div>
+      <div class="v2-field"><label>处置状态</label>
+        <select class="v2-sel" id="fStatus" style="width:130px"><option value="">全部状态</option></select></div>
+      <div class="v2-field grow"><label>关键词</label>
+        <input class="v2-in" id="fQ" placeholder="标题 / 内容 / 系统"></div>
+      <div class="v2-field"><label>&nbsp;</label>
+        <button type="button" class="v2-btn pri" id="searchBtn">查询</button></div>
+      <div class="v2-field"><label>&nbsp;</label>
+        <button type="button" class="v2-btn" id="exportBtn">⬇ 导出 CSV</button></div>
+    </div>
+  </div>
+
+  <div class="v2-split">
+    <div class="v2-panel" style="padding:0;overflow:hidden">
+      <div class="v2-bar" style="padding:10px 12px;border-bottom:1px solid var(--line)">
+        <h2 style="margin:0;flex:1;font-size:13px">告警列表</h2>
+        <span class="v2-muted" id="listCount" style="font-size:11px">—</span>
+      </div>
+      <div id="alertList" style="max-height:calc(100vh - 260px);overflow:auto"><div class="v2-loading">加载中…</div></div>
+      <div class="v2-foot" style="padding:8px 12px;border-top:1px solid var(--line)">
+        <span id="pageInfo">—</span>
+        <span><button type="button" class="v2-btn sm" id="prevBtn">上一页</button>
+          <button type="button" class="v2-btn sm" id="nextBtn">下一页</button></span>
+      </div>
+    </div>
+
+    <div class="v2-panel" id="detailPanel">
+      <div class="v2-empty">从左侧选择一条告警，查看 360 详情与处置闭环</div>
+    </div>
+  </div>
+</div>
+
+<script src="/static/ops-ui.js"></script>
+<script src="/static/v2.js"></script>
+<script src="/static/ui-kit.js"></script>
+<script>
+var E = V2.esc;
+var S = { rows:[], total:0, page:1, limit:50, id:"", detail:null,
+  levels:[], systems:[], statuses:[], caps:{}, canWrite:false, oncall:null };
+function $(id){ return document.getElementById(id); }
+function bind(root){ V2.enhance(root||document); if(window.OpsUI&&OpsUI.syncCombos) OpsUI.syncCombos(root||document); }
+function statusPill(s){
+  var cls = s==="已恢复"||s==="已关闭" ? "g" : (s==="已静默"||s==="已指派" ? "b" : "");
+  return '<span class="v2-pill '+cls+'">'+E(s)+"</span>";
+}
+function levelPill(l){
+  var c = l==="严重"||l==="ERROR" ? "r" : (l==="一般"||l==="WARN" ? "b" : "");
+  return '<span class="v2-pill '+c+'">'+E(l)+"</span>";
+}
+async function loadCaps(){
+  try{
+    var me = await V2.api("/api/me");
+    S.caps = me.caps||{};
+    S.canWrite = !!(S.caps.create||S.caps.update||S.caps.delete);
+    $("capTag").textContent = S.canWrite ? "可处置" : "只读查看";
+  }catch(e){ $("capTag").textContent="权限未知"; }
+  try{
+    var oc = await V2.api("/api/ext/v4/oncall/now");
+    S.oncall = oc||{};
+  }catch(e){ S.oncall = null; }
+}
+function filters(){
+  return { hours:$("fHours").value, level:$("fLevel").value,
+    system:$("fSystem").value, status:$("fStatus").value, q:$("fQ").value.trim(),
+    page:S.page, limit:S.limit };
+}
+function qs(){
+  var f = filters();
+  return "hours="+encodeURIComponent(f.hours)+"&level="+encodeURIComponent(f.level)+
+    "&system="+encodeURIComponent(f.system)+"&status="+encodeURIComponent(f.status)+
+    "&q="+encodeURIComponent(f.q)+"&page="+f.page+"&limit="+f.limit;
+}
+async function loadList(keepId){
+  $("alertList").innerHTML='<div class="v2-loading">加载中…</div>';
+  try{
+    var d = await V2.api("/api/ext/v3/alert/list?"+qs());
+    S.rows = d.rows||[]; S.total = d.total||0;
+    S.levels = d.levels||S.levels; S.systems = d.systems||S.systems;
+    S.statuses = d.statuses||S.statuses;
+    fillFilters(); renderList();
+    $("totalTag").textContent = "共 " + S.total + " 条告警";
+    $("listCount").textContent = "本页 " + S.rows.length + " 条";
+    $("pageInfo").textContent = "第 " + d.page + " 页 / 共 " + Math.ceil(S.total/S.limit) + " 页";
+    if(keepId && S.rows.some(function(x){return x.id===keepId;})) S.id=keepId;
+    else if(!S.id || !S.rows.some(function(x){return x.id===S.id;})) S.id=(S.rows[0]||{}).id||"";
+    markSelected();
+    if(S.id) loadDetail(S.id);
+    else $("detailPanel").innerHTML='<div class="v2-empty">当前筛选条件下没有告警</div>';
+  }catch(e){ $("alertList").innerHTML='<div class="v2-empty">加载失败：'+E(e.message)+"</div>"; }
+}
+function fillFilters(){
+  var lv=$("fLevel").value, sy=$("fSystem").value, st=$("fStatus").value;
+  V2.fillSelect($("fLevel"), S.levels, "全部级别", lv);
+  V2.fillSelect($("fSystem"), S.systems, "全部系统", sy);
+  V2.fillSelect($("fStatus"), (S.statuses||[]).map(function(x){
+    return {value:x.key, title:x.name};}), "全部状态", st);
+  bind(document);
+}
+function renderList(){
+  var box=$("alertList");
+  if(!S.rows.length){ box.innerHTML='<div class="v2-empty">没有符合条件的告警</div>'; return; }
+  // 固定列宽：5 列在窄侧栏内完整可见，长文本省略并可 hover 查看全文
+  box.innerHTML='<table class="v2-tb fit"><colgroup><col style="width:108px">'+
+    '<col style="width:58px"><col><col style="width:72px"><col style="width:64px"></colgroup>'+
+    '<thead><tr><th>时间</th><th>级别</th>'+
+    '<th>告警标题</th><th>系统</th><th>处置</th></tr></thead><tbody>'+
+    S.rows.map(function(r){
+      var cls = "v2-click" + (r.id===S.id ? " on" : "");
+      return '<tr class="'+cls+'" data-id="'+E(r.id)+'">'+
+        '<td style="white-space:nowrap;font-size:10.5px;color:var(--muted)" title="'+E(r.time)+'">'+
+          E(String(r.time||"").slice(5,16))+"</td>"+
+        "<td>"+levelPill(r.level)+"</td>"+
+        "<td><b>"+E(r.title||"—")+"</b><div class='v2-muted' style='font-size:10.5px'>"+
+          E(String(r.message||"").slice(0,52))+"</div></td>"+
+        "<td>"+E(r.system)+"</td><td>"+statusPill(r.status_name)+"</td></tr>";
+    }).join("")+"</tbody></table>";
+  box.querySelectorAll("[data-id]").forEach(function(tr){
+    tr.onclick=function(){ S.id=tr.dataset.id; markSelected(); loadDetail(S.id); };
+  });
+}
+function markSelected(){
+  $("alertList").querySelectorAll("[data-id]").forEach(function(tr){
+    tr.classList.toggle("on", tr.dataset.id===S.id);
+  });
+}
+async function loadDetail(id){
+  $("detailPanel").innerHTML='<div class="v2-loading">加载告警 360 详情…</div>';
+  try{
+    var d = await V2.api("/api/ext/v3/alert/detail?id="+encodeURIComponent(id));
+    if(!d.ok){ $("detailPanel").innerHTML='<div class="v2-empty">'+E(d.error||"告警不存在")+"</div>"; return; }
+    S.detail=d; renderDetail(d);
+  }catch(e){ $("detailPanel").innerHTML='<div class="v2-empty">详情加载失败：'+E(e.message)+"</div>"; }
+}
+function renderDetail(d){
+  var a=d.alert||{}, st=d.state||{}, acts=d.actions||[];
+  var h='<div class="v2-bar" style="margin-bottom:10px"><h2 style="margin:0;flex:1;font-size:14px">'+
+    E(a.title||"告警详情")+"</h2>"+levelPill(a.level)+" "+statusPill(st.status_name)+"</div>";
+  h+='<div class="v2-block"><div class="v2-sec">基本信息</div><dl class="v2-dl">'+
+    "<dt>告警 ID</dt><dd>"+E(a.id)+"</dd>"+
+    "<dt>发生时间</dt><dd>"+E(a.time)+"</dd>"+
+    "<dt>业务系统</dt><dd><a href='javascript:;' id='sysLink' style='color:var(--gd)'>"+E(a.system||"—")+"</a> <span class='v2-muted' style='font-size:10px'>点击查看指标趋势</span></dd>"+
+    "<dt>告警级别</dt><dd>"+E(a.level)+"</dd>"+
+    "<dt>当前状态</dt><dd>"+E(a.state||"活跃")+"</dd>"+
+    "<dt>接入来源</dt><dd>"+E(a.source||"—")+"</dd>"+
+    "<dt>指标值</dt><dd>"+E(a.value==null?"—":a.value)+"</dd>"+
+    "<dt>负责人</dt><dd>"+E(st.owner||"未认领")+" / "+E(st.assignee||"未指派")+"</dd>"+
+    "<dt>关联工单</dt><dd>"+E(st.ticket_id||"—")+"</dd>"+
+    "</dl><div style='margin-top:9px;font-size:11.5px;color:var(--muted);line-height:1.7'>"+
+      E(a.message||"")+"</div></div>";
+
+  // 处置动作
+  h+='<div class="v2-block"><div class="v2-sec">处置动作</div>';
+  if(!S.canWrite){
+    h+='<div class="v2-empty" style="padding:8px">当前为只读账号，可查看与导出，不可执行处置动作</div>';
+  }else{
+    h+='<div class="v2-bar" style="flex-wrap:wrap">'+
+      '<button type="button" class="v2-btn sm pri" data-act="claim">认领</button>'+
+      '<button type="button" class="v2-btn sm" data-act="assign">指派</button>'+
+      '<button type="button" class="v2-btn sm" data-act="resolve">标记恢复</button>'+
+      '<button type="button" class="v2-btn sm" data-act="close">关闭</button>'+
+      '<button type="button" class="v2-btn sm" data-act="reopen">重新打开</button>'+
+      '<button type="button" class="v2-btn sm" data-act="silence">静默 60 分钟</button>'+
+      '<button type="button" class="v2-btn sm" data-act="ticket">转工单</button>'+
+      '<button type="button" class="v2-btn sm" data-act="export">导出本条 JSON</button>'+
+      "</div>"+
+      '<div class="v2-bar" style="margin-top:8px">'+
+      '<input class="v2-in grow" id="assignee" placeholder="指派对象（填写后点「指派」）" style="max-width:220px">'+
+      '<input class="v2-in grow" id="actNote" placeholder="处置备注（可选）" style="max-width:320px">'+
+      "</div>";
+  }
+  h+='<div id="actResult" class="v2-muted" style="font-size:11px;margin-top:7px"></div></div>';
+
+  // 值班协同：当前值班 + 交接班留言（V4）
+  var oc=S.oncall&&S.oncall.oncall||{};
+  var pri=oc.primary||{}, bak=oc.backup||{};
+  h+='<div class="v2-block"><div class="v2-sec">值班协同</div><dl class="v2-dl">'+
+    "<dt>当值主值班</dt><dd><b style='color:var(--gd)'>"+E(pri.current||"—")+"</b>"+
+      (pri.name?"（"+E(pri.name)+"）":"")+
+      (pri.next?"<span class='v2-muted' style='font-size:10.5px'> · 下一班 "+E(pri.next)+"</span>":"")+"</dd>"+
+    "<dt>备值班</dt><dd>"+E(bak.current||"—")+"</dd>"+
+    "<dt>班次信息</dt><dd>"+E(pri.role||"主值班")+" · 轮转 "+E(pri.rotation_days||7)+
+      " 天 / 班次 "+E(pri.shift_hours||24)+" 小时</dd></dl>";
+  if(S.canWrite){
+    h+='<div class="v2-bar" style="margin-top:8px">'+
+      '<input class="v2-in grow" id="hoNote" placeholder="交接班留言（发送后站内信提醒下一班）" style="max-width:420px">'+
+      '<button type="button" class="v2-btn sm" id="hoBtn">交接班留言</button></div>';
+  }
+  var hovs=(S.oncall&&S.oncall.handovers||[]);
+  if(hovs.length){
+    h+='<div class="v2-muted" style="font-size:10.5px;margin-top:8px">最近交接：'+
+      E(hovs[0].by||"")+" → "+E(hovs[0].next||"")+"："+E(String(hovs[0].note||"").slice(0,60))+"</div>";
+  }
+  h+="</div>";
+
+  // 根因建议
+  h+='<div class="v2-block"><div class="v2-sec">根因研判与处置建议</div>'+
+    (d.causes||[]).map(function(c){
+      return '<div class="v2-cause"><b>'+E(c.cause)+"</b><br>"+E(c.advice)+"</div>";
+    }).join("")+"</div>";
+
+  // 指标趋势
+  h+='<div class="v2-block"><div class="v2-sec">关联指标趋势（近 6 小时）</div>'+
+    '<svg id="detailChart" class="v2-chart" style="width:100%;height:170px"></svg>'+
+    '<div class="v2-legend" id="detailLegend"></div></div>';
+
+  // 关联日志
+  h+='<div class="v2-block"><div class="v2-sec">关联日志（同系统 ±30 分钟）</div>';
+  if(!(d.logs||[]).length) h+='<div class="v2-empty" style="padding:8px">该时间窗内无关联日志</div>';
+  else h+='<div class="v2-table-wrap"><table class="v2-tb"><thead><tr><th>时间</th><th>级别</th><th>服务</th><th>内容</th></tr></thead><tbody>'+
+    d.logs.map(function(x){ return "<tr><td style='white-space:nowrap;font-size:10.5px'>"+E(x.time)+
+      "</td><td>"+levelPill(x.level)+"</td><td>"+E(x.service||"—")+"</td><td>"+E(x.message)+"</td></tr>";
+    }).join("")+"</tbody></table></div>";
+  h+="</div>";
+
+  // 时间线 / 相似告警
+  h+='<div class="v2-grid g2"><div class="v2-block"><div class="v2-sec">处置时间线</div><ul class="v2-timeline">'+
+    (d.timeline||[]).map(function(x){
+      return "<li><div class='b'>"+E(x.type)+"</div><div>"+E(x.text)+"</div>"+
+        "<div class='t'>"+E(x.time)+" · "+E(x.by||"")+"</div></li>";
+    }).join("")+"</ul>"+
+    (acts.length?'<div class="v2-muted" style="font-size:10.5px">共 '+acts.length+" 条处置记录</div>":"")+"</div>";
+  h+='<div class="v2-block"><div class="v2-sec">相似告警</div>';
+  if(!(d.similar||[]).length) h+='<div class="v2-empty" style="padding:8px">近 7 天无相似告警</div>';
+  else h+=(d.similar||[]).map(function(x){
+    return '<div style="font-size:11px;padding:5px 0;border-bottom:1px dashed var(--line)">'+
+      levelPill(x.level)+" "+E(x.title)+'<div class="v2-muted" style="font-size:10px;margin-top:3px">'+
+      E(x.time)+"</div></div>";
+  }).join("");
+  if((d.tickets||[]).length) h+='<div class="v2-sec" style="margin-top:12px">关联工单</div>'+
+    (d.tickets||[]).map(function(t){
+      return '<div style="font-size:11px">'+E(t.id)+" · "+E(t.status)+"</div>";
+    }).join("");
+  if((d.silences||[]).length) h+='<div class="v2-sec" style="margin-top:12px">生效中的静默</div>'+
+    (d.silences||[]).map(function(s){
+      return '<div style="font-size:11px">'+E(s.name)+" 至 "+E(s.end)+"</div>";
+    }).join("");
+  h+="</div></div>";
+
+  $("detailPanel").innerHTML=h;
+  // 图表
+  var series=(d.series||[]).map(function(s){return {name:s.name,points:s.points||[]};});
+  V2.chart($("detailChart"), series, {area:true});
+  $("detailLegend").innerHTML=series.map(function(s,i){
+    return '<span class="v2-chip"><i style="display:inline-block;width:8px;height:8px;border-radius:2px;background:'+
+      V2.COLORS[i%V2.COLORS.length]+'"></i> '+E(s.name)+"</span>";
+  }).join("") || '<span class="v2-muted" style="font-size:11px">该时间窗内无指标采样点</span>';
+  // 事件
+  var sl=$("sysLink");
+  if(sl) sl.onclick=function(){ V2.bridge.navigate("metric","trend",{object:a.system||""}); };
+  $("detailPanel").querySelectorAll("[data-act]").forEach(function(b){
+    b.onclick=function(){ doAction(b.dataset.act); };
+  });
+  var ho=$("hoBtn");
+  if(ho) ho.onclick=async function(){
+    var note=($("hoNote")||{}).value||"";
+    if(!note.trim()){ V2.toast("请填写交接班内容"); return; }
+    try{
+      var r=await V2.api("/api/ext/v4/oncall/handover",{method:"POST",body:{note:note}});
+      V2.toast(r.next?("已留言，站内信已提醒 "+r.next):"交接班留言已保存");
+      $("hoNote").value=""; loadCaps();
+    }catch(e){ V2.toast("交接班失败："+e.message); }
+  };
+}
+async function doAction(act){
+  if(act==="export"){
+    var blob=new Blob([JSON.stringify(S.detail,null,2)],{type:"application/json"});
+    var u=URL.createObjectURL(blob), a=document.createElement("a");
+    a.href=u; a.download="alert-"+(S.id||"detail")+".json"; document.body.appendChild(a);
+    a.click(); a.remove(); setTimeout(function(){URL.revokeObjectURL(u);},2000);
+    V2.toast("已导出本条告警详情"); return;
+  }
+  var body={id:S.id, action:act, note:($("actNote")||{}).value||""};
+  if(act==="assign"){
+    body.assignee=(($("assignee")||{}).value||"").trim();
+    // 指派推荐：留空时自动推荐当值主值班人（V4 值班协同）
+    if(!body.assignee){
+      var pri=(S.oncall&&S.oncall.oncall&&S.oncall.oncall.primary)||{};
+      if(pri.current){ $("assignee").value=pri.current; body.assignee=pri.current;
+        V2.toast("已推荐当值主值班："+pri.current); }
+    }
+    if(!body.assignee){ V2.toast("请先填写指派对象"); return; }
+  }
+  if(act==="silence") body.minutes=60;
+  try{
+    var d=await V2.api("/api/ext/v3/alert/action",{method:"POST",body:body});
+    V2.toast(d.message||"处置成功");
+    loadDetail(S.id); loadList(S.id);
+  }catch(e){ V2.toast("处置失败："+e.message); }
+}
+
+$("searchBtn").onclick=function(){ S.page=1; S.id=""; loadList(); };
+$("fQ").onkeydown=function(e){ if(e.key==="Enter"){ S.page=1; S.id=""; loadList(); } };
+["fHours","fLevel","fSystem","fStatus"].forEach(function(id){
+  $(id).onchange=function(){ S.page=1; S.id=""; loadList(); };
+});
+$("prevBtn").onclick=function(){ if(S.page>1){S.page--;loadList();} };
+$("nextBtn").onclick=function(){ if(S.page*S.limit<S.total){S.page++;loadList();} };
+$("exportBtn").onclick=function(){
+  V2.download("/api/export?kind=alert&fmt=csv&hours="+$("fHours").value,"告警明细.csv")
+    .then(function(){V2.toast("已导出告警 CSV");}).catch(function(e){V2.toast("导出失败："+e.message);});
+};
+bind(document);
+loadCaps().then(function(){ loadList(); });
+</script>
+<script src="/static/platform-polish.js"></script>
+<script src="/static/ai-assistant.js"></script>
+</body>
+</html>

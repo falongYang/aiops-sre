@@ -1,0 +1,78 @@
+# 智能运维监控平台 - 实时数据流底座
+# 组件：Kafka(消息总线) + ClickHouse(时序存储)
+# 说明：
+#  - 镜像经 DaoCloud 镜像(docker.m.daocloud.io)拉取，已在 Lima docker VM 内。
+#  - 端口映射到宿主 localhost，平台(本机 Python 服务)直接连接即可。
+#  - Iceberg 湖仓以本地文件仓形式由平台侧 PyIceberg 写入(见 service/dataflow.py)，
+#    生产环境可将 warehouse 指向 MinIO/S3(当前镜像源屏蔽 MinIO，故采用本地仓)。
+#
+# 启动： docker.lima compose -f docker-compose.dataflow.yml up -d
+# 停止： docker.lima compose -f docker-compose.dataflow.yml down
+#
+# 注意：本 Lima VM 仅 2GiB 内存且无法重启，已停 Grafana 释放内存；
+#       Kafka/ClickHouse 均设置了严格内存上限，请勿随意调大。
+
+services:
+  kafka:
+    image: apache/kafka:3.8.0
+    container_name: ops-kafka
+    restart: unless-stopped
+    environment:
+      # KRaft 单节点(controller + broker 合一)
+      KAFKA_NODE_ID: "1"
+      KAFKA_PROCESS_ROLES: "broker,controller"
+      KAFKA_CONTROLLER_QUORUM_VOTERS: "1@127.0.0.1:9093"
+      KAFKA_LISTENERS: "PLAINTEXT://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093"
+      KAFKA_ADVERTISED_LISTENERS: "PLAINTEXT://127.0.0.1:9092"
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: "CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT"
+      KAFKA_CONTROLLER_LISTENER_NAMES: "CONTROLLER"
+      KAFKA_INTER_BROKER_LISTENER_NAME: "PLAINTEXT"
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+      KAFKA_NUM_PARTITIONS: "1"
+      KAFKA_DEFAULT_REPLICATION_FACTOR: "1"
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: "1"
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: "1"
+      KAFKA_LOG_RETENTION_HOURS: "168"
+      KAFKA_HEAP_OPTS: "-Xmx384m -Xms192m"
+    ports:
+      - "9092:9092"
+    mem_limit: 800m
+    healthcheck:
+      test: ["CMD-SHELL", "kafka-metadata.sh --version >/dev/null 2>&1 && (echo > /dev/tcp/127.0.0.1/9092) || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 40s
+    networks:
+      - ops-flow
+
+  clickhouse:
+    image: clickhouse/clickhouse-server:24.8
+    container_name: ops-clickhouse
+    restart: unless-stopped
+    environment:
+      CLICKHOUSE_DB: "ops"
+      CLICKHOUSE_USER: "default"
+      CLICKHOUSE_PASSWORD: ""
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "1"
+      MAX_MEMORY_USAGE: "400000000"
+    ulimits:
+      nofile:
+        soft: 262144
+        hard: 262144
+    ports:
+      - "8123:8123"
+      - "9000:9000"
+    mem_limit: 900m
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://127.0.0.1:8123/ping"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 40s
+    networks:
+      - ops-flow
+
+networks:
+  ops-flow:
+    driver: bridge

@@ -1,0 +1,4 @@
+# 数据开发层骨架运行依赖
+# 本骨架仅用 Python 标准库，无需第三方包即可离线运行。
+# 真实实现可补充：pydantic（数据模型校验）、sqlglot（SQL 方言转换）、
+# apache-airflow / dagster（生产调度，可选替换自带 DAG 引擎）。

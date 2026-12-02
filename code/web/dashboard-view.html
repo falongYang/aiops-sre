@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>监控大屏 · 智能运维监控平台</title>
+<link rel="stylesheet" href="/static/ops-ui.css">
+<style>
+  :root{
+    --green:#009B4D; --green-2:#2EB872; --bg:#0e1b16; --bg-2:#13241d;
+    --panel:#16302a; --line:#23463c; --txt:#e8f3ee; --muted:#8fb3a6;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);
+    font-family:-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;font-size:14px;}
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;
+    padding:12px 20px;background:linear-gradient(90deg,#0c211a,#16302a);
+    border-bottom:3px solid var(--green);}
+  .topbar h1{font-size:18px;margin:0;color:var(--green);letter-spacing:1px;white-space:nowrap;}
+  .topbar .meta{color:var(--muted);font-size:12px;flex:1;text-align:right;}
+  .topbar .ou-seg button{background:#0d1a15;}
+  .topbar .ou-seg button.on{background:var(--green);color:#fff;}
+  .topbar .ou-back{background:#0d1a15;border-color:var(--line);}
+  .wrap{padding:18px;height:calc(100% - 60px);overflow:auto;
+    background:repeating-linear-gradient(45deg,#0e1b16,#0e1b16 14px,#0f1d17 14px,#0f1d17 28px);}
+  .empty{height:60vh;display:flex;align-items:center;justify-content:center;color:var(--muted);flex-direction:column;gap:10px;}
+  .grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px;align-items:start;}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;
+    padding:14px;min-height:240px;min-width:0;overflow:hidden;}
+  .panel h4{margin:0 0 10px;font-size:14px;color:var(--green-2);border-left:3px solid var(--green);padding-left:8px;}
+  .panel canvas{max-width:100%;}
+  .kpi-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px;}
+  .kpi{background:#0d1a15;border:1px solid var(--line);border-radius:10px;padding:14px;text-align:center;}
+  .kpi .v{font-size:26px;font-weight:700;color:var(--green-2);}
+  .kpi .l{font-size:12px;color:var(--muted);margin-top:4px;}
+  table.ptbl{width:100%;border-collapse:collapse;font-size:13px;}
+  table.ptbl th,table.ptbl td{border:1px solid var(--line);padding:7px 10px;text-align:left;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:260px;}
+  table.ptbl th{background:#0d1a15;color:var(--green-2);}
+  .err{color:#ff9b8a;padding:16px;}
+  .hint{color:var(--muted);padding:14px;font-size:12px;}
+  .badge{font-size:11px;padding:2px 8px;border-radius:10px;}
+  .b-pub{background:#0c3b25;color:#5fe0a0;border:1px solid #1f7d52;}
+  .b-draft{background:#33414b;color:#cdd7dd;}
+  /* 表格行联动 */
+  .linkbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px;
+    padding:9px 14px;border:1px solid var(--line);border-left:3px solid var(--green);
+    border-radius:9px;background:#10251d;font-size:12px;}
+  .linkbar .lb-t{color:var(--green-2);font-weight:600;}
+  .linkbar .lb-sys{color:var(--txt);}
+  .linkbar .lb-hint{color:var(--muted);margin-left:auto;}
+  .linkbar .lb-clear{cursor:pointer;background:transparent;border:1px solid var(--line);
+    color:var(--muted);border-radius:6px;padding:2px 8px;font-size:11px;}
+  .linkbar .lb-clear:hover{color:var(--txt);border-color:var(--green);}
+  tr.linkable{cursor:pointer;}
+  tr.linkable:hover{background:rgba(46,184,114,.18);}
+  tr.linked-active,tr.linked-active:hover{background:rgba(0,155,77,.32)!important;color:#fff;}
+  @media(max-width:1100px){ .grid .panel{grid-column:span 12 !important;} }
+</style>
+</head>
+<body class="ou-dark">
+<div class="topbar">
+  <h1>📺 <span id="title">监控大屏</span></h1>
+  <div class="meta" id="meta">加载中…</div>
+  <span class="ou-seg" id="viewSeg">
+    <button type="button" data-layout="auto" class="on">⊞ 自动</button>
+    <button type="button" data-layout="free">⬚ 自由</button>
+  </span>
+  <a class="ou-back" href="/screen-builder"><span class="ou-arrow">←</span><span>返回设计器</span></a>
+</div>
+<div class="wrap" id="wrap"><div class="empty">加载中…</div></div>
+
+<script src="/static/ops-ui.js"></script>
+<script src="/static/screen-common.js"></script>
+<script>
+const SC=window.ScreenCommon, esc=SC.esc, api=SC.http;
+const id=new URLSearchParams(location.search).get("id");
+let CURRENT=null;
+// 查看页允许在不改动服务端看板的前提下，临时预览另一种排版（偏好按看板 id 记忆）
+let VIEW_LAYOUT=null;
+try{ VIEW_LAYOUT=localStorage.getItem("opsui.dashview."+id)||null; }catch(e){}
+
+function syncSeg(layout){
+  document.querySelectorAll("#viewSeg button").forEach(b=>
+    b.classList.toggle("on", b.dataset.layout===layout));
+}
+
+async function render(d){
+  document.getElementById("title").textContent=d.name;
+  const def=JSON.parse(JSON.stringify(d.definition||[]));
+  if(VIEW_LAYOUT) def.layout=VIEW_LAYOUT;
+  const nd=SC.normalizeDefinition(def);
+  syncSeg(nd.layout);
+  const badge=d.status==="published"
+    ? '<span class="badge b-pub">已发布</span>' : '<span class="badge b-draft">草稿</span>';
+  const linkTip=nd.linkage.enabled ? " · 🔗 点击表格行联动钻取" : "";
+  const layoutTip=nd.layout==="free" ? " · ⬚ 自由排版" : " · ⊞ 自动排版";
+  document.getElementById("meta").innerHTML=
+    `${badge} 共 ${nd.panels.length} 个面板 · 每 15 秒自动刷新${linkTip}${layoutTip} · ${new Date().toLocaleTimeString()}`;
+  // 共享整屏渲染器：自动网格 / 自由坐标两套布局，均支持表格行 → 钻取面板联动
+  await SC.renderBoard(document.getElementById("wrap"),def,{maxRows:20});
+}
+
+async function load(){
+  if(!id){ document.getElementById("wrap").innerHTML='<div class="empty">未指定大屏 id</div>'; return; }
+  try{
+    const j=await api("/api/dashboards/"+encodeURIComponent(id));
+    CURRENT=j.dashboard;
+    await render(CURRENT);
+  }catch(ex){ document.getElementById("wrap").innerHTML='<div class="err">加载失败：'+esc(ex.message)+'</div>'; }
+}
+document.getElementById("viewSeg").addEventListener("click",async e=>{
+  const b=e.target.closest("button[data-layout]"); if(!b||!CURRENT) return;
+  VIEW_LAYOUT=b.dataset.layout;
+  try{ localStorage.setItem("opsui.dashview."+id, VIEW_LAYOUT); }catch(_){}
+  await render(CURRENT);
+  if(window.OpsUI) window.OpsUI.toast(VIEW_LAYOUT==="free"?"已切换为自由排版预览":"已切换为自动排版");
+});
+load();
+// 定时刷新保留用户在表格中选中的系统（共享渲染器内的 userPicked 标记）
+setInterval(()=>{ SC.clearCache(); load(); },15000);
+</script>
+</body>
+</html>

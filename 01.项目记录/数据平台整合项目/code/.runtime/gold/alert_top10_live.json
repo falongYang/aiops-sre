@@ -1,0 +1,192 @@
+{
+  "latest": {
+    "window_start": 1793284730.0,
+    "window_seconds": 10.0,
+    "by_system": {
+      "SYS-A": {
+        "count": 27,
+        "severity": {
+          "critical": 10,
+          "warning": 5,
+          "info": 12
+        }
+      },
+      "SYS-B": {
+        "count": 4,
+        "severity": {
+          "info": 2,
+          "warning": 2
+        }
+      },
+      "SYS-E": {
+        "count": 4,
+        "severity": {
+          "warning": 2,
+          "info": 2
+        }
+      },
+      "SYS-D": {
+        "count": 1,
+        "severity": {
+          "info": 1
+        }
+      },
+      "SYS-C": {
+        "count": 4,
+        "severity": {
+          "warning": 2,
+          "critical": 1,
+          "info": 1
+        }
+      }
+    }
+  },
+  "history": [
+    {
+      "window_start": 1793284710.0,
+      "window_seconds": 10.0,
+      "by_system": {
+        "SYS-A": {
+          "count": 26,
+          "severity": {
+            "warning": 12,
+            "info": 10,
+            "critical": 4
+          }
+        },
+        "SYS-E": {
+          "count": 3,
+          "severity": {
+            "info": 3
+          }
+        },
+        "SYS-B": {
+          "count": 3,
+          "severity": {
+            "warning": 2,
+            "info": 1
+          }
+        },
+        "SYS-C": {
+          "count": 4,
+          "severity": {
+            "info": 3,
+            "warning": 1
+          }
+        },
+        "SYS-D": {
+          "count": 4,
+          "severity": {
+            "info": 3,
+            "warning": 1
+          }
+        }
+      }
+    },
+    {
+      "window_start": 1793284720.0,
+      "window_seconds": 10.0,
+      "by_system": {
+        "SYS-A": {
+          "count": 28,
+          "severity": {
+            "warning": 8,
+            "info": 15,
+            "critical": 5
+          }
+        },
+        "SYS-C": {
+          "count": 4,
+          "severity": {
+            "info": 2,
+            "critical": 1,
+            "warning": 1
+          }
+        },
+        "SYS-E": {
+          "count": 4,
+          "severity": {
+            "critical": 2,
+            "info": 1,
+            "warning": 1
+          }
+        },
+        "SYS-B": {
+          "count": 4,
+          "severity": {
+            "info": 3,
+            "warning": 1
+          }
+        }
+      }
+    },
+    {
+      "window_start": 1793284730.0,
+      "window_seconds": 10.0,
+      "by_system": {
+        "SYS-A": {
+          "count": 27,
+          "severity": {
+            "critical": 10,
+            "warning": 5,
+            "info": 12
+          }
+        },
+        "SYS-B": {
+          "count": 4,
+          "severity": {
+            "info": 2,
+            "warning": 2
+          }
+        },
+        "SYS-E": {
+          "count": 4,
+          "severity": {
+            "warning": 2,
+            "info": 2
+          }
+        },
+        "SYS-D": {
+          "count": 1,
+          "severity": {
+            "info": 1
+          }
+        },
+        "SYS-C": {
+          "count": 4,
+          "severity": {
+            "warning": 2,
+            "critical": 1,
+            "info": 1
+          }
+        }
+      }
+    }
+  ],
+  "alerts": [
+    {
+      "alert": "SECOND_LEVEL_ALERT",
+      "system": "SYS-A",
+      "count": 26,
+      "window_start": 1793284710.0,
+      "threshold": 15,
+      "reason": "SYS-A 在窗口(1793284710, +10s) 内告警 26 超过阈值 15"
+    },
+    {
+      "alert": "SECOND_LEVEL_ALERT",
+      "system": "SYS-A",
+      "count": 28,
+      "window_start": 1793284720.0,
+      "threshold": 15,
+      "reason": "SYS-A 在窗口(1793284720, +10s) 内告警 28 超过阈值 15"
+    },
+    {
+      "alert": "SECOND_LEVEL_ALERT",
+      "system": "SYS-A",
+      "count": 27,
+      "window_start": 1793284730.0,
+      "threshold": 15,
+      "reason": "SYS-A 在窗口(1793284730, +10s) 内告警 27 超过阈值 15"
+    }
+  ]
+}

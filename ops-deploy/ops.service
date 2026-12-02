@@ -1,0 +1,23 @@
+# 智能运维监控平台 —— systemd 单元（示例）
+# 实际部署时由 install.sh 按 INSTALL_DIR / RUN_USER 自动生成到：
+#   /etc/systemd/system/ops-platform.service
+# 如需手工部署，复制本文件并替换下方占位路径后执行：
+#   sudo systemctl daemon-reload && sudo systemctl enable --now ops-platform
+
+[Unit]
+Description=Intelligent Ops Monitoring Platform
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/ops-platform/app
+EnvironmentFile=/opt/ops-platform/.env
+ExecStart=/usr/bin/env python3 server.py
+Restart=on-failure
+RestartSec=5
+User=root
+StandardOutput=append:/opt/ops-platform/logs/server.log
+StandardError=append:/opt/ops-platform/logs/server.log
+
+[Install]
+WantedBy=multi-user.target

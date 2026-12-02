@@ -1,0 +1,10 @@
+{
+  "ts": "2026-12-02 10:59:40",
+  "tenant": "prov-a",
+  "systems": 15,
+  "metrics": 1306,
+  "alerts": 1163,
+  "abnormal": 7,
+  "active_alerts": 23,
+  "avg_health": 0.7222
+}

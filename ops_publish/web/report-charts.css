@@ -1,0 +1,81 @@
+/* 报表中心 · 汇总图表中心 —— 企业绿 / 白底 / 黑色标题，与平台其它视图一致 */
+.rc{--g:#009B4D;--gd:#007a3c;--gl:#e9f7ef;--ink:#111827;--mut:#6b7280;
+  --line:#e5e7eb;--bg:#f4f6f8;color:var(--ink);font-size:13px;padding:2px 2px 32px}
+.rc *{box-sizing:border-box}
+.rc h4{color:#000}
+.rc button,.rc select,.rc input{font-family:inherit;font-size:12px}
+
+/* ---------- 头部 ---------- */
+.rc-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  padding:2px 0 16px;border-bottom:1px solid var(--line);margin-bottom:14px}
+.rc-title{font-size:21px;font-weight:800;color:#000;display:flex;align-items:center;gap:9px;line-height:1.3}
+.rc-dot{width:9px;height:9px;border-radius:50%;background:var(--g);box-shadow:0 0 0 4px var(--gl)}
+.rc-desc{color:var(--mut);font-size:12px;margin-top:8px;line-height:1.7;max-width:760px}
+.rc-actions{display:flex;gap:8px;flex-wrap:wrap}
+.rc-btn{height:32px;padding:0 14px;border:1px solid var(--g);background:var(--g);color:#fff;
+  border-radius:7px;font-weight:600;cursor:pointer}
+.rc-btn:hover{background:var(--gd)}
+.rc-btn.ghost{background:#fff;color:var(--g);border-color:var(--line)}
+.rc-btn.ghost:hover{background:var(--gl)}
+
+/* ---------- 筛选工具条 ---------- */
+.rc-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#fff;
+  border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:18px}
+.rc-tools label{display:inline-flex;align-items:center;gap:6px;color:var(--mut);font-size:12px}
+.rc-tools select{height:30px;border:1px solid var(--line);border-radius:6px;background:#fff;
+  color:var(--ink);padding:0 8px;min-width:120px}
+.rc-tools select:focus,.rc-search input:focus{outline:2px solid var(--gl);border-color:var(--g)}
+.rc-search{height:30px;border:1px solid var(--line);border-radius:6px;padding:0 9px;
+  display:inline-flex;align-items:center;gap:6px;color:var(--mut);background:#fff}
+.rc-search input{border:0;outline:0;width:190px;color:var(--ink);background:transparent}
+.rc-count{margin-left:auto;color:var(--mut);font-size:11px}
+.rc-loading,.rc-empty{padding:46px 16px;text-align:center;color:var(--mut);background:#fff;
+  border:1px dashed var(--line);border-radius:10px}
+
+/* ---------- 分组 ---------- */
+.rc-sec{margin-bottom:24px}
+.rc-sec-h{display:flex;align-items:center;gap:9px;margin:0 0 12px}
+.rc-sec-t{font-size:15px;font-weight:700;color:#000;display:flex;align-items:center;gap:8px}
+.rc-sec-t::before{content:"";width:3px;height:15px;border-radius:2px;background:var(--g)}
+.rc-sec-n{font-size:11px;color:var(--gd);background:var(--gl);border:1px solid #bfe6d1;
+  border-radius:20px;padding:2px 9px}
+.rc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:14px}
+@media(max-width:900px){.rc-grid{grid-template-columns:1fr}}
+
+/* ---------- 图表卡片 ---------- */
+.rc-card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 15px 10px;
+  box-shadow:0 1px 3px rgba(16,24,40,.04);min-width:0}
+.rc-card-h{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.rc-card-h h4{margin:0;font-size:14px;font-weight:700;color:#000;line-height:1.4}
+.rc-type{flex-shrink:0;font-size:10px;font-weight:700;color:var(--gd);background:var(--gl);
+  border-radius:5px;padding:3px 8px}
+.rc-src{color:var(--mut);font-size:11px;margin:6px 0 4px}
+.rc-svg svg{display:block;width:100%;height:auto;max-height:210px}
+.rc-card-f{display:flex;align-items:center;gap:8px;border-top:1px solid #f1f3f5;margin-top:6px;padding-top:9px;flex-wrap:wrap}
+.rc-mini{background:#fff;border:1px solid var(--line);border-radius:6px;color:var(--g);
+  padding:4px 9px;cursor:pointer;font-size:11px}
+.rc-mini:hover{background:var(--gl);border-color:#bfe6d1}
+.rc-n{margin-left:auto;color:var(--mut);font-size:11px}
+.rc-data{margin-top:10px}
+.rc-tbl-wrap{max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:7px}
+.rc-tbl{width:100%;border-collapse:collapse;font-size:11px}
+.rc-tbl th,.rc-tbl td{padding:6px 10px;border-bottom:1px solid #f1f3f5;text-align:left}
+.rc-tbl th{background:#f8faf9;color:var(--mut);font-weight:600;position:sticky;top:0}
+.rc-tbl-empty{padding:16px;text-align:center;color:var(--mut);font-size:11px}
+
+/* ---------- 门户层：合并菜单分区条 / 图表迁移提示 ---------- */
+.section-bar{display:none;align-items:center;gap:7px;flex-wrap:wrap;margin:0 0 12px;
+  padding:8px 10px;background:#fff;border:1px solid #e5e7eb;border-left:3px solid #009B4D;
+  border-radius:8px}
+.section-bar.on{display:flex}
+.sec-lab{font-size:11px;color:#6b7280;font-weight:600;margin-right:2px}
+.sec-chip{border:1px solid #e5e7eb;background:#fff;color:#374151;border-radius:20px;
+  padding:4px 11px;font-size:12px;cursor:pointer;transition:all .15s}
+.sec-chip:hover{background:#e9f7ef;border-color:#bfe6d1;color:#007a3c}
+.sec-chip.on{background:#009B4D;border-color:#009B4D;color:#fff;font-weight:600}
+.sec-hint{margin-left:auto;font-size:11px;color:#9ca3af}
+.chart-moved-tip{background:#e9f7ef;border:1px solid #bfe6d1;border-radius:8px;
+  padding:9px 13px;margin:0 0 14px;font-size:12px;color:#1f5138;line-height:1.7}
+.link-btn{border:0;background:transparent;color:#007a3c;font-weight:700;
+  text-decoration:underline;cursor:pointer;padding:0 2px;font-size:12px}
+.link-btn:hover{color:#009B4D}

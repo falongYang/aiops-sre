@@ -1,0 +1,10 @@
+{
+  "ts": "2026-12-02 10:59:40",
+  "tenant": "hq",
+  "systems": 65,
+  "metrics": 6157,
+  "alerts": 5301,
+  "abnormal": 35,
+  "active_alerts": 108,
+  "avg_health": 0.7053
+}

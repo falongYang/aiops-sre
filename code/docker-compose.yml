@@ -1,0 +1,74 @@
+# 智能运维监控平台 - Docker 编排
+# 包含：平台服务(ops) + MySQL 8 持久化 + (可选) phpMyAdmin 运维控制台
+#
+# 启动： docker compose up -d
+# 停止： docker compose down
+# 查看日志： docker compose logs -f ops
+#
+# 说明：
+#  - MySQL 首次启动自动执行 ./db/init/01_schema.sql 建表（库名 ops）
+#  - ops 服务通过 DATABASE_URL 指向 mysql 容器，依赖 mysql 健康后启动
+#  - 数据持久化：mysql_data 卷（业务库）、lake_data 卷（湖仓文件）
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: ops-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ops123456
+      MYSQL_DATABASE: ops
+      MYSQL_CHARSET: utf8mb4
+      MYSQL_COLLATION: utf8mb4_unicode_ci
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-pops123456"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    networks:
+      - ops-net
+
+  ops:
+    build: .
+    container_name: ops-platform
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      PORT: "8080"
+      DATABASE_URL: "mysql://root:ops123456@mysql:3306/ops"
+    ports:
+      - "8080:8080"
+    volumes:
+      - lake_data:/app/data/lake
+    networks:
+      - ops-net
+
+  phpmyadmin:
+    image: phpmyadmin:latest
+    container_name: ops-phpmyadmin
+    restart: unless-stopped
+    depends_on:
+      - mysql
+    environment:
+      PMA_HOST: mysql
+      PMA_USER: root
+      PMA_PASSWORD: ops123456
+    ports:
+      - "8081:80"
+    networks:
+      - ops-net
+
+volumes:
+  mysql_data:
+  lake_data:
+
+networks:
+  ops-net:
+    driver: bridge

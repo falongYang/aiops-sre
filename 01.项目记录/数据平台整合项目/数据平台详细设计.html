@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>数据平台详细设计文档</title>
+<style>
+  :root{
+    --green:#00864A; --green-2:#00A862; --green-soft:#E6F4EC; --green-line:#BFE3CD;
+    --ink:#111111; --text:#2B2B2B; --muted:#6B7785; --bg:#F5F7F6; --card:#FFFFFF; --border:#E2E8E5;
+    --warn:#C8741A; --bad:#B23A48; --good:#00864A;
+  }
+  *{box-sizing:border-box;}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    background:var(--bg);color:var(--text);line-height:1.7;font-size:14.5px;margin:0;padding:0;}
+  .wrap{max-width:1100px;margin:0 auto;padding:0 22px 80px;}
+  .hero{background:linear-gradient(135deg,#00864A 0%,#00A862 100%);color:#fff;padding:42px 32px 36px;border-radius:0 0 22px 22px;margin-bottom:24px;box-shadow:0 8px 30px rgba(0,134,74,.18);}
+  .hero .tag{display:inline-block;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);padding:4px 12px;border-radius:30px;font-size:12.5px;margin-bottom:12px;}
+  .hero h1{margin:0 0 6px;font-size:28px;font-weight:800;}
+  .hero p{margin:0;opacity:.95;font-size:14px;max-width:780px;}
+  .hero .meta{margin-top:16px;display:flex;flex-wrap:wrap;gap:10px;}
+  .hero .meta span{background:rgba(255,255,255,.14);padding:6px 12px;border-radius:8px;font-size:12.5px;}
+  h2{color:var(--ink);font-size:21px;margin:30px 0 6px;padding-left:13px;border-left:5px solid var(--green);}
+  h3{color:var(--ink);font-size:16.5px;margin:20px 0 6px;}
+  h4{color:var(--green);font-size:14px;margin:14px 0 4px;}
+  p{margin:7px 0;}
+  .lead{color:var(--muted);font-size:13.5px;margin-top:2px;}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px 20px;margin:12px 0;box-shadow:0 2px 10px rgba(20,40,30,.04);}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;}
+  @media(max-width:820px){.grid2,.grid3{grid-template-columns:1fr;}}
+  table{width:100%;border-collapse:collapse;font-size:13px;margin:10px 0;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;vertical-align:top;}
+  thead th{background:var(--green);color:#fff;font-weight:700;border-color:var(--green);}
+  tbody tr:nth-child(even){background:#FBFDFC;}
+  pre{background:#0f1c16;color:#d7f5e3;padding:14px 16px;border-radius:10px;overflow:auto;font-size:12.5px;line-height:1.55;font-family:"SFMono-Regular",Consolas,Menlo,monospace;}
+  code{font-family:"SFMono-Regular",Consolas,Menlo,monospace;}
+  .pill{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11.5px;font-weight:600;}
+  .pill.g{background:var(--green-soft);color:var(--green);}
+  .pill.w{background:#FCEFE2;color:var(--warn);}
+  .note{background:#FFF8EC;border-left:4px solid var(--warn);padding:11px 15px;border-radius:0 10px 10px 0;font-size:13px;margin:12px 0;}
+  .key{background:var(--green-soft);border:1px solid var(--green-line);border-radius:10px;padding:11px 15px;font-size:13px;margin:10px 0;}
+  .key b{color:var(--ink);}
+  .layer{background:var(--green-soft);border:1.5px solid var(--green-line);border-radius:12px;padding:12px 14px;margin:8px 0;font-size:13px;}
+  .layer .lt{font-weight:800;color:var(--green);font-size:14px;margin-bottom:3px;}
+  .arrow{text-align:center;color:var(--green);font-size:16px;line-height:1;margin:1px 0;}
+  .toc{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px 20px;margin-bottom:24px;}
+  .toc b{color:var(--ink);font-size:14px;}
+  .toc ul{list-style:none;padding:0;margin:8px 0 0;display:flex;flex-wrap:wrap;gap:8px 16px;}
+  .toc li a{font-size:13px;color:var(--green);}
+  .footer{margin-top:36px;padding-top:16px;border-top:1px solid var(--border);color:var(--muted);font-size:12px;}
+  .badge{display:inline-block;background:var(--green);color:#fff;font-size:11px;padding:2px 8px;border-radius:6px;margin-right:6px;}
+</style>
+</head>
+<body>
+<div class="hero">
+  <span class="tag">P002 项目经理 · 详细设计 · 数据平台整合项目</span>
+  <h1>数据平台详细设计文档</h1>
+  <p>依据《数据平台概要设计》（2026-10-29）结论，由 P002 项目经理组织产品经理（E003）、系统架构师（E004）等职能专家细化，形成可指导开发实施的详细设计。设计原则：治理内建、湖仓一体、Medallion 分层、指标语义层独立、开放表格式避锁定、实时与批量并重、服务化输出。</p>
+  <div class="meta">
+    <span>主基准：阿里云 DataWorks</span>
+    <span>对比：Azure Data Factory / AWS Glue</span>
+    <span>签发：P002 项目经理</span>
+    <span>状态：详细设计 v1.0</span>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="toc">
+    <b>目录</b>
+    <ul>
+      <li><a href="#s1">1. 文档说明与依据</a></li>
+      <li><a href="#s2">2. 设计目标与约束</a></li>
+      <li><a href="#s3">3. 总体架构细化</a></li>
+      <li><a href="#s4">4. 数据集成层</a></li>
+      <li><a href="#s5">5. 存储与计算层</a></li>
+      <li><a href="#s6">6. 数据开发层</a></li>
+      <li><a href="#s7">7. 数据治理层</a></li>
+      <li><a href="#s8">8. 数据服务层</a></li>
+      <li><a href="#s9">9. 关键接口与数据模型</a></li>
+      <li><a href="#s10">10. 非功能设计</a></li>
+      <li><a href="#s11">11. 智能运维场景实例化</a></li>
+      <li><a href="#s12">12. 开发工作任务分解（见派工单）</a></li>
+    </ul>
+  </div>
+
+  <!-- 1 -->
+  <section id="s1">
+    <h2>1. 文档说明与依据</h2>
+    <div class="card">
+      <p>本文档是《数据平台概要设计》的细化落地版本，聚焦<strong>模块内部设计、数据结构、接口契约、技术选型与开发任务拆解</strong>。概要设计已明确：</p>
+      <ul>
+        <li>以 <b>DataWorks 的“治理+服务闭环”为骨架</b>，补 ADF 的连接器/混合集成/低代码，再以 Glue 的开放表格式+自动目录+Serverless 弹性打底。</li>
+        <li>平台定位：服务智能运维的统一数据底座，支撑 65 套系统接入（已 63 套 100% 接入）、6,157 项指标、告警数量 TOP10 监控。</li>
+      </ul>
+      <div class="key"><b>编制责任：</b>产品经理 E003 负责需求与指标语义；系统架构师 E004 负责架构与选型；开发 E005 / 流处理 E009 / 后端 E010 负责实现；测试 E006 准出；交付 E007 计划；实施 E008 接入上线；前端 E011 可视化；DevOps E012 环境与 CI。</div>
+    </div>
+  </section>
+
+  <!-- 2 -->
+  <section id="s2">
+    <h2>2. 设计目标与约束</h2>
+    <div class="grid2">
+      <div class="card">
+        <h4>设计目标</h4>
+        <ul>
+          <li>统一数据底座：集成→湖仓→开发→治理→服务全链路贯通</li>
+          <li>治理内建：接入即落目录、产出即注册资产、质量即规则</li>
+          <li>实时+批量并重：告警秒级、指标分钟/T+1</li>
+          <li>服务化输出：Gold 即 API，支撑大屏/告警/自助</li>
+          <li>可移植避锁定：开放表格式 + 可替换引擎</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h4>关键约束</h4>
+        <ul>
+          <li><b>国产化与合规：</b>国企数据安全、分级分类、审计留痕</li>
+          <li><b>混合集成：</b>需覆盖本地/legacy/国产化系统（含剩余 2 套未接入）</li>
+          <li><b>成本可控：</b>避免无限制 Serverless 计费，设预算与配额</li>
+          <li><b>兼容性：</b>既有 63 套接入成果与 6,157 指标须平滑迁移</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 -->
+  <section id="s3">
+    <h2>3. 总体架构细化</h2>
+    <h3>3.1 逻辑架构（分层 + 横向支撑）</h3>
+    <div class="card">
+      <div class="layer"><div class="lt">应用层</div>监控大屏 · 告警中心 · 自助 BI · AI 分析/数据产品 · 外部系统对接</div>
+      <div class="arrow">▲</div>
+      <div class="layer"><div class="lt">数据服务层</div>API 网关（鉴权/限流/加速）· 指标/语义层 · 数据推送 · 数据产品目录</div>
+      <div class="arrow">▲</div>
+      <div class="layer"><div class="lt">数据治理层</div>质量（健康分/规则/稽核）· 元数据与血缘（自动发现）· 资产盘点与分级 · 安全中心（脱敏/RBAC/ABAC/审计）</div>
+      <div class="arrow">▲</div>
+      <div class="layer"><div class="lt">数据开发层</div>可视化 DAG + 低代码 · Notebook（SQL/Python）· Copilot · 指标/维度建模 · Git/CI-CD</div>
+      <div class="arrow">▲</div>
+      <div class="layer"><div class="lt">存储与计算层（湖仓 Medallion）</div>Bronze 原始 → Silver 校验 → Gold 业务 → Platinum 特征；Iceberg/Delta；批(Spark)/流(Flink)/交互(Trino)</div>
+      <div class="arrow">▲</div>
+      <div class="layer"><div class="lt">数据集成层</div>离线/实时/全增量一体 · 自动 Schema 发现 · 80+ 连接器 · 本地代理（混合）· 跨云/跨账号</div>
+      <div class="arrow">▲</div>
+      <div class="layer" style="background:#fff;border-style:dashed"><div class="lt">数据源</div>业务库 · 消息队列(Kafka) · 日志/文件 · SaaS/API · IoT/时序 · 国产化与 Legacy</div>
+      <div class="grid3" style="margin-top:12px">
+        <div class="layer" style="background:#fff;text-align:center"><b style="color:var(--green)">调度编排</b><br>依赖DAG/基线/补数</div>
+        <div class="layer" style="background:#fff;text-align:center"><b style="color:var(--green)">安全权限</b><br>RBAC/ABAC/脱敏/审计</div>
+        <div class="layer" style="background:#fff;text-align:center"><b style="color:var(--green)">运维监控</b><br>全链路诊断/告警/可观测</div>
+      </div>
+    </div>
+
+    <h3>3.2 部署架构</h3>
+    <div class="card">
+      <table>
+        <thead><tr><th style="width:20%">平面</th><th>部署形态</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>控制面</td><td>中心化（统一管控 + 元数据目录 + 调度）</td><td>管理接入登记、任务编排、资产目录、权限；可主中心 + 容灾。</td></tr>
+          <tr><td>数据面</td><td>计算与存储分离，按需弹性</td><td>对象存储为底座；Spark/Flink/Trino 按需起停；开放表格式。</td></tr>
+          <tr><td>边缘/本地代理</td><td>轻量 Agent（SHIR 式）</td><td>部署于本地/IDC/国产化网络，出站加密连接，承载无法直连的数据源。</td></tr>
+          <tr><td>网络</td><td>公网/VPC/专线/跨云 多方案</td><td>按数据源位置选择连通方案，不要求统一入网。</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>3.3 技术栈选型</h3>
+    <div class="card">
+      <table>
+        <thead><tr><th style="width:22%">层/能力</th><th>选型（首版建议）</th><th>备选/对标</th></tr></thead>
+        <tbody>
+          <tr><td>集成服务</td><td>自研 Go 集成服务（连接器插件化）</td><td>对标 DataWorks 集成 / ADF 连接器 / Glue</td></tr>
+          <tr><td>消息/实时总线</td><td>Kafka（CDC + 流）</td><td>Pulsar</td></tr>
+          <tr><td>对象存储</td><td>兼容 S3 的对象存储（可私有化）</td><td>MinIO / 公有云 OSS</td></tr>
+          <tr><td>表格式</td><td>Apache Iceberg</td><td>Delta / Hudi</td></tr>
+          <tr><td>批计算</td><td>Spark</td><td>Flink Batch</td></tr>
+          <tr><td>流计算</td><td>Flink</td><td>Kafka Streams</td></tr>
+          <tr><td>交互查询</td><td>Trino / Presto</td><td>Spark SQL / ClickHouse</td></tr>
+          <tr><td>元数据目录</td><td>自研 Catalog（Glue 式自动发现）</td><td>Unity Catalog / Purview</td></tr>
+          <tr><td>服务网关</td><td>Go API 网关</td><td>APISIX / Kong</td></tr>
+          <tr><td>前端</td><td>监控大屏（ECharts/自渲染）</td><td>Grafana</td></tr>
+          <tr><td>CI/CD</td><td>Git + 流水线（E012）</td><td>对标 ADF DevOps / Glue Git</td></tr>
+        </tbody>
+      </table>
+      <div class="note"><b>避锁定原则：</b>除“自研集成服务/网关”外，所有计算与存储组件均可替换；表格式统一为 Iceberg，保证元数据与数据可跨引擎、跨云迁移。</div>
+    </div>
+  </section>
+
+  <!-- 4 -->
+  <section id="s4">
+    <h2>4. 数据集成层详细设计</h2>
+    <div class="card">
+      <h4>4.1 连接器抽象</h4>
+      <p>定义统一 <code>Source</code> / <code>Sink</code> 接口，新增数据源只需实现插件，避免“每源一套代码”（Glue/ADF 连接器思路）。</p>
+      <pre>type Reader interface {
+    Open(ctx, conn Config) error
+    Read(batch *Batch) (bool, error)   // 离线/增量读取
+    Watermark() time.Time              // 增量位点
+    Close() error
+}
+type Writer interface {
+    Open(ctx, conn Config) error
+    Write(batch *Batch) error          // 写入 Bronze
+    Commit(offset interface{}) error
+    Close() error
+}</pre>
+      <h4>4.2 同步作业模型</h4>
+      <p>作业 = Reader + Writer + 转换（可选）+ 调度。支持：离线全量、增量（位点/时间戳/日志位点）、实时（CDC→Kafka→Flink）。<b>全增量一体化</b>：首跑全量落 Bronze，后续按位点续传并自动合并（学 DataWorks）。</p>
+      <h4>4.3 自动 Schema 发现（Crawler）</h4>
+      <p>读取样本 → 推断类型 → 生成字段映射 → 写入元数据目录；结构变更触发版本记录与告警（学 Glue Crawler）。</p>
+      <h4>4.4 网络连通</h4>
+      <p>公网/VPC/专线直连 + 本地代理（SHIR 式，出站加密，承载 legacy/国产化）。本项目 65 套系统中剩余 2 套通过本地代理接入（实施 E008 负责）。</p>
+      <h4>4.5 可靠性</h4>
+      <p>断点续传、失败重试（指数退避）、幂等写入、脏数据隔离（落入 quarantine 区供治理层复核）。</p>
+    </div>
+  </section>
+
+  <!-- 5 -->
+  <section id="s5">
+    <h2>5. 存储与计算层（Medallion）详细设计</h2>
+    <div class="card">
+      <table>
+        <thead><tr><th style="width:16%">层</th><th>职责</th><th>特征</th><th>示例</th></tr></thead>
+        <tbody>
+          <tr><td><b>Bronze</b></td><td>原始落地（系统记录）</td><td>不可变、追加、保留原始格式</td><td>各系统原始表/日志/JSON</td></tr>
+          <tr><td><b>Silver</b></td><td>清洗校验、标准化</td><td>去重、类型修正、关联、基础校验</td><td>标准化指标原始记录</td></tr>
+          <tr><td><b>Gold</b></td><td>业务就绪/聚合</td><td>维度建模、KPI、口径固化</td><td>告警 TOP10、部门健康度</td></tr>
+          <tr><td><b>Platinum</b></td><td>特征/高级分析</td><td>ML 特征、预测结果</td><td>告警预测特征表</td></tr>
+        </tbody>
+      </table>
+      <h4>5.1 表格式与分区</h4>
+      <pre>-- Bronze 示例：原始告警事件（Iceberg）
+CREATE TABLE lake.bronze.alert_raw (
+  src_system   STRING,
+  payload      STRING,           -- 原始 JSON
+  ingest_ts    TIMESTAMP,
+  batch_id     STRING
+) USING iceberg
+PARTITIONED BY (days(ingest_ts), src_system);</pre>
+      <h4>5.2 多引擎绑定</h4>
+      <p>同一 Iceberg 表可被 Spark（批）、Flink（流写）、Trino（交互查）共用，计算引擎可替换——这是避锁定的关键。</p>
+      <h4>5.3 性能工程</h4>
+      <p>按查询模式分区；小文件 compaction；高频聚合建物化视图；热点列 Z-Order；存储分层（热/冷）。</p>
+    </div>
+  </section>
+
+  <!-- 6 -->
+  <section id="s6">
+    <h2>6. 数据开发层详细设计</h2>
+    <div class="card">
+      <h4>6.1 工作流模型</h4>
+      <p>节点（Task）= 计算/集成/质量动作；边 = 依赖（DAG）；调度 = 周期/事件/基线。可视化编排 + 低代码转换（学 ADF Mapping Data Flows），降低非开发门槛。</p>
+      <h4>6.2 Notebook 与 Copilot</h4>
+      <p>多引擎 Notebook（SQL/Python）；Copilot 提供 SQL 补全、转化生成、智能排错（学 DataWorks/Data Agent）。</p>
+      <h4>6.3 指标/维度建模（指标语义层）</h4>
+      <p>指标口径一次定义、处处复用，杜绝报表漂移（补 ADF/Glue 短板）。详见第 9 节数据模型。</p>
+      <h4>6.4 CI/CD</h4>
+      <p>Pipeline/模型即代码（Git）；多环境（dev/test/prod）发布；变更评审与回滚。</p>
+    </div>
+  </section>
+
+  <!-- 7 -->
+  <section id="s7">
+    <h2>7. 数据治理层详细设计</h2>
+    <div class="grid2">
+      <div class="card">
+        <h4>7.1 数据质量</h4>
+        <ul>
+          <li>规则模型：非空、值域、唯一、行数波动、及时性</li>
+          <li>健康分：计算/存储/研发/质量/安全 五维</li>
+          <li>稽核：质量门禁阻断 Gold 发布</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h4>7.2 元数据与血缘</h4>
+        <ul>
+          <li>接入即自动采集（Crawler 式）</li>
+          <li>解析 SQL/DAG 生成字段级血缘</li>
+          <li>影响/血缘追溯支撑变更评估</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h4>7.3 资产盘点与分级</h4>
+        <ul>
+          <li>资产自动登记与分类标签</li>
+          <li>分级分类（公开/内部/敏感/机密）</li>
+          <li>Gold 数据集登记为“数据产品”并定责</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h4>7.4 安全中心</h4>
+        <ul>
+          <li>RBAC + ABAC（行/列级）</li>
+          <li>字段级脱敏（手机号/账号等）</li>
+          <li>全量操作审计与合规报表</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8 -->
+  <section id="s8">
+    <h2>8. 数据服务层详细设计</h2>
+    <div class="card">
+      <h4>8.1 API 网关</h4>
+      <p>Gold 数据一键封装为 REST API；统一鉴权（Token/密钥）、限流、缓存加速、分组授权（学 DataWorks 数据服务）。</p>
+      <h4>8.2 指标/语义层</h4>
+      <p>口径中心对外提供“指标查询 API”，保证大屏、告警、自助分析使用同一口径。</p>
+      <h4>8.3 数据推送</h4>
+      <p>主动推送至监控大屏、告警中心、业务系统（如 TOP10 告警日报推送）。</p>
+    </div>
+  </section>
+
+  <!-- 9 -->
+  <section id="s9">
+    <h2>9. 关键接口与数据模型（示例）</h2>
+    <div class="card">
+      <h4>9.1 集成作业 API（控制面）</h4>
+      <pre>POST /api/v1/integrations
+{ "name":"alert_ingest","source":"kafka","sink":"bronze",
+  "mode":"cdc","schedule":"* * * * *","owner":"E008" }
+→ 201 { "job_id":"job_xxx","status":"registered" }</pre>
+      <h4>9.2 指标查询 API（语义层）</h4>
+      <pre>GET /api/v1/metrics/alert_top10?dimension=system&period=2026-10
+→ { "metric":"alert_count","top":[
+     {"system":"SYS-A","value":1280}, ... ] }</pre>
+      <h4>9.3 核心数据模型（简表）</h4>
+      <pre>-- 指标语义层（口径中心）
+metric_def(id, name, expr, grain, owner, status)
+-- 质量规则
+quality_rule(id, dataset, type, expr, threshold, action)
+-- 资产与分级
+data_asset(id, name, layer, classification, owner, product_flag)
+-- 血缘
+lineage(node_from, node_to, type, generated_at)</pre>
+      <div class="note">完整 DDL 由存储与数据模型工作包（E010/E004）在 <code>code/</code> 中交付，含 Bronze/Silver/Gold 全量建表、Iceberg 外部表、指标语义层与质量规则脚本。</div>
+    </div>
+  </section>
+
+  <!-- 10 -->
+  <section id="s10">
+    <h2>10. 非功能设计</h2>
+    <div class="grid2">
+      <div class="card">
+        <h4>性能</h4>
+        <ul><li>批：分区+compaction；流：Kafka→Flink 秒级</li><li>查询：物化视图+缓存加速</li></ul>
+      </div>
+      <div class="card">
+        <h4>安全合规</h4>
+        <ul><li>分级分类、字段脱敏、审计</li><li>满足国企数据安全要求</li></ul>
+      </div>
+      <div class="card">
+        <h4>可观测</h4>
+        <ul><li>新鲜度/质量/失败率/成本四指标</li><li>全链路诊断+基线告警</li></ul>
+      </div>
+      <div class="card">
+        <h4>成本</h4>
+        <ul><li>配额+预算上限；闲置引擎自动回收</li><li>开放格式避免迁移沉没成本</li></ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 11 -->
+  <section id="s11">
+    <h2>11. 智能运维场景实例化</h2>
+    <div class="card">
+      <table>
+        <thead><tr><th style="width:22%">场景</th><th>落点</th><th>实现</th></tr></thead>
+        <tbody>
+          <tr><td>65 套系统接入</td><td>集成层</td><td>连接器+本地代理；剩余 2 套纳入 P0 接入清单，统一落 Bronze</td></tr>
+          <tr><td>6,157 指标</td><td>指标语义层</td><td>口径统一定义与血缘，避免重复计算与漂移</td></tr>
+          <tr><td>告警 TOP10</td><td>Gold + 服务</td><td>聚合为 Gold，经 API 推送大屏，口径在语义层固化</td></tr>
+          <tr><td>部门级进度统计</td><td>治理/资产</td><td>按部门/系统/接入率/指标数多维统计与进度视图</td></tr>
+          <tr><td>实时告警</td><td>流式通道</td><td>Kafka→Flink→Gold 秒级；批通道 T+1 复核</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 12 -->
+  <section id="s12">
+    <h2>12. 开发工作任务分解（见派工单）</h2>
+    <div class="card">
+      <p>详细的工作包拆分、负责人、工期、依赖与验收标准，由 P002 项目经理签发于独立文件 <b>《数据平台工作任务分解与派工单.md》</b>（同目录）。开发已据此安排启动（首批工作包：集成层、存储与数据模型、服务层+前端+DevOps 同步开工）。</p>
+      <div class="key"><b>PM 决策要点（无需用户裁决）：</b>首版技术栈以“可私有化、避锁定”为先；剩余 2 套接入并入 P0；实时通道与批通道并行建设；质量门禁默认开启；成本配额由 E012 在 DevOps 阶段落地。</div>
+    </div>
+  </section>
+
+  <div class="footer">
+    <p><span class="badge">交付物</span>本文档为《数据平台详细设计 v1.0》，配套《数据平台工作任务分解与派工单.md》与代码脚手架（<code>code/</code>）。</p>
+    <p class="src">依据：《数据平台概要设计》（2026-10-29）。编制：P002 项目经理协调 E003/E004 等职能专家。评分为综合研判，技术选型可在架构评审中微调。</p>
+  </div>
+</div>
+</body>
+</html>

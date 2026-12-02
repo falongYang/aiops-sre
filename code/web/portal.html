@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>智能运维监控平台</title>
+<link rel="stylesheet" href="/static/styles.css">
+<link rel="stylesheet" href="/static/workbench.css">
+<link rel="stylesheet" href="/static/analytics.css">
+<link rel="stylesheet" href="/static/health.css">
+<link rel="stylesheet" href="/static/console-ext.css">
+<link rel="stylesheet" href="/static/ops-ui.css">
+<link rel="stylesheet" href="/static/ui-kit.css">
+  <link rel="stylesheet" href="/static/platform-polish.css">
+  <link rel="stylesheet" href="/static/report-charts.css">
+  <link rel="stylesheet" href="/static/ai-assistant.css">
+</head>
+<body>
+
+<!-- 登录页 -->
+<div id="login" class="login-wrap" style="display:none;">
+  <div class="login-card">
+    <div class="login-brand">
+      <div class="logo">智</div>
+      <h1>智能运维监控平台</h1>
+      <p>Unified Intelligent Ops Monitoring Platform</p>
+    </div>
+    <form id="loginForm" class="login-form">
+      <label>用户名</label>
+      <input id="username" autocomplete="username" placeholder="如 admin" value="admin">
+      <label>密码</label>
+      <input id="password" type="password" autocomplete="current-password" placeholder="如 Admin@123" value="Admin@123">
+      <button type="submit">登 录</button>
+      <div id="loginErr" class="login-err"></div>
+      <div class="login-hint">
+        演示账号：admin / Admin@123（超管）· ops_admin / OpsAdmin@123（租户管理员）·
+        dev_zhang / Dev@123（数据开发）· operator_li / Ops@123（运维）· viewer_wang / View@123（只读）
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- 主框架 -->
+<div id="app" class="app" style="display:none;">
+  <header class="topbar">
+    <button id="sbToggle" class="sb-toggle" type="button" title="收起 / 展开左侧菜单（Ctrl + B）" aria-label="切换侧栏">☰</button>
+    <div class="brand">
+      <div class="logo small">智</div>
+      <span class="brand-name">智能运维监控平台</span>
+    </div>
+    <div class="topbar-right">
+      <select id="tenantSel" class="tenant-sel" style="width:150px" title="切换租户"></select>
+      <span id="scopeBox" class="scope-chip" title="当前账号生效的数据权限范围"></span>
+      <span id="userBox" class="user-box"></span>
+      <button id="syncBtn" class="btn-ghost" title="重新加载功能权限、数据权限与菜单">同步权限</button>
+      <button id="logoutBtn" class="btn-ghost">退出</button>
+    </div>
+  </header>
+
+  <div class="body">
+    <nav id="sidebar" class="sidebar"></nav>
+    <main id="content" class="content">
+      <div id="crumb" class="crumb"></div>
+      <div id="quickBar" class="quick-bar"></div>
+      <div id="sectionBar" class="section-bar"></div>
+      <div id="view"></div>
+    </main>
+  </div>
+</div>
+
+<script src="/static/ops-ui.js"></script>
+<script src="/static/workbench.js"></script>
+<script src="/static/analytics.js"></script>
+<script src="/static/health.js"></script>
+<script src="/static/report-charts.js"></script>
+<script src="/static/app.js"></script>
+<script src="/static/ui-kit.js"></script>
+<script src="/static/platform-polish.js"></script>
+<div id="modalRoot"></div>
+<script src="/static/ai-assistant.js"></script>
+</body>
+</html>
