@@ -4,12 +4,14 @@
 
 | 操作 | 方法与后缀 | 数据 |
 |---|---|---|
-| 服务登记 | POST services | service、name、owner、environment、primary、backup，及可选 availability、latency、days、min_events、escalate_seconds、dependencies |
+| 服务登记 | POST services | service、name、owner、environment、primary、backup，及可选 availability、latency、days、min_events、escalate_seconds、dependencies、cmdb_ref |
 | 记录 SLI | POST sample | service、source、event_id、ts、sli（availability 或 latency）、good、total |
 | 记录发布 | POST deployment | service、source、event_id、ts、version、failed，及可选 lead_seconds、recovery_seconds |
 | 记录证据 | POST evidence | service、source、event_id、ts、kind（log、trace、change 或 metric）、summary、reference |
 | 事故状态更新 | POST incident | service、ref、state、note。关闭需补充 owner、action、due |
-| 执行诊断 | POST run | service、playbook（collect_diagnostics） |
+| 复盘销项 | POST action_complete | service、ref、note |
+| 发布结果补录 | POST deployment_outcome | service、source、event_id、可选 recovery_seconds |
+| 执行诊断 | POST run | service、playbook（collect_diagnostics）、可选事故 ref |
 | 手动求值 | POST evaluate | service。服务也会按后台周期求值 |
 | 列出服务 | GET services | 无 |
 | 查询 | GET status、incidents、delivery、diagnosis 或 runs | 查询参数 service |
@@ -25,6 +27,8 @@ python3 code/sre_probe.py --platform http://127.0.0.1:18080 --service checkout-p
 
 通知由部署环境设置 `OPS_SRE_WEBHOOK_URL`，要求 HTTPS。接收方按 recipient 路由，按 delivery_id 去重。2xx 表示 webhook 已接收。值班员通过事故状态更新确认处理。未配置时执行记录显示 unconfigured。
 
-发布建议使用错误预算和最近数据新鲜度。DORA 统计使用独立发布事件和发布失败后的恢复时间。当前事件采用不可变记录，生产连接器应提交已知结局的发布记录。
+发布建议使用错误预算和最近数据新鲜度。DORA 统计使用独立发布事件和发布失败后的恢复时间。发布原始事件保持不可变，发布失败及恢复时长可按原服务、来源和事件 ID 补录。相同补录可重试。
 
 只读诊断输出目标服务及其直接依赖最近 6 小时的观测和发布证据，按时间顺序组织，保存执行者与结果。接入业务告警渠道、CI/CD 和历史真实事故回放需要部署环境提供相应数据源。
+
+SLO 状态同时返回数据质量、滚动日窗口样本数与达标率、坏事件数和预算事件数。事故诊断在事故开始前后一小时查找证据，并保存证据窗口和结果。

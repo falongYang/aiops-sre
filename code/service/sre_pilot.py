@@ -51,7 +51,20 @@ def evaluate(samples, service, sli, target, now, days=30, min_events=10):
         severity = "ticket"
     budget = window["total"] * (1 - target / 100)
     remaining = None if window["burn"] is None else 100 * (1 - window["bad"] / budget)
+    daily = [{"total": 0, "good": 0} for _ in range(min(days, 7))]
+    for row in eligible:
+        age = int((now - row["ts"]) // DAY)
+        if age < len(daily):
+            daily[age]["total"] += row["total"]
+            daily[age]["good"] += row["good"]
+    for age, day in enumerate(daily):
+        day["end"] = now - age * DAY
+        day["actual"] = 100 * day["good"] / day["total"] if day["total"] else None
+    quality = ("insufficient" if remaining is None else
+               "stale" if now - latest > 900 else "fresh")
     return {"target": target, "days": days, "total": window["total"],
+            "quality": quality, "daily": list(reversed(daily)),
+            "budget_events": budget, "bad_events": window["bad"],
             "actual": 100 * window["good"] / window["total"] if remaining is not None else None,
             "remaining": remaining, "severity": severity, "windows": windows,
             "latest_sample": latest}
@@ -143,8 +156,7 @@ class Pilot:
                               service["min_events"]) for sli in SLIS}
         return {"slos": slos, "release": (
             "hold" if any(s["remaining"] is not None and s["remaining"] <= 0 for s in slos.values())
-            else "insufficient_data" if any(s["actual"] is None or
-                    now - s["latest_sample"] > 900 for s in slos.values()) else "proceed")}
+            else "insufficient_data" if any(s["quality"] != "fresh" for s in slos.values()) else "proceed")}
 
     def send_webhook(self, payload):
         if not self.webhook:
@@ -201,16 +213,24 @@ class Pilot:
                          "result": self.sender(payload)})
         self.put(tenant, "incident", incident["ref"], {"notifications": attempts}, user)
 
-    def diagnosis(self, tenant, service, now):
+    def diagnosis(self, tenant, service, now, reference=None):
         status = self.status(tenant, service, now)
+        incident = self.get(tenant, "incident", reference) if reference else None
+        if reference and (not incident or incident["service"] != service["code"]):
+            raise ValueError("事故不存在")
+        anchor = incident["timeline"][0]["ts"] if incident else now
+        lower = anchor - (3600 if incident else 6 * 3600)
+        upper = min(now, anchor + 3600) if incident else now
         scope = [service["code"], *service.get("dependencies", [])]
         evidence = []
         for service_id in scope:
-            evidence.extend(self.rows(tenant, "deployment", service_id, now - 6 * 3600))
-            evidence.extend(self.rows(tenant, "evidence", service_id, now - 6 * 3600))
-        candidates = sorted(evidence, key=lambda row: row["ts"], reverse=True)
+            evidence.extend(self.rows(tenant, "deployment", service_id, lower))
+            evidence.extend(self.rows(tenant, "evidence", service_id, lower))
+        candidates = sorted((row for row in evidence if row["ts"] <= upper),
+                            key=lambda row: (abs(row["ts"] - anchor), row["id"]))
         return {"service": service["code"], "status": status, "evidence": candidates[:20],
-                "method": "temporal_and_dependency_correlation", "causality": "unverified"}
+                "method": "temporal_and_dependency_correlation", "causality": "unverified",
+                "incident": reference, "window": {"from": lower, "to": upper}}
 
     def handle(self, method, action, tenant, user, payload):
         now = self.clock()
@@ -236,6 +256,7 @@ class Pilot:
                 return self.put(tenant, "service", service_id, {
                     "name": label(payload.get("name")), "owner": label(payload.get("owner")),
                     "dependencies": dependencies,
+                    "cmdb_ref": label(payload["cmdb_ref"]) if payload.get("cmdb_ref") else "",
                     "environment": identifier(payload.get("environment", "production")),
                     "availability": number(payload.get("availability", 99.9), 1, 99.99999),
                     "latency": number(payload.get("latency", 99), 1, 99.99999),
@@ -263,7 +284,10 @@ class Pilot:
                     "mean_ack_seconds": sum(acknowledged) / len(acknowledged) if acknowledged else None,
                     "mean_restore_seconds": sum(resolved) / len(resolved) if resolved else None}
         if action == "delivery":
-            return delivery(self.rows(tenant, "deployment", key, now - 30 * DAY), now, 30)
+            events = self.rows(tenant, "deployment", key, now - 30 * DAY)
+            effective = [dict(row, **row["outcome"]) if row.get("outcome") else row for row in events]
+            return dict(delivery(effective, now, 30), events=sorted(
+                effective, key=lambda row: row["ts"], reverse=True)[:30])
         if action == "diagnosis":
             return self.diagnosis(tenant, service, now)
         if action == "runs":
@@ -274,8 +298,37 @@ class Pilot:
         key = service["code"]
         if action in ("sample", "deployment", "evidence"):
             return self.ingest(action, tenant, service, payload, now, user)
+        if action == "deployment_outcome":
+            external = self.event_key(key, payload)
+            existing = self.get(tenant, "deployment", external)
+            if not existing:
+                raise ValueError("发布记录不存在")
+            outcome = {"failed": True}
+            if payload.get("recovery_seconds") is not None:
+                outcome["recovery_seconds"] = number(payload["recovery_seconds"], 0, 365 * DAY)
+            previous = existing.get("outcome") or {}
+            recovery = previous.get("recovery_seconds", existing.get("recovery_seconds"))
+            if recovery is not None:
+                if "recovery_seconds" in outcome and recovery != outcome["recovery_seconds"]:
+                    raise ValueError("已登记恢复时长")
+                outcome["recovery_seconds"] = recovery
+            if previous == outcome:
+                return existing
+            return self.put(tenant, "deployment", external, {
+                "outcome": outcome, "outcome_by": user, "outcome_ts": now,
+            }, user)
         if action == "evaluate":
             return self.assess(tenant, service, now, user)
+        if action == "action_complete":
+            incident = self.get(tenant, "incident", payload.get("ref"))
+            if not incident or incident["service"] != key or not incident["actions"]:
+                raise ValueError("复盘行动项不存在")
+            item = incident["actions"][0]
+            if item.get("completed_at"):
+                return incident
+            return self.put(tenant, "incident", incident["ref"], {"actions": [
+                dict(item, completed_at=now, completed_by=user, completion_note=label(payload.get("note")))
+            ]}, user)
         if action == "incident":
             incident = self.get(tenant, "incident", payload.get("ref"))
             if not incident or incident["service"] != key:
@@ -292,14 +345,18 @@ class Pilot:
             if payload.get("playbook") != "collect_diagnostics":
                 raise ValueError("仅支持 collect_diagnostics")
             return self.put(tenant, "run", "%s:%s" % (key, time.time_ns()), {
-                "code": key, "playbook": "collect_diagnostics", "result": self.diagnosis(tenant, service, now),
+                "code": key, "playbook": "collect_diagnostics", "result": self.diagnosis(tenant, service, now, payload.get("ref")),
                 "actor": user, "ts": now,
             }, user)
         raise ValueError("未知 SRE 写入操作")
 
+    @staticmethod
+    def event_key(service, payload):
+        return "/".join((service, identifier(payload.get("source")), identifier(payload.get("event_id"))))
+
     def ingest(self, kind, tenant, service, payload, now, user):
         key = service["code"]
-        external = key + "/" + identifier(payload.get("source")) + "/" + identifier(payload.get("event_id"))
+        external = self.event_key(key, payload)
         # Group by service code. The source event key is hashed.
         ts = number(payload.get("ts"), now - 90 * DAY, now)
         data = {"code": key, "service": key, "ts": ts, "source": payload["source"],

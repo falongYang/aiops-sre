@@ -6,9 +6,29 @@
 <body><main>
 <header><a href="/">统一门户</a><h1>SRE 可靠性工作台</h1></header>
 <label>服务 <select id="services"></select></label>
+<details id="service-editor" hidden>
+<summary>登记或维护服务</summary>
+<form id="service-form">
+<label>服务 ID<input name="service" required maxlength="80"></label>
+<label>名称<input name="name" required maxlength="240"></label>
+<label>负责人<input name="owner" required maxlength="240"></label>
+<label>环境<input name="environment" required value="production"></label>
+<label>CMDB 引用<input name="cmdb_ref" maxlength="240"></label>
+<label>依赖服务 ID（逗号分隔）<input name="dependencies" ></label>
+<label>主值班<input name="primary" required></label>
+<label>备值班<input name="backup" required></label>
+<label>升级秒数<input name="escalate_seconds" type="number" required min="60" max="3600" value="300"></label>
+<label>可用性目标 (%)<input name="availability" type="number" required min="1" max="99.99999" step="any" value="99.9"></label>
+<label>延迟达标目标 (%)<input name="latency" type="number" required min="1" max="99.99999" step="any" value="99"></label>
+<label>统计天数<input name="days" type="number" required min="1" max="90" value="30"></label>
+<label>最少事件数<input name="min_events" type="number" required min="1" max="1000000" value="10"></label>
+<button>保存服务</button>
+<button type="button" id="new-service">填写新服务</button>
+</form>
+</details>
 <p id="message" role="status"></p>
 <section><h2>错误预算</h2><div id="slos"></div><p id="release"></p></section>
 <section><h2>值班与事故</h2><div id="incidents"></div></section>
 <section><h2>发布效能</h2><div id="delivery"></div></section>
-<section><h2>诊断证据</h2><button id="diagnose" type="button">执行只读诊断</button><ul id="evidence"></ul></section>
+<section><h2>诊断证据</h2><button id="diagnose" type="button">执行只读诊断</button><ul id="evidence"></ul><details><summary>执行记录</summary><ul id="runs"></ul></details></section>
 </main></body></html>

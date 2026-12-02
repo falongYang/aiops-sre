@@ -241,11 +241,15 @@ cd code && python3 server.py
 
 ---
 
+### 7.3 SRE 五阶段增量
+
+在 **SRE 可靠性工程 → SLO 预算 → 服务可靠性工作台** 登记服务、查询预算、处置事故并回查诊断。发布事件与失败结果通过接口接入。见 [五阶段开发计划](docs/sre-five-stage-plan.md) 与 [SRE 接入手册](docs/sre-integration.md)。
+
 ## 8. 测试与验收
 
 ### 8.1 测试资产现状
 
-仓库现有 `code/tests/test_sre_pilot.py`（unittest，5 项 SRE 试点测试）与 `.github/workflows/test.yml`（push/PR 自动跑测试 + compileall）。其余模块仍以"脚本化遍历 + 手工端到端验收"为主，建议逐步补充回归测试。
+仓库现有 `code/tests/test_sre_pilot.py`（unittest，含 SRE 数据质量及持久化事故、发布与诊断流程）与 `.github/workflows/test.yml`（push/PR 自动跑测试 + compileall）。其余模块仍以"脚本化遍历 + 手工端到端验收"为主，建议逐步补充回归测试。
 
 ### 8.2 可复现的检查命令
 

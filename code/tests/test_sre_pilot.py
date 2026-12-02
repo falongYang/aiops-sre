@@ -52,8 +52,13 @@ class PilotTests(unittest.TestCase):
                 receipts.append(payload["route"])
                 return "accepted"
             pilot = Pilot(platform, clock=lambda: clock[0], sender=send)
+            platform.sre_pilot = pilot
             def post(endpoint, tenant="hq", **values):
-                return pilot.handle("POST", endpoint, tenant, "tester", dict(service="checkout", **values))
+                status, result = platform.api_post("/api/ext/sre/pilot/" + endpoint,
+                                                   dict(service="checkout", **values),
+                                                   {"tenant": tenant, "user": "tester"})
+                self.assertEqual(status, 200)
+                return result
 
             post("services", name="Checkout", owner="payments", primary="day", backup="lead",
                  escalate_seconds=60)
@@ -77,12 +82,29 @@ class PilotTests(unittest.TestCase):
                      owner="payments", action="follow up", due=clock[0] + 60)
             self.assertEqual(pilot.incidents("hq", "checkout")[0]["actions"][0]["owner"], "payments")
 
-            post("deployment", source="ci", event_id="release-1", version="v1", failed=True,
-                 ts=clock[0], lead_seconds=20, recovery_seconds=40)
+            completed = post("action_complete", ref=incident["ref"], note="验证完成")
+            self.assertEqual(completed["actions"][0]["completed_by"], "tester")
+            release = dict(source="ci", event_id="release-1", version="v1", failed=False,
+                           ts=clock[0], lead_seconds=20)
+            original = post("deployment", **release)
+            result = post("deployment_outcome", source="ci", event_id="release-1", recovery_seconds=40)
+            self.assertTrue(result["outcome"]["failed"])
+            self.assertEqual(post("deployment", **release)["id"], original["id"])
+            with self.assertRaises(ValueError):
+                post("deployment_outcome", source="ci", event_id="release-1", recovery_seconds=41)
             post("evidence", source="logs", event_id="log-1", kind="log",
                  summary="failed dependency", reference="log-query-1", ts=clock[0])
-            run = post("run", playbook="collect_diagnostics")
+            run = post("run", playbook="collect_diagnostics", ref=incident["ref"])
+            self.assertEqual(run["result"]["incident"], incident["ref"])
             self.assertEqual(len(run["result"]["evidence"]), 2)
             self.assertEqual(pilot.read("delivery", "hq", {"code": "checkout"}, clock[0])[
                 "failure_recovery_seconds"], 40)
             repo.conn.close()
+
+    def test_budget_exposes_quality_and_daily_history(self):
+        now = time.time()
+        sample = dict(service="a", sli="availability", ts=now-1800, good=100, total=100)
+        result = evaluate([sample], "a", "availability", 99, now)
+        self.assertEqual(result["quality"], "stale")
+        self.assertEqual(sum(day["total"] for day in result["daily"]), 100)
+        self.assertEqual(evaluate([], "a", "availability", 99, now)["quality"], "insufficient")
