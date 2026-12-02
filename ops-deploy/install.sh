@@ -104,7 +104,7 @@ sync_app() {
   mkdir -p "$RT_APP"
   if command -v rsync >/dev/null 2>&1; then
     rsync -a --delete \
-      --exclude='data' --exclude='__pycache__' --exclude='*.pyc' \
+      --exclude='/data' --exclude='__pycache__' --exclude='*.pyc' --exclude='._*' \
       --exclude='.genie' --exclude='.ops.*' \
       --exclude='docker-compose.yml' --exclude='docker-compose.dataflow.yml' \
       --exclude='Dockerfile' --exclude='.dockerignore' --exclude='DOCKER部署说明.md' \

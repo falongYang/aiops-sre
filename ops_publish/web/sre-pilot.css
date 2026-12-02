@@ -11,3 +11,21 @@ input { font: inherit; padding: .25rem; max-width: 100%; }
 details { margin: .5rem 0; }
 summary { cursor: pointer; }
 article { border-bottom: 1px solid #cbdad4; padding: .5rem 0; }
+
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+.error { color: #a32424; }
+.muted { color: #50675e; }
+button, summary, select { min-height: 44px; }
+button:disabled { opacity: .55; cursor: wait; }
+:focus-visible { outline: 3px solid #126047; outline-offset: 3px; }
+article, p { overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+  main { margin: 1rem auto; }
+  form label { width: 100%; min-width: 0; }
+  form input, form select { box-sizing: border-box; width: 100%; }
+  .toolbar label { max-width: 100%; }
+  #services { max-width: 100%; }
+}
+
+fieldset { display:flex; flex-wrap:wrap; gap:.75rem; min-width:0; margin:.5rem 0; border:1px solid #cbdad4; }
+#shifts-rows, #overrides-rows, #policy-rows { width:100%; }

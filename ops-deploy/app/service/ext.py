@@ -12,6 +12,7 @@ from service.ext_core import CoreMixin, LOG_INGEST_KINDS, ALERT_INGEST_KINDS, \
 from service.ext_alert import AlertMixin
 from service.ext_sysadmin import SysMixin
 from service.ext_sre import SREMixin
+from service.sre_pilot import PREFIX as SRE_PILOT_PREFIX, Pilot
 from service.config_center import ConfigCenterMixin
 from service.workbench import WorkbenchMixin
 from service.admin_ext import AdminMixin
@@ -61,6 +62,7 @@ class PlatformService(CoreMixin, AlertMixin, SysMixin, SREMixin, ConfigCenterMix
         self.notify = NotifyService(repo)
         self.tickets = TicketWorkflow(repo)
         self.last_tick = 0
+        self.sre_pilot = Pilot(self)
 
     # ==================== 后台周期任务 ====================
     def tick(self, force=False):
@@ -102,6 +104,8 @@ class PlatformService(CoreMixin, AlertMixin, SysMixin, SREMixin, ConfigCenterMix
                 out.setdefault(tenant, {})["v4"] = self.v4_tick(tenant)
             except Exception as e:
                 out.setdefault(tenant, {})["v4"] = {"error": str(e)[:120]}
+        for tenant in self.repo.list_tenants():
+            self.sre_pilot.tick(tenant["id"])
         return out
 
     # ==================== AI 配置 ====================
@@ -298,6 +302,9 @@ class PlatformService(CoreMixin, AlertMixin, SysMixin, SREMixin, ConfigCenterMix
     def api_get(self, path, qs, session):
         tenant, user = session["tenant"], session["user"]
         g = lambda k, d="": _q(qs, k, d)
+        if path.startswith(SRE_PILOT_PREFIX):
+            return 200, self.sre_pilot.handle("GET", path[len(SRE_PILOT_PREFIX):], tenant,
+                                              user, {"service": g("service"), "month": g("month")})
 
         # 报表中心「汇总图表中心」：聚合各业务模块的原始汇总图表
         if path == "/api/ext/report/charts":
@@ -622,6 +629,11 @@ class PlatformService(CoreMixin, AlertMixin, SysMixin, SREMixin, ConfigCenterMix
     def api_post(self, path, p, session):
         tenant, user = session["tenant"], session["user"]
         p = p or {}
+        if path.startswith(SRE_PILOT_PREFIX):
+            return 200, self.sre_pilot.handle("POST", path[len(SRE_PILOT_PREFIX):], tenant, user, p)
+        if path in ("/api/ext/entity", "/api/ext/entity/delete"):
+            if str(p.get("kind", "")).startswith("pilot_") or str(p.get("id", "")).startswith("pilot-"):
+                raise ValueError("请使用 SRE 专用 API")
 
         # V2 / V3 能力层优先分派
         v2 = self.v2_api_post(path, p, session)

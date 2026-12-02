@@ -16,7 +16,7 @@ class SREMixin:
     # 算法参数内置基准（可由配置中心「SRE 算法参数」覆盖）
     SRE_PARAM_DEFAULTS = {
         "burn_urgent": 14.4, "burn_high": 6.0,
-        "risk_high": 0.25, "risk_mid": 0.5, "default_window_days": 28,
+        "risk_high": 0.25, "risk_mid": 0.5, "default_window_days": 30,
         "dora_freq_elite": 5.0, "dora_lead_elite_h": 24.0,
         "dora_lead_high_h": 168.0, "dora_cfr_low": 5.0, "dora_cfr_mid": 15.0,
         "mttr_elite_min": 60.0, "mttr_high_min": 10080.0,
@@ -154,49 +154,58 @@ class SREMixin:
         return sum(vals) / n, n
 
     def _slo_status(self, tenant, slo):
+        from service.sre_pilot import DAY, evaluate, number
         params = self.sre_params(tenant)
         now = _now()
-        wdays = max(1, int(slo.get("window_days") or params["default_window_days"]))
-        win_start = now - wdays * 86400
-        target = float(slo.get("target") or 99.0)
-        budget_total = max(0.0001, 100.0 - target)
-        actual, npoints = self._sli_value(
-            tenant, slo.get("sli_type"), slo.get("metric_key"),
-            slo.get("threshold"), win_start, now)
-        if actual is None:
-            return {"id": slo.get("id"), "name": slo.get("name"),
-                    "service": slo.get("service"), "target": target,
-                    "actual": None, "npoints": 0, "status": "无数据",
-                    "error_budget_remaining": None, "burn_rate": 0, "attainment": None}
-        bad = 100.0 - actual
-        consumed = bad / budget_total
-        remaining = max(0.0, 1.0 - consumed)
-        if remaining <= 0:
-            st = "预算耗尽"
-        elif remaining < params["risk_high"]:
-            st = "高风险"
-        elif remaining < params["risk_mid"]:
-            st = "中风险"
+        wdays = int(slo.get("window_days") or params["default_window_days"])
+        target = number(slo.get("target", 99.0), 1, 99.99999)
+        minimum = slo.get("min_events", 10)
+        service_id = slo.get("service")
+        sli = slo.get("sli_type", "availability")
+        pilot = self.sre_pilot
+        registered = pilot.get(tenant, "service", service_id)
+        if sli not in ("availability", "latency"):
+            registered = None
+        if registered:
+            # A registered service has a single source of truth and SLO version.
+            wdays, target, minimum = registered["days"], registered[sli], registered["min_events"]
+            samples = pilot.rows(tenant, "sample", service_id, now - wdays * DAY)
         else:
-            st = "健康"
-        # 多重窗口燃尽率：最近 1 小时坏比 vs 预算期望每小时坏比
-        last1 = self._sli_value(tenant, slo.get("sli_type"), slo.get("metric_key"),
-                                slo.get("threshold"), now - 3600, now)[0]
-        burn = 0.0
-        if last1 is not None:
-            bad1 = 100.0 - last1
-            expected_per_hour = budget_total / (wdays * 24.0)
-            burn = round(bad1 / expected_per_hour, 2) if expected_per_hour > 0 else 0.0
-        return {
-            "id": slo.get("id"), "name": slo.get("name"), "service": slo.get("service"),
-            "sli_type": slo.get("sli_type"), "metric_key": slo.get("metric_key"),
-            "target": target, "window_days": wdays, "actual": round(actual, 3),
-            "npoints": npoints, "attainment": round(actual, 3),
-            "error_budget_total": round(budget_total, 4),
-            "error_budget_consumed": round(consumed, 4),
-            "error_budget_remaining": round(remaining * 100, 2),
-            "burn_rate": burn, "status": st,
-        }
+            rows = self._sli_samples(tenant, slo.get("metric_key"), now - wdays * DAY, now,
+                                     slo.get("object_id") or service_id)
+            samples = []
+            for row in rows:
+                value = float(row["value"])
+                if sli == "availability":
+                    number(value, 0, 100)
+                    good = value / 100
+                elif sli in ("latency", "error_rate"):
+                    good = int(value <= float(slo.get("threshold") or (1500 if sli == "latency" else 1)))
+                else:
+                    raise ValueError("不支持的 SLI 类型")
+                samples.append({"service": service_id, "sli": sli, "ts": row["ts"], "good": good, "total": 1})
+        result = evaluate(samples, service_id, sli, target, now, wdays, minimum,
+                          registered.get("policy") if registered else None)
+        remaining = result["remaining"]
+        quality = result["quality"]
+        if quality != "fresh":
+            state = "数据过期" if quality == "stale" else "无数据" if not result["total"] else "样本不足"
+        elif remaining <= 0:
+            state = "预算耗尽"
+        elif remaining < params["risk_high"] * 100:
+            state = "高风险"
+        elif remaining < params["risk_mid"] * 100:
+            state = "中风险"
+        else:
+            state = "健康"
+        return dict(result, id=slo.get("id"), name=slo.get("name"), service=service_id,
+                    sli_type=sli, metric_key=slo.get("metric_key"), window_days=wdays,
+                    npoints=result["total"], attainment=result["actual"],
+                    error_budget_total=100 - target,
+                    error_budget_consumed=None if remaining is None else 1 - remaining / 100,
+                    error_budget_remaining=remaining, burn_rate=result["windows"]["1h"]["burn"],
+                    slo_version=registered.get("slo_version", 1) if registered else slo.get("version", 1),
+                    status=state)
 
     def sre_slos(self, tenant):
         self.sre_seed(tenant)
@@ -217,6 +226,14 @@ class SREMixin:
             "enabled": int(p.get("enabled", old.get("enabled", 1))),
             "desc": p.get("desc", old.get("desc") or ""),
         }
+        from service.sre_pilot import number
+        number(body["target"], 1, 99.99999)
+        if type(body["window_days"]) is not int or not 1 <= body["window_days"] <= 90:
+            raise ValueError("窗口必须是 1–90 天的整数")
+        if body["sli_type"] not in ("availability", "latency", "error_rate"):
+            raise ValueError("不支持的 SLI 类型")
+        body["version"] = old.get("version", 0) + 1
+        body["effective_at"] = _now()
         e = self.save_entity(tenant, "slo", body, user)
         return {"ok": True, "slo": self._slo_status(tenant, e)}
 
@@ -246,12 +263,12 @@ class SREMixin:
         p = self.sre_params(tenant)
         rows = [self._slo_status(tenant, s) for s in self.entities(tenant, "slo")]
         for r in rows:
-            if r.get("actual") is None:
-                r["burn_alert"] = "无数据"
-            elif r["burn_rate"] >= p["burn_urgent"]:
-                r["burn_alert"] = "紧急(1小时耗尽预算)"
-            elif r["burn_rate"] >= p["burn_high"]:
-                r["burn_alert"] = "高危(快速燃尽)"
+            if r["quality"] != "fresh":
+                r["burn_alert"] = r["status"]
+            elif r["severity"] == "page":
+                r["burn_alert"] = "紧急(双窗口燃尽)"
+            elif r["severity"] == "ticket":
+                r["burn_alert"] = "工单(双窗口燃尽)"
             else:
                 r["burn_alert"] = "正常"
         return {"burns": rows, "thresholds": {
@@ -455,13 +472,13 @@ class SREMixin:
                             "system": ctx.get("system", pb.get("name")),
                             "level": a.get("level", "严重"),
                             "title": a.get("title") or ctx.get("title", pb.get("name")),
-                            "message": "自动化剧本触发通知"}], user)
-                        rec.update(status="done", detail="已通过订阅路由分发",
+                            "message": "自动化剧本触发通知"}])
+                        rec.update(status="queued", detail="已提交订阅路由，送达结果见通知记录",
                                    output="notifications=%s" % made)
                     except Exception as e:
                         rec.update(status="error", detail=str(e)[:120])
                 else:
-                    rec.update(status="done", detail="通知服务未配置（模拟）")
+                    rec.update(status="unconfigured", detail="通知服务未配置")
             elif atype == "ticket":
                 if getattr(self, "tickets", None):
                     t = self.tickets.create(tenant, a.get("title") or pb.get("name"),
@@ -471,7 +488,7 @@ class SREMixin:
                     rec.update(status="done", detail="已生成处置工单",
                                output="ticket_id=%s" % t.id)
                 else:
-                    rec.update(status="done", detail="工单服务未配置（模拟）")
+                    rec.update(status="unconfigured", detail="工单服务未配置")
             elif atype in ("http", "webhook"):
                 rec.update(status="simulated",
                            detail="模拟调用 %s %s" % (a.get("method", "GET"), a.get("url")),
@@ -485,9 +502,15 @@ class SREMixin:
         rid = "run:%s:%s" % (tenant, _uid("run", tenant, now))
         done = sum(1 for s in steps if s["status"] == "done")
         sim = sum(1 for s in steps if s["status"] == "simulated")
+        states = {step["status"] for step in steps}
+        status = ("failed" if "error" in states else "unconfigured" if "unconfigured" in states
+                  else "simulated" if "simulated" in states else "queued" if "queued" in states
+                  else "success" if states == {"done"} else "skipped")
         rec_entity = {
             "id": rid, "playbook_id": pb.get("id"), "playbook": pb.get("name"),
-            "trigger": ctx.get("trigger", "manual"), "status": "success",
+            "trigger": ctx.get("trigger", "manual"), "status": status,
+            "execution_mode": "simulated" if sim else "platform_actions",
+            "actor": user,
             "started": now, "finished": now, "steps": steps,
             "summary": "完成 %d 步，模拟 %d 步" % (done, sim),
             "context": ctx,
@@ -551,7 +574,7 @@ class SREMixin:
         recent = self.entities(tenant, "sre_policy_alert", limit=500)
         fired, matched = [], 0
         for b in burns:
-            if b.get("actual") is None:
+            if b.get("actual") is None or b.get("quality") != "fresh":
                 continue
             for pol in policies:
                 sf = (pol.get("slo_filter") or "").strip()
@@ -562,7 +585,10 @@ class SREMixin:
                     continue
                 burn_th = float(pol.get("burn_threshold") or 6)
                 budget_th = float(pol.get("budget_remaining_below") or 0)
-                hit_burn = (b.get("burn_rate") or 0) >= burn_th
+                pair = ("5m", "1h") if burn_th >= 14.4 else ("30m", "6h")
+                short, long = pol.get("short_window", pair[0]), pol.get("long_window", pair[1])
+                values = [b.get("windows", {}).get(window, {}).get("burn") for window in (short, long)]
+                hit_burn = all(value is not None and value >= burn_th for value in values)
                 hit_budget = budget_th > 0 and (b.get("error_budget_remaining") or 0) <= budget_th
                 if not (hit_burn or hit_budget):
                     continue

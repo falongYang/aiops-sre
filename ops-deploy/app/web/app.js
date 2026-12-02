@@ -801,6 +801,8 @@ async function renderView(module, sub, params){
     const q4 = new URLSearchParams();
     q4.set("tab", v.tab || v.focus || "sre-slo");
     q4.set("solo", "SRE");
+    const shareCode = new URLSearchParams(location.search).get("sharecode");
+    if(shareCode) q4.set("sharecode", shareCode);
     viewEl.innerHTML=`<iframe class="screen-wrap" src="/ops-console?${q4.toString()}" frameborder="0"></iframe>`;
     return;
   }

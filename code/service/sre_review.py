@@ -24,7 +24,7 @@ def review_incidents(incidents, start, end):
     acknowledgements, recoveries, pending = [], [], []
     for incident in incidents:
         timeline = {entry["state"]: entry["ts"]
-                    for entry in incident["timeline"] if entry["ts"] < end}
+                    for entry in incident["timeline"] if entry["ts"] < end and not entry.get("event")}
         origin = timeline.get("open")
         if origin is not None and origin >= start:
             opened += 1
@@ -35,6 +35,8 @@ def review_incidents(incidents, start, end):
                 recoveries.append(timeline["resolved"] - origin)
         if "closed" in timeline:
             for action in incident["actions"]:
+                if action.get("created_at", 0) >= end:
+                    continue
                 completed = action.get("completed_at")
                 if completed is None or completed >= end:
                     pending.append({"incident": incident["ref"], "owner": action["owner"],

@@ -174,7 +174,7 @@ def main():
     t.start()
 
     port = int(os.environ.get("PORT", "8080"))
-    server = OpsHTTPServer(("0.0.0.0", port), api.Handler)
+    server = OpsHTTPServer((os.environ.get("OPS_BIND", "0.0.0.0"), port), api.Handler)
     print("=" * 56)
     print("  智能运维监控平台 (Intelligent Ops Monitoring Platform)")
     print("  运行地址: http://localhost:%d/" % port)

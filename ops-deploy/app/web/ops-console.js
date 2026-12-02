@@ -53,6 +53,7 @@
     var q = e.target.closest ? e.target.closest(".qm") : null;
     if (q) $("glosstip").style.display = "none";
   });
+  var shareCode = new URLSearchParams(location.search).get("sharecode");
   async function api(path, opts) {
     opts = opts || {};
     var init = { credentials: "same-origin", headers: {} };
@@ -61,7 +62,9 @@
       init.headers["Content-Type"] = "application/json";
       init.body = JSON.stringify(opts.body);
     }
-    var r = await fetch(path, init);
+    var url = new URL(path, location.origin);
+    if (shareCode && url.origin === location.origin) url.searchParams.set("sharecode", shareCode);
+    var r = await fetch(url, init);
     var j = await r.json().catch(function () { return {}; });
     if (!r.ok) throw new Error(j.error || ("HTTP " + r.status));
     return j;
@@ -882,7 +885,11 @@
         remaining: (s.error_budget_remaining == null ? "-" : s.error_budget_remaining + "%"),
         burn: s.burn_rate, status: s.status };
     });
-    var html = cards([["SLO 总数", slos.length, "个"], ["风险 SLO", atRisk, "个"],
+    var pilotParams = new URLSearchParams({embedded: "1"});
+    if (shareCode) pilotParams.set("sharecode", shareCode);
+    var html = '<details><summary>服务可靠性工作台</summary><iframe title="服务可靠性工作台" loading="lazy" ' +
+      'style="width:100%;height:75vh;border:0" src="/static/sre-pilot.html?' + esc(pilotParams.toString()) +
+      '"></iframe></details>' + cards([["SLO 总数", slos.length, "个"], ["风险 SLO", atRisk, "个"],
       ["平均达标率", avgAt.toFixed(2) + "%", "窗口内"]]) +
       panel("服务等级目标 SLO 与错误预算",
         "SLI 由平台指标实时计算；错误预算" + qm("预算总额 = 100% − 目标\n实际坏比 = 100% − 实际SLI\n已消耗 = 实际坏比 / 预算总额\n剩余 = max(0, 1 − 已消耗)\n剩余≤0 耗尽 / <0.25 高风险 / <0.5 中风险 / 否则健康") +

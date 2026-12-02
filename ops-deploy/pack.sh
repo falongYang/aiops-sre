@@ -27,7 +27,7 @@ APP="$SCRIPT_DIR/app"
 mkdir -p "$APP"
 if command -v rsync >/dev/null 2>&1; then
   rsync -a --delete \
-    --exclude='data' --exclude='__pycache__' --exclude='*.pyc' \
+    --exclude='/data' --exclude='__pycache__' --exclude='*.pyc' --exclude='._*' \
     --exclude='.genie' --exclude='.ops.*' \
     --exclude='docker-compose.yml' --exclude='docker-compose.dataflow.yml' \
     --exclude='Dockerfile' --exclude='.dockerignore' --exclude='DOCKER部署说明.md' \
@@ -44,10 +44,11 @@ chmod +x "$SCRIPT_DIR/install.sh" "$SCRIPT_DIR/start.sh" "$SCRIPT_DIR/pack.sh" "
 # 3) 直接从父目录打包（排除版本库/缓存），无需临时目录删除
 mkdir -p "$OUT"
 rm -f "$OUT/$NAME.tar.gz" 2>/dev/null || true
-tar -czf "$OUT/$NAME.tar.gz" -C "$PARENT" \
+COPYFILE_DISABLE=1 tar -czf "$OUT/$NAME.tar.gz" -C "$PARENT" \
   --exclude="$PKG_NAME/.git" \
   --exclude='__pycache__' \
   --exclude='*.pyc' \
+  --exclude='._*' \
   --exclude='.ops.*' \
   --exclude='.genie' \
   "$PKG_NAME"

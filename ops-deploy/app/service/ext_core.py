@@ -293,6 +293,8 @@ class CoreMixin:
         old = self.repo.cmdb_get("ext_entities", eid) or {}
         if old.get("tenant") not in (None, tenant):
             raise ValueError("无权修改其他租户的对象")
+        if old and old.get("kind") != kind:
+            raise ValueError("对象类型不匹配")
         data = _jload(old.get("data"), {})
         if not isinstance(data, dict):
             data = {}
