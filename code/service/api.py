@@ -224,7 +224,10 @@ _AI_READ_LIKE = ("/api/ext/ai/chat", "/api/ext/ai/selftest", "/api/ext/sre/pilot
                  "/api/ext/sre/pilot/toil_entry_list", "/api/ext/sre/pilot/toil_automation_list",
                  "/api/ext/sre/pilot/toil_summary", "/api/ext/sre/pilot/toil_snapshot",
                  "/api/ext/sre/pilot/report_generate", "/api/ext/sre/pilot/report_snapshot_get",
-                 "/api/ext/sre/pilot/report_snapshots_list")
+                 "/api/ext/sre/pilot/report_snapshots_list",
+                 "/api/ext/sre/pilot/drill_report", "/api/ext/sre/pilot/drill_plan_get",
+                 "/api/ext/sre/pilot/fault_report", "/api/ext/sre/pilot/perf_index_plan",
+                 "/api/ext/sre/pilot/perf_measure", "/api/ext/sre/pilot/perf_report")
 
 
 def _collector_dispatch(handler,method,path,qs,payload):
@@ -374,6 +377,32 @@ _SRE_ACCESS = {
     ("GET","report_snapshot_get"):"sre_health:read",
     ("POST","report_export"):"sre_health:read",
     ("GET","report_snapshots_list"):"sre_health:read",
+    # Stage 27 — deployment-recovery drill: plan/record/snapshot/verify writes,
+    # plan_get/report are reads. All are local recorders; no real host I/O.
+    ("POST","drill_plan"):"sre_source:configure",
+    ("GET","drill_plan_get"):"sre_health:read",
+    ("POST","drill_record"):"sre_source:configure",
+    ("POST","drill_snapshot"):"sre_source:configure",
+    ("POST","drill_verify"):"sre_source:configure",
+    ("GET","drill_report"):"sre_health:read",
+    ("POST","drill_report"):"sre_health:read",
+    # Stage 29 — fault injection/rollback recorder + deterministic simulator.
+    # Writes need configure; report is a read. Production targets need explicit
+    # OPS_SRE_FAULT_TARGETS config, otherwise status=external_blocker (no fake success).
+    ("POST","fault_inject"):"sre_source:configure",
+    ("POST","fault_simulate"):"sre_source:configure",
+    ("POST","fault_compare"):"sre_source:configure",
+    ("POST","fault_rollback"):"sre_source:configure",
+    ("GET","fault_report"):"sre_health:read",
+    ("POST","fault_report"):"sre_health:read",
+    # Stage 26 — performance & concurrency: index_plan/report are reads;
+    # indexes_apply/cas_probe mutate local state (need configure). perf_measure
+    # is evaluation-only over caller samples (no real load test).
+    ("GET","perf_index_plan"):"sre_health:read",
+    ("POST","perf_indexes_apply"):"sre_source:configure",
+    ("POST","perf_measure"):"sre_health:read",
+    ("POST","perf_report"):"sre_health:read",
+    ("POST","perf_cas_probe"):"sre_source:configure",
 }
 
 

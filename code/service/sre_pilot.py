@@ -171,6 +171,14 @@ class Pilot:
         # modules, no I/O in constructors (only platform repo is referenced).
         self.toil = ToilService(self, platform=self.platform, clock=self.clock)
         self.report = ReportService(self, platform=self.platform, clock=self.clock)
+        # Stage 27/29: deployment-recovery drill & fault-injection/rollback.
+        # Self-contained recorders/simulators; no real external I/O in constructors.
+        from service.sre_drill import DrillService
+        from service.sre_faults import FaultService
+        from service.sre_performance import PerformanceService
+        self.drill = DrillService(self, platform=self.platform, clock=self.clock)
+        self.faults = FaultService(self, platform=self.platform, clock=self.clock)
+        self.performance = PerformanceService(self, platform=self.platform, clock=self.clock)
 
     def _init_automation(self):
         """Stage 19/20: inert runbook registry plus injected, sandbox-first executors.
@@ -670,6 +678,23 @@ class Pilot:
                              "credential_rotate", "credential_check")
         if action in lifecycle_actions:
             return self.lifecycle.handle(method, action, tenant, user, payload, now)
+        # Stage 27: deployment-recovery drill plan/record/snapshot/verify/report.
+        drill_actions = ("drill_plan", "drill_plan_get", "drill_record",
+                         "drill_snapshot", "drill_verify", "drill_report")
+        if action in drill_actions:
+            return self.drill.handle(method, action, tenant, user, payload, now)
+        # Stage 29: fault-injection/rollback recorder + deterministic simulator.
+        # Never performs real injection; production targets need explicit config.
+        fault_actions = ("fault_inject", "fault_simulate", "fault_compare",
+                         "fault_rollback", "fault_report")
+        if action in fault_actions:
+            return self.faults.handle(method, action, tenant, user, payload, now)
+        # Stage 26: performance & concurrency hardening (bounded queries, index
+        # plan, load model, CAS probe). Local-substitute; no real load testing.
+        perf_actions = ("perf_index_plan", "perf_indexes_apply", "perf_measure",
+                        "perf_report", "perf_cas_probe")
+        if action in perf_actions:
+            return self.performance.handle(method, action, tenant, user, payload, now)
         # Stage 15: postmortem & remediation management (all via ext_entities).
         # NOTE: ``action_add``/``action_complete`` collide with the legacy
         # incident-action verbs in write() below. Discriminate on the presence
