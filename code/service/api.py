@@ -2,6 +2,7 @@
 """HTTP API 层：路由分发、会话鉴权、RBAC 拦截、静态资源、兼容旧指标接口。"""
 import json
 import os
+import re
 import time
 import urllib.parse
 import http.cookies
@@ -215,9 +216,31 @@ _AI_READ_LIKE = ("/api/ext/ai/chat", "/api/ext/ai/selftest", "/api/ext/sre/pilot
 
 
 def _collector_dispatch(handler,method,path,qs,payload):
-    """A machine credential is an exclusive principal, never a Cookie fallback."""
+    """A machine credential is an exclusive principal, never a Cookie fallback.
+
+    Only requests carrying a *real* collector credential (Bearer srec.<id>.<secret>)
+    are handled here.  Generic Authorization headers (e.g. injected by a reverse
+    proxy / share gateway) and ordinary session cookies must fall through to the
+    regular auth path, so the portal and health checks keep working behind such
+    gateways and session-based RBAC still yields its usual 401/403 responses.
+    """
     authorization=handler.headers.get("Authorization", "")
-    if not authorization or not (authorization.lower().startswith("bearer") or path.startswith("/api/ext/sre/pilot/")):
+    # Pages and static assets are public; a gateway-injected Authorization header
+    # must never block the portal, its HTML pages or /static/* resources.
+    if not path.startswith("/api/"):
+        return False
+    if not re.match(r'^Bearer\s+srec\.', authorization, re.I):
+        # A Bearer principal is exclusive: it must not silently fall back to a
+        # session Cookie.  Any non-collector Bearer on an API route is rejected
+        # outright (reverse-proxy/share-gateway headers are excluded by the
+        # caller via OPS_TRUSTED_BEARER_PREFIX, see below).
+        trusted=os.environ.get("OPS_TRUSTED_BEARER_PREFIX", "")
+        if (authorization and trusted
+                and authorization.lower().startswith(trusted.lower())):
+            return False
+        if authorization:
+            _send_json(handler,401,{"error":"无效或已撤销的采集凭证"})
+            return True
         return False
     from service.sre_collectors import CollectorError
     from service.sre_catalog import CatalogError
@@ -463,6 +486,8 @@ class Handler(BaseHTTPRequestHandler):
         parsed = urllib.parse.urlparse(self.path)
         path = parsed.path
         qs = urllib.parse.parse_qs(parsed.query)
+        if path == "/api/health":
+            return _send_json(self, 200, {"status": "ok"})
         if _collector_dispatch(self,"GET",path,qs,{}):
             return
 
