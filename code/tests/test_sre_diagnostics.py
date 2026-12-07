@@ -69,11 +69,13 @@ class DiagnosticsTests(unittest.TestCase):
             d.export_package(dict(package, sha256="0" * 64), can_export=lambda t, s: True)
 
     def test_recursion_and_nested_redaction(self):
-        payload = {"a": {"api_key": "x", "nested": [{"password": "y", "value": 7}]}}
+        payload = {"a": {"api_key": "x", "nested": [{"password": "y", "value": 7}]},
+                   "url": "/x?token=secret-value&page=2"}
         cleaned = d.redact(payload)
         self.assertEqual(cleaned["a"]["api_key"], d.REDACTED)
         self.assertEqual(cleaned["a"]["nested"][0]["password"], d.REDACTED)
         self.assertEqual(cleaned["a"]["nested"][0]["value"], 7)
+        self.assertEqual(cleaned["url"], "/x?token=" + d.REDACTED + "&page=2")
 
 
 if __name__ == "__main__":

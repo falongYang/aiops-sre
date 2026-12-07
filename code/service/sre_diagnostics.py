@@ -20,7 +20,17 @@ SENSITIVE_KEYS = re.compile(
     r"private[_-]?key|access[_-]?key|signature)", re.I)
 SENSITIVE_VALUE = re.compile(
     r"(?:Bearer\s+|srec\.|eyJ[A-Za-z0-9_-]{10,})", re.I)
+SENSITIVE_PARAM = re.compile(
+    r"(?i)(password|passwd|secret|token|credential|api[_-]?key|access[_-]?key|signature)=[^&\s]+")
 REDACTED = "[已脱敏]"
+
+
+def _redact_string(value):
+    """Redact embedded credentials and sensitive URL query parameters."""
+    if SENSITIVE_VALUE.search(value):
+        return REDACTED
+    # Strip secret-bearing query parameters while preserving the rest of the URL.
+    return SENSITIVE_PARAM.sub(lambda m: m.group(0).split("=", 1)[0] + "=" + REDACTED, value)
 
 
 def redact(value, depth=0):
@@ -42,7 +52,7 @@ def redact(value, depth=0):
     if isinstance(value, (list, tuple)):
         return [redact(item, depth + 1) for item in value]
     if isinstance(value, str):
-        return REDACTED if SENSITIVE_VALUE.search(value) else value
+        return _redact_string(value)
     if isinstance(value, (int, float, bool)) or value is None:
         return value
     return REDACTED
@@ -119,7 +129,7 @@ def build_package(registry, tenant, service, *, window, now, adapters=None,
             if not isinstance(item, dict):
                 raise DiagnosticError(kind + " 链接格式不合法")
             entry = {k: v for k, v in item.items()
-                     if k in ("url", "title", "ref", "ts", "source") and
+                     if k in ("url", "title", "ref", "ts", "source", "notes") and
                      isinstance(v, (str, int, float, bool))}
             if not entry.get("url") and not entry.get("ref"):
                 raise DiagnosticError(kind + " 链接缺少定位信息")

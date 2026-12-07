@@ -212,7 +212,8 @@ def _cmdb_dispatch(handler, method, path, qs, payload):
 # 模板管理与用量清空仍是写操作，保持 ext:admin。
 _AI_READ_LIKE = ("/api/ext/ai/chat", "/api/ext/ai/selftest", "/api/ext/sre/pilot/sli_preview",
                  "/api/ext/sre/pilot/slo_policy_preview", "/api/ext/sre/pilot/burn_policy_simulate",
-                 "/api/ext/sre/pilot/burn_policy_diff", "/api/ext/sre/pilot/alert_noise_preview")
+                 "/api/ext/sre/pilot/burn_policy_diff", "/api/ext/sre/pilot/alert_noise_preview",
+                 "/api/ext/sre/pilot/diagnostic_package")
 
 
 def _collector_dispatch(handler,method,path,qs,payload):
@@ -297,6 +298,7 @@ _SRE_ACCESS = {
     ("POST","observation_collect"):"sre_source:collect",
     ("POST","sample"):"sre_sample:write",
     ("GET","observation_health"):"sre_health:read",
+    ("POST","diagnostic_package"):"sre_health:read",
 }
 
 
@@ -356,7 +358,7 @@ def _ext_dispatch(handler, method, path, qs, payload):
                 obj=svc.sre_pilot.collectors.health_projection(obj)
         else:
             code, obj = svc.api_post(path, payload, s)
-            if action not in ("sli_preview","slo_policy_preview","burn_policy_simulate","burn_policy_diff","alert_noise_preview") and not (
+            if action not in ("sli_preview","slo_policy_preview","burn_policy_simulate","burn_policy_diff","alert_noise_preview","diagnostic_package") and not (
                     action in ("service_archive","sli_target","slo_policy","burn_policy","burn_evaluate",
                                "alert_event","maintenance_window","maintenance_cancel","notification_provider",
                                "notification_key_activate","notification_key_rotate","notification_key_revoke") and obj.get('replayed')):

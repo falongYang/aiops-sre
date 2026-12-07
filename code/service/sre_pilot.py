@@ -151,6 +151,75 @@ class Pilot:
         self.burns = BurnPolicies(self)
         self.alerts = Alerts(self)
         self.notifications = Notifications(self)
+        self._init_diagnostics()
+
+    def _init_diagnostics(self):
+        """Stage 18: register only read-only adapters over trusted local data."""
+        from service.sre_diagnostics import AdapterRegistry
+
+        registry = AdapterRegistry()
+
+        def metric_points(tenant, service, window, now):
+            rows = self.rows(tenant, "sample", service, window["from"], window["to"] + 1)
+            return [{"ts": r["ts"], "sli": r.get("sli"), "good": r["good"],
+                     "total": r["total"], "source": r.get("source")} for r in rows]
+
+        def log_refs(tenant, service, window, now):
+            rows = self.rows(tenant, "evidence", service, window["from"], window["to"] + 1)
+            return [{"ts": r["ts"], "kind": r.get("evidence_type"),
+                     "summary": r.get("summary"), "reference": r.get("reference")} for r in rows]
+
+        def topology(tenant, service, window, now):
+            row = self.get(tenant, "service", service)
+            if row is None:
+                return {"service": service, "dependencies": [], "state": "absent"}
+            return {"service": service, "code": row["code"],
+                    "dependencies": list(row.get("dependencies", [])),
+                    "lifecycle": row.get("lifecycle", "active"),
+                    "owner": row.get("owner", ""), "environment": row.get("environment", "")}
+
+        def observation_health(tenant, service, window, now):
+            return [{"source": s.get("code", s.get("name")), "health": s.get("health")}
+                    for s in self.observations.list(tenant, service, now)]
+
+        registry.register("metrics", metric_points)
+        registry.register("logs", log_refs)
+        registry.register("topology", topology)
+        registry.register("observation_sources", observation_health)
+        self.diagnostics = registry
+
+    def diagnostic_package(self, tenant, service, payload, now, user):
+        """Stage 18 — build a sanitized, read-only evidence package."""
+        from service.sre_diagnostics import build_package
+
+        window = payload.get("window") or {}
+        if not isinstance(window, dict):
+            raise ValueError("证据窗口不合法")
+        for key in ("from", "to"):
+            if key not in window:
+                raise ValueError("证据窗口缺少 " + key)
+            value = window[key]
+            if type(value) not in (int, float) or not (now - 90 * 86400) <= value <= now:
+                raise ValueError("证据窗口超出可回溯范围")
+        try:
+            start, end = float(window["from"]), float(window["to"])
+        except (ValueError, TypeError):
+            raise ValueError("证据窗口不合法") from None
+        if end < start:
+            raise ValueError("证据窗口结束早于开始")
+        names = payload.get("adapters") or list(self.diagnostics.names())
+        if not isinstance(names, list) or not all(isinstance(n, str) for n in names):
+            raise ValueError("适配器清单不合法")
+        row = self.get(tenant, "service", service)
+        if row is None:
+            raise ValueError("服务未登记")
+        return build_package(
+            self.diagnostics, tenant, service,
+            window={"from": start, "to": end}, now=now, adapters=names,
+            metric_links=payload.get("metric_links"), log_links=payload.get("log_links"),
+            topology=payload.get("topology_snapshot"), actor=user,
+            budget=payload.get("budget"), max_links=50,
+        )
 
     def key(self, tenant, kind, external):
         raw = json.dumps([tenant, kind, external]).encode()
@@ -407,6 +476,10 @@ class Pilot:
             # The adapter holds its own per-source lock. Network I/O must not
             # block the global incident/sample lock or unrelated services.
             return self.observations.handle(method, action, tenant, user, payload, now)
+        # Stage 18: read-only diagnostic package. No writes, no external I/O.
+        if action == "diagnostic_package" and method == "POST":
+            service_id = identifier(payload.get("service"))
+            return self.diagnostic_package(tenant, service_id, payload, now, user)
         with self.lock:
             if method == "GET" and action == "services":
                 return self.catalog.legacy_list(tenant,payload.get('include_archived')=='1')
