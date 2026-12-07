@@ -215,7 +215,16 @@ _AI_READ_LIKE = ("/api/ext/ai/chat", "/api/ext/ai/selftest", "/api/ext/sre/pilot
                  "/api/ext/sre/pilot/burn_policy_diff", "/api/ext/sre/pilot/alert_noise_preview",
                  "/api/ext/sre/pilot/diagnostic_package",
                  "/api/ext/sre/pilot/runbook_precheck", "/api/ext/sre/pilot/runbook_dry_run",
-                 "/api/ext/sre/pilot/approval_plan", "/api/ext/sre/pilot/capacity_analysis")
+                 "/api/ext/sre/pilot/approval_plan", "/api/ext/sre/pilot/capacity_analysis",
+                 "/api/ext/sre/pilot/release_gate_policy", "/api/ext/sre/pilot/release_gate_policies",
+                 "/api/ext/sre/pilot/release_gate_evaluate", "/api/ext/sre/pilot/release_permit_check",
+                 "/api/ext/sre/pilot/release_exemption", "/api/ext/sre/pilot/release_audit",
+                 "/api/ext/sre/pilot/audit_chain", "/api/ext/sre/pilot/credential_check",
+                 "/api/ext/sre/pilot/archive_restore",
+                 "/api/ext/sre/pilot/toil_entry_list", "/api/ext/sre/pilot/toil_automation_list",
+                 "/api/ext/sre/pilot/toil_summary", "/api/ext/sre/pilot/toil_snapshot",
+                 "/api/ext/sre/pilot/report_generate", "/api/ext/sre/pilot/report_snapshot_get",
+                 "/api/ext/sre/pilot/report_snapshots_list")
 
 
 def _collector_dispatch(handler,method,path,qs,payload):
@@ -333,6 +342,38 @@ _SRE_ACCESS = {
     # ext gate here is the coarse outer layer.
     ("POST","delivery_ingest"):"sre_source:configure",
     ("GET","delivery_metrics"):"sre_health:read",
+    # Stage 16 — release gate: evaluation reads, publication/permit/exemption writes.
+    ("POST","release_gate_policy"):"sre_source:configure",
+    ("GET","release_gate_policy"):"sre_health:read",
+    ("GET","release_gate_policies"):"sre_health:read",
+    ("POST","release_gate_evaluate"):"sre_health:read",
+    ("POST","release_permit"):"sre_source:configure",
+    ("POST","release_permit_check"):"sre_health:read",
+    ("POST","release_exemption"):"sre_source:configure",
+    ("GET","release_exemption"):"sre_health:read",
+    ("GET","release_audit"):"sre_health:read",
+    # Stage 25 — lifecycle: audit/archive/credential reads, mutations write.
+    ("GET","audit_chain"):"sre_health:read",
+    ("POST","archive"):"sre_source:configure",
+    ("POST","archive_restore"):"sre_health:read",
+    ("POST","deletion_request"):"sre_source:configure",
+    ("POST","credential_register"):"sre_source:configure",
+    ("POST","credential_rotate"):"sre_source:configure",
+    ("POST","credential_check"):"sre_health:read",
+    ("GET","credential_check"):"sre_health:read",
+    # Stage 22 — toil: writes need sre_source:configure; reads health.
+    ("POST","toil_entry_add"):"sre_source:configure",
+    ("GET","toil_entry_list"):"sre_health:read",
+    ("POST","toil_automation_add"):"sre_source:configure",
+    ("GET","toil_automation_list"):"sre_health:read",
+    ("GET","toil_summary"):"sre_health:read",
+    ("POST","toil_snapshot"):"sre_source:configure",
+    # Stage 24 — report snapshots.
+    ("POST","report_generate"):"sre_health:read",
+    ("POST","report_snapshot_save"):"sre_source:configure",
+    ("GET","report_snapshot_get"):"sre_health:read",
+    ("POST","report_export"):"sre_health:read",
+    ("GET","report_snapshots_list"):"sre_health:read",
 }
 
 
@@ -395,7 +436,9 @@ def _ext_dispatch(handler, method, path, qs, payload):
             if action not in ("sli_preview","slo_policy_preview","burn_policy_simulate","burn_policy_diff","alert_noise_preview","diagnostic_package","runbook_precheck","runbook_dry_run","approval_plan","capacity_analysis") and not (
                     action in ("service_archive","sli_target","slo_policy","burn_policy","burn_evaluate",
                                "alert_event","maintenance_window","maintenance_cancel","notification_provider",
-                               "notification_key_activate","notification_key_rotate","notification_key_revoke") and obj.get('replayed')):
+                               "notification_key_activate","notification_key_rotate","notification_key_revoke",
+                               "release_gate_policy","release_permit","release_exemption",
+                               "archive","credential_rotate","deletion_request") and obj.get('replayed')):
                 APP["iam"].audit(s["user"], "ext:" + path.rsplit("/", 1)[-1],
                                  path[:120], module="ext",
                                  target=str(payload.get("id") or payload.get("name") or "")[:80])

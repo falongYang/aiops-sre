@@ -75,6 +75,14 @@ class ReleaseGateTests(unittest.TestCase):
     def audit_events(self):
         return self.rows('release_audit')
 
+    def exemption_policy(self, event='pe', approvals_required=2, max_validity_seconds=600):
+        # 燃尽决策要求 clear 且无燃尽策略 -> 正常准入为 hold，才允许走豁免分支
+        return self.policy(event=event, rules=dict(
+            require_release_proceed=True, require_burn_decision='clear',
+            permit_validity_seconds=300),
+            exemption=dict(approvals_required=approvals_required,
+                           max_validity_seconds=max_validity_seconds))
+
     # ---------- versioned policy ----------
 
     def test_policy_publish_cas_request_replay_and_no_fabrication(self):
@@ -148,7 +156,8 @@ class ReleaseGateTests(unittest.TestCase):
         self.assertEqual(result['quality'], 'fresh')
         self.assertEqual(result['execution_mode'], 'evaluation_only')
         self.assertEqual(result['policy_ref']['revision'], 1)
-        self.assertEqual(result['slo_version'], self.service['slo_version'])
+        self.assertEqual(result['slo_version'],
+                         self.pilot.get('hq', 'service', 'checkout')['slo_version'])
         # 评估只评估，不触发部署、通知或事件写入
         self.assertEqual(self.sent, [])
         self.assertEqual(self.pilot.rows('hq', 'deployment', 'checkout'), [])
@@ -177,7 +186,7 @@ class ReleaseGateTests(unittest.TestCase):
         self.assertEqual(permit['execution_mode'], 'evaluation_only')
         replay = self.handle('POST', 'release_permit', 'tester', self.event())
         self.assertTrue(replay['replayed'])
-        self.assertEqual(replay['permit']['code'], permit['code'])
+        self.assertEqual(replay['permit']['permit_id'], permit['permit_id'])
         self.assertEqual(len(self.rows('release_permit')), 1)
         self.assertEqual(len(self.audit_events()), 1)
 
@@ -212,14 +221,14 @@ class ReleaseGateTests(unittest.TestCase):
 
         with ThreadPoolExecutor(max_workers=2) as pool:
             duplicates = list(pool.map(same, ('a', 'b')))
-        self.assertEqual(len({r['permit']['code'] for r in duplicates}), 1)
+        self.assertEqual(len({r['permit']['permit_id'] for r in duplicates}), 1)
         self.assertEqual(len(self.rows('release_permit')), 3)
         self.assertEqual(len(self.audit_events()), 3)
 
     def test_permit_check_rejects_expiry_and_version_mismatch(self):
         self.policy()
         issued = self.handle('POST', 'release_permit', 'tester', self.event())
-        permit_id = issued['permit']['code']
+        permit_id = issued['permit']['permit_id']
         ok = self.handle('POST', 'release_permit_check', 'tester',
                          dict(service='checkout', permit_id=permit_id, version='v1'))
         self.assertTrue(ok['valid'])
@@ -238,7 +247,7 @@ class ReleaseGateTests(unittest.TestCase):
     def test_permit_invalidated_by_policy_change(self):
         self.policy()
         issued = self.handle('POST', 'release_permit', 'tester', self.event())
-        permit_id = issued['permit']['code']
+        permit_id = issued['permit']['permit_id']
         self.f.now += 1
         self.policy(event='p2', expected=1)
         checked = self.handle('POST', 'release_permit_check', 'tester',
@@ -249,7 +258,7 @@ class ReleaseGateTests(unittest.TestCase):
     def test_permit_tenant_isolation(self):
         self.policy()
         issued = self.handle('POST', 'release_permit', 'tester', self.event())
-        permit_id = issued['permit']['code']
+        permit_id = issued['permit']['permit_id']
         self.assertEqual(self.rows('release_permit'), [issued['permit']])
         # 其他租户看不到许可，也不能用该许可通过检查
         other = self.handle('POST', 'release_permit_check', 'tester',
@@ -269,7 +278,7 @@ class ReleaseGateTests(unittest.TestCase):
         return payload
 
     def test_exemption_dual_person_requires_two_distinct_approvers(self):
-        self.policy(exemption=dict(approvals_required=2, max_validity_seconds=3600))
+        self.exemption_policy(max_validity_seconds=3600)
         payload = self.exemption_payload(approvals=[
             dict(actor='viewer_wang'), dict(actor='admin')])
         result = self.handle('POST', 'release_exemption', 'ops_admin', payload)
@@ -284,7 +293,7 @@ class ReleaseGateTests(unittest.TestCase):
         self.assertEqual(len(approvals), 2)
 
     def test_exemption_independent_permission_single_actor(self):
-        self.policy(exemption=dict(approvals_required=2, max_validity_seconds=600))
+        self.exemption_policy(max_validity_seconds=600)
         result = self.handle('POST', 'release_exemption', 'admin',
                              self.exemption_payload())
         self.assertEqual(result['mode'], 'independent_permission')
@@ -293,7 +302,7 @@ class ReleaseGateTests(unittest.TestCase):
         self.assertEqual(len(self.rows('release_exemption')), 1)
 
     def test_exemption_insufficient_authorization_rejected_and_audited(self):
-        self.policy(exemption=dict(approvals_required=2, max_validity_seconds=600))
+        self.exemption_policy(max_validity_seconds=600)
         # 单人审批
         with self.assertRaises(CatalogError):
             self.handle('POST', 'release_exemption', 'ops_admin',
@@ -308,13 +317,14 @@ class ReleaseGateTests(unittest.TestCase):
                             for e in self.audit_events()))
 
     def test_exemption_rejected_when_normal_gate_would_proceed(self):
+        # 正常准入可 proceed 的场合不允许申请紧急豁免
         self.policy()
         with self.assertRaises(CatalogError):
             self.handle('POST', 'release_exemption', 'admin', self.exemption_payload())
         self.assertEqual(self.rows('release_exemption'), [])
 
     def test_exemption_expiry_invalidation(self):
-        self.policy(exemption=dict(approvals_required=2, max_validity_seconds=60))
+        self.exemption_policy(max_validity_seconds=60)
         result = self.handle('POST', 'release_exemption', 'admin',
                              self.exemption_payload())
         valid = self.handle('GET', 'release_exemption', 'tester',
@@ -327,7 +337,7 @@ class ReleaseGateTests(unittest.TestCase):
         self.assertIn('exemption_expired', expired['reasons'])
 
     def test_exemption_tenant_isolation_and_audit_completeness(self):
-        self.policy(exemption=dict(approvals_required=2, max_validity_seconds=600))
+        self.exemption_policy(max_validity_seconds=600)
         result = self.handle('POST', 'release_exemption', 'admin',
                              self.exemption_payload())
         self.assertEqual(self.pilot.rows('prov-a', 'release_exemption', 'checkout'), [])

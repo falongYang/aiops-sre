@@ -157,8 +157,20 @@ class Pilot:
         # no new tables, no external I/O from their constructors.
         from service.sre_review_ops import ReviewOps
         from service.sre_delivery import DeliveryService
+        from service.sre_release_gate import ReleaseGate
+        from service.sre_lifecycle import Lifecycle
+        from service.sre_toil import ToilService
+        from service.sre_report import ReportService
         self.review_ops = ReviewOps(self)
         self.delivery = DeliveryService(self, platform=self.platform, clock=self.clock)
+        # Stage 16/25: release gate & data lifecycle. All persistence via
+        # pilot.get/put/rows; no external I/O from constructors.
+        self.release_gate = ReleaseGate(self)
+        self.lifecycle = Lifecycle(self)
+        # Stage 22/24: Toil reliability & SRE report snapshots. Self-contained
+        # modules, no I/O in constructors (only platform repo is referenced).
+        self.toil = ToilService(self, platform=self.platform, clock=self.clock)
+        self.report = ReportService(self, platform=self.platform, clock=self.clock)
 
     def _init_automation(self):
         """Stage 19/20: inert runbook registry plus injected, sandbox-first executors.
@@ -645,13 +657,33 @@ class Pilot:
         # Stage 21: capacity/saturation analysis — read-only, no auto-scaling.
         if action == "capacity_analysis" and method == "POST":
             return self.capacity_analysis(tenant, payload, now)
+        # Stage 16: release gate — versioned policy, short-term permit, limited
+        # emergency exemption. Evaluation only, never executes deployment.
+        release_actions = ("release_gate_policy", "release_gate_policies",
+                           "release_gate_evaluate", "release_permit",
+                           "release_permit_check", "release_exemption", "release_audit")
+        if action in release_actions:
+            return self.release_gate.handle(method, action, tenant, user, payload, now)
+        # Stage 25: audit integrity, archive/restore, deletion & credential lifecycle.
+        lifecycle_actions = ("audit_chain", "archive", "archive_restore",
+                             "deletion_request", "credential_register",
+                             "credential_rotate", "credential_check")
+        if action in lifecycle_actions:
+            return self.lifecycle.handle(method, action, tenant, user, payload, now)
         # Stage 15: postmortem & remediation management (all via ext_entities).
+        # NOTE: ``action_add``/``action_complete`` collide with the legacy
+        # incident-action verbs in write() below. Discriminate on the presence
+        # of the stage15-only ``postmortem`` key so legacy incident actions keep
+        # working (backward compatibility — no regression of the closed loop).
         review_actions = ("postmortem_template_save", "postmortem_template_get",
                           "postmortem_template_list", "postmortem_create", "postmortem_get",
-                          "postmortem_update", "postmortem_submit", "action_add", "action_get",
-                          "action_list", "action_update", "action_complete", "action_followup",
+                          "postmortem_update", "postmortem_submit", "action_get",
+                          "action_list", "action_update", "action_followup",
                           "overdue_actions", "duplicate_link", "duplicates", "review_summary")
-        if action in review_actions:
+        if action in review_actions or (
+                action in ("action_add", "action_complete")
+                and ("postmortem" in payload or "evidence" in payload
+                     or "completion_note" in payload)):
             return self.review_ops.handle(method, action, tenant, user, payload)
         # Stage 17: CI delivery events & engineering-efficiency metrics.
         if action in ("delivery_ingest", "delivery_metrics"):
@@ -659,6 +691,14 @@ class Pilot:
             return self.delivery.handle(
                 action, tenant, user, payload, now=now_value,
                 service=payload.get("service"), days=payload.get("days"))
+        # Stage 22: Toil reliability (manual/measured split, estimates labelled).
+        if action in ("toil_entry_add", "toil_entry_list", "toil_automation_add",
+                      "toil_automation_list", "toil_summary", "toil_snapshot"):
+            return self.toil.handle(method, action, tenant, user, payload)
+        # Stage 24: SRE report snapshots & byte-identical export.
+        if action in ("report_generate", "report_snapshot_save", "report_snapshot_get",
+                      "report_export", "report_snapshots_list"):
+            return self.report.handle(method, action, tenant, user, payload)
         with self.lock:
             if method == "GET" and action == "services":
                 return self.catalog.legacy_list(tenant,payload.get('include_archived')=='1')

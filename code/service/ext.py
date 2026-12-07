@@ -307,7 +307,7 @@ class PlatformService(CoreMixin, AlertMixin, SysMixin, SREMixin, ConfigCenterMix
             return 200, self.sre_pilot.handle("GET", path[len(SRE_PILOT_PREFIX):], tenant,
                                               user, {"service": g("service"), "month": g("month"),
                                                      "source": g("source"), "from": g("from"), "to": g("to"),
-                                                     **{k:g(k) for k in ("lifecycle","owner","environment","label_key","label_value","limit","cursor","include_archived", "sli","window_mode","days","timezone","as_of","history","request_id","expected_version","reason","month","step_seconds","fingerprint","provider","delivery_id","book","run_id","version")}})
+                                                     **{k:g(k) for k in ("lifecycle","owner","environment","label_key","label_value","limit","cursor","include_archived", "sli","window_mode","days","timezone","as_of","history","request_id","expected_version","reason","month","step_seconds","fingerprint","provider","delivery_id","book","run_id","version","scope","credential_id","permit_id","window_days","snapshot_id","report_id","category")}})
 
         # 报表中心「汇总图表中心」：聚合各业务模块的原始汇总图表
         if path == "/api/ext/report/charts":
