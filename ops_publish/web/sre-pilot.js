@@ -62,9 +62,55 @@ async function request(path, payload, apiBase = base) {
   return body;
 }
 
-const percent = value => value == null ? "—" : value.toFixed(3) + "%";
-const time = value => new Date(value * 1000).toLocaleString();
-const seconds = value => value == null ? "—" : value.toFixed(1) + " 秒";
+const knownNumber = value => typeof value === "number" && Number.isFinite(value);
+const decimal = (value, digits = 2) => knownNumber(value) ? value.toFixed(digits) : "未知";
+const count = value => knownNumber(value) && Number.isInteger(value) && value >= 0 ? String(value) : "未知";
+const percent = value => knownNumber(value) ? decimal(value, 3) + "%" : "未知";
+const seconds = value => knownNumber(value) ? decimal(value, 1) + " 秒" : "未知";
+function time(value) {
+  const date = knownNumber(value) ? new Date(value * 1000) : null;
+  return date && Number.isFinite(date.getTime()) ? date.toLocaleString() : "未知时间";
+}
+function instant(value) {
+  const date = knownNumber(value) ? new Date(value * 1000) : null;
+  return date && Number.isFinite(date.getTime()) ? date.toISOString() : "未知时间";
+}
+function qualityText(slo) {
+  if (slo.quality_reason === "service_archived") return "服务已归档";
+  if (slo.definition_quality) return "定义未知或不可比较";
+  if (slo.source_quality === "degraded") return "来源降级，不能判为达标";
+  if (slo.traffic === "no_data" && slo.quality !== "zero_traffic") return "无数据，不判为成功";
+  return ({fresh:"数据新鲜", stale:"数据过期", insufficient:"样本不足或资格不明",
+    missing:"缺失数据", no_data:"无数据", zero_traffic:"零流量，不判为成功",
+    target_unknown:"历史目标未知", definition_mismatch:"定义不可比较"})[slo.quality]
+    || (slo.traffic === "no_data" ? "无数据" : "数据质量未知");
+}
+function targetText(slo) {
+  const segments = Array.isArray(slo.segments) ? slo.segments : [];
+  const versions = new Set(segments.filter(part => knownNumber(part.target_ref?.version)).map(part => part.target_ref.version));
+  const targets = new Set(segments.filter(part => knownNumber(part.target)).map(part => part.target));
+  return slo.mixed_targets || versions.size > 1 || targets.size > 1
+    ? "多个目标版本（按事件时间分段）" : "目标 " + percent(slo.target);
+}
+function segmentLines(slo, interval = null) {
+  const segments = Array.isArray(slo.segments) ? slo.segments : [];
+  if (!segments.length) return [];
+  const unknown = segments.filter(part => !knownNumber(part.target) || part.quality === "target_unknown").length;
+  const result = unknown ? [`历史目标未知：${unknown} 段，不使用当前目标回填。`] : [];
+  const intervalKnown = interval === "[start,end)" || interval === "(start,end]";
+  const left = interval === "(start,end]" ? "(" : "[", right = interval === "(start,end]" ? "]" : ")";
+  for (const part of segments.slice(0, 100)) {
+    const version = !knownNumber(part.target) || part.quality === "target_unknown" ? "历史目标未知"
+      : knownNumber(part.target_ref?.version) ? "目标版本 v" + part.target_ref.version : "目标版本 未记录";
+    const definition = knownNumber(part.definition_ref?.version) ? "定义版本 v" + part.definition_ref.version : "定义版本 未知";
+    const bad = part.bad_events === undefined ? part.bad : part.bad_events;
+    const range = intervalKnown ? `${left}${instant(part.from)}, ${instant(part.to)}${right}`
+      : `${instant(part.from)} 至 ${instant(part.to)}（边界未记录）`;
+    result.push(`${version} · ${definition} · 版本区间 ${range} · 目标 ${percent(part.target)} · 实测 ${percent(part.actual)} · ${count(part.total)} 个事件 · 坏事件 ${count(bad)} / 预算 ${decimal(part.budget_events)} · 预算剩余 ${percent(part.remaining)} · ${qualityText(part)}`);
+  }
+  if (segments.length > 100) result.push(`共 ${segments.length} 段，仅展示前 100 段；请在历史接口缩小查询范围查看。`);
+  return result;
+}
 function node(tag, text) {
   const item = document.createElement(tag);
   item.textContent = text;
@@ -235,12 +281,13 @@ async function renderReview() {
     if (el("services").value !== service || el("review-month").value !== month) return;
     const {slos, incidents, delivery} = report;
     lines("review-summary", [
-      report.month + "（UTC） · 按当前 SLO 目标复算",
-      ...Object.entries(slos).map(([key, slo]) =>
-        `${names[key]} · 实测 ${percent(slo.actual)} · 目标 ${percent(slo.target)} · ${slo.total} 个事件 · 坏事件 ${slo.bad} / 预算 ${slo.budget_events.toFixed(2)}`),
-      `当月开启 ${incidents.opened} 起事故 · 已恢复 ${incidents.restored} 起 · 平均确认 ${seconds(incidents.mean_ack_seconds)} · 平均恢复 ${seconds(incidents.mean_restore_seconds)}`,
-      `发布 ${delivery.deployments} 次 · 变更失败率 ${percent(delivery.change_failure_rate)} · 失败部署恢复 ${seconds(delivery.failure_recovery_seconds)}`,
-      `期末待办 ${incidents.pending} 项 · 逾期 ${incidents.overdue} 项`
+      `${report.month}（${report.timezone || "时区未知"}） · ${report.configuration_basis === "event_time_versions" ? "按事件时间历史版本分段，未知历史不回填" : report.counterfactual ? "反事实预览，不代表历史达标" : "统计口径以接口版本证据为准"}`,
+      ...Object.entries(slos).flatMap(([key, slo]) => [
+        `${names[key] || key} · 实测 ${percent(slo.actual)} · ${targetText(slo)} · ${count(slo.total)} 个事件 · 坏事件 ${count(slo.bad)} / 预算 ${decimal(slo.budget_events)} · 预算剩余 ${percent(slo.remaining)} · ${qualityText(slo)}`,
+        ...segmentLines(slo, report.interval).map(line => `${names[key] || key} · ${line}`)]),
+      `当月开启 ${count(incidents.opened)} 起事故 · 已恢复 ${count(incidents.restored)} 起 · 平均确认 ${seconds(incidents.mean_ack_seconds)} · 平均恢复 ${seconds(incidents.mean_restore_seconds)}`,
+      `发布 ${count(delivery.deployments)} 次 · 变更失败率 ${percent(delivery.change_failure_rate)} · 失败部署恢复 ${seconds(delivery.failure_recovery_seconds)}`,
+      `期末待办 ${count(incidents.pending)} 项 · 逾期 ${count(incidents.overdue)} 项`
     ]);
     if (!incidents.pending_actions.length) lines("review-actions", ["当前月份无待办整改。"], "li");
     else lines("review-actions", incidents.pending_actions.map(item =>
@@ -253,6 +300,8 @@ async function renderReview() {
 }
 
 async function render() {
+  window.refreshSREObservation?.();
+  window.refreshSRESourceEditor?.(canWrite);
   const service = el("services").value;
   if (!service) {
     ++renderSequence;
@@ -282,13 +331,14 @@ async function render() {
   runs.runs = runs.runs.filter(item => inRecordWindow(item.ts));
   const slos = [];
   for (const [key, slo] of Object.entries(status.slos)) {
-    slos.push(`${names[key]} · 目标 ${percent(slo.target)} · 实测 ${percent(slo.actual)} · 预算剩余 ${percent(slo.remaining)} · ${slo.traffic === "no_data" ? "无数据" : {fresh:"正常", stale:"过期", insufficient:"样本不足", no_data:"无数据"}[slo.quality] || "未知"}`);
-    slos.push(`坏事件 ${slo.bad_events} / 预算 ${slo.budget_events.toFixed(2)} · 燃尽 ${Object.entries(slo.windows).map(([window, data]) => window + " " + (data.burn?.toFixed(2) ?? "—")).join(" / ")}`);
-    slos.push("日窗口达标率 " + slo.daily.map(day => percent(day.actual)).join(" / "));
+    slos.push(`${names[key] || key} · ${targetText(slo)} · 实测 ${percent(slo.actual)} · 预算剩余 ${percent(slo.remaining)} · ${qualityText(slo)}`);
+    slos.push(`坏事件 ${count(slo.bad_events)} / 预算 ${decimal(slo.budget_events)} · 燃尽 ${Object.entries(slo.windows || {}).map(([window, data]) => window + " " + decimal(data.burn)).join(" / ") || "未知"}`);
+    slos.push("日窗口达标率 " + (slo.daily || []).map(day => percent(day.actual)).join(" / "));
+    slos.push(...segmentLines(slo, status.interval).map(line => `${names[key] || key} · ${line}`));
   }
   for (const [key, slo] of Object.entries(status.slos)) {
-    for (const rule of slo.policy || []) slos.push(`${names[key]} · ${rule.long}/${rule.short} 同时达到 ${rule.threshold} 倍才触发${rule.severity === "page" ? "紧急响应" : "工单"}`);
-    if (slo.remaining != null && slo.remaining <= 0) slos.push(`${names[key]} · 预算已耗尽，负值表示超额消耗。`);
+    for (const rule of slo.policy || []) slos.push(`${names[key] || key} · ${rule.long}/${rule.short} 同时达到 ${knownNumber(rule.threshold) ? rule.threshold : "未知"} 倍才触发${rule.severity === "page" ? "紧急响应" : "工单"}`);
+    if (knownNumber(slo.remaining) && slo.remaining <= 0) slos.push(`${names[key] || key} · 预算已耗尽，负值表示超额消耗。`);
   }
   lines("slos", slos);
   el("release").textContent = "发布建议 · " + ({
@@ -297,7 +347,7 @@ async function render() {
   lines("incidents", [`平均确认 ${seconds(incidents.mean_ack_seconds)} · 平均恢复 ${seconds(incidents.mean_restore_seconds)}`]);
   if (!incidents.incidents.length) el("incidents").append(node("p", "当前服务暂无事故。"));
   for (const incident of incidents.incidents) renderIncident(el("incidents"), incident, service);
-  lines("delivery", [`近 30 天发布 ${delivery.deployments} 次 · 每周 ${delivery.per_week.toFixed(1)} 次 · 失败率 ${percent(delivery.change_failure_rate)}`,
+  lines("delivery", [`近 30 天发布 ${count(delivery.deployments)} 次 · 每周 ${decimal(delivery.per_week, 1)} 次 · 失败率 ${percent(delivery.change_failure_rate)}`,
     `平均交付前置 ${seconds(delivery.lead_seconds)} · 失败部署恢复 ${seconds(delivery.failure_recovery_seconds)}`,
     ...delivery.events.map(item => `${time(item.ts)} · ${item.version} · ${item.failed ? "失败" : "未报告失败"}`)]);
   if (!delivery.events.length) el("delivery").append(node("p", "近 30 天暂无部署记录。"));

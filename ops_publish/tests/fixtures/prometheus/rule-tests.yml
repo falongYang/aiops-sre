@@ -1,0 +1,109 @@
+{
+  "rule_files": [
+    "recording-rules.yml"
+  ],
+  "evaluation_interval": "5s",
+  "tests": [
+    {
+      "name": "closed-bucket-query-at-logical-60s",
+      "interval": "5s",
+      "input_series": [
+        {
+          "series": "aiops_sre_bucket_events{tenant=\"hq\",service=\"checkout-preprod\",sli=\"availability\",bucket=\"60\",outcome=\"good\"}",
+          "values": "_ _ _ _ _ _ _ _ _ _ _ _ _ 99 99 99 99 99 99 99 99 99 99 99 99 99 99 99 99 99 99"
+        },
+        {
+          "series": "aiops_sre_bucket_end_seconds{tenant=\"hq\",service=\"checkout-preprod\",sli=\"availability\",bucket=\"60\",outcome=\"good\"}",
+          "values": "_ _ _ _ _ _ _ _ _ _ _ _ _ 60 60 60 60 60 60 60 60 60 60 60 60 60 60 60 60 60 60"
+        },
+        {
+          "series": "aiops_sre_bucket_events{tenant=\"hq\",service=\"checkout-preprod\",sli=\"availability\",bucket=\"60\",outcome=\"total\"}",
+          "values": "_ _ _ _ _ _ _ _ _ _ _ _ _ 100 100 100 100 100 100 100 100 100 100 100 100 100 100 100 100 100 100"
+        },
+        {
+          "series": "aiops_sre_bucket_end_seconds{tenant=\"hq\",service=\"checkout-preprod\",sli=\"availability\",bucket=\"60\",outcome=\"total\"}",
+          "values": "_ _ _ _ _ _ _ _ _ _ _ _ _ 60 60 60 60 60 60 60 60 60 60 60 60 60 60 60 60 60 60"
+        }
+      ],
+      "promql_expr_test": [
+        {
+          "expr": "max by (tenant,service,outcome) ((sre:bucket_events{tenant=\"hq\",service=\"checkout-preprod\",sli=\"availability\"} offset -60s and on (tenant,service,sli,outcome,bucket) (sre:bucket_end_seconds{tenant=\"hq\",service=\"checkout-preprod\",sli=\"availability\"} offset -60s == time()) and on (tenant,service,sli,outcome,bucket) (time()+60-timestamp(sre:bucket_events{tenant=\"hq\",service=\"checkout-preprod\",sli=\"availability\"} offset -60s) >= 0) and on (tenant,service,sli,outcome,bucket) (time()+60-timestamp(sre:bucket_events{tenant=\"hq\",service=\"checkout-preprod\",sli=\"availability\"} offset -60s) <= 15) and on (tenant,service,sli,outcome,bucket) (time()+60-timestamp(sre:bucket_end_seconds{tenant=\"hq\",service=\"checkout-preprod\",sli=\"availability\"} offset -60s) >= 0) and on (tenant,service,sli,outcome,bucket) (time()+60-timestamp(sre:bucket_end_seconds{tenant=\"hq\",service=\"checkout-preprod\",sli=\"availability\"} offset -60s) <= 15))) and on (tenant,service,outcome) (count by (tenant,service,outcome) ((sre:bucket_events{tenant=\"hq\",service=\"checkout-preprod\",sli=\"availability\"} offset -60s and on (tenant,service,sli,outcome,bucket) (sre:bucket_end_seconds{tenant=\"hq\",service=\"checkout-preprod\",sli=\"availability\"} offset -60s == time()) and on (tenant,service,sli,outcome,bucket) (time()+60-timestamp(sre:bucket_events{tenant=\"hq\",service=\"checkout-preprod\",sli=\"availability\"} offset -60s) >= 0) and on (tenant,service,sli,outcome,bucket) (time()+60-timestamp(sre:bucket_events{tenant=\"hq\",service=\"checkout-preprod\",sli=\"availability\"} offset -60s) <= 15) and on (tenant,service,sli,outcome,bucket) (time()+60-timestamp(sre:bucket_end_seconds{tenant=\"hq\",service=\"checkout-preprod\",sli=\"availability\"} offset -60s) >= 0) and on (tenant,service,sli,outcome,bucket) (time()+60-timestamp(sre:bucket_end_seconds{tenant=\"hq\",service=\"checkout-preprod\",sli=\"availability\"} offset -60s) <= 15))) == 1)",
+          "eval_time": "60s",
+          "exp_samples": [
+            {
+              "labels": "{tenant=\"hq\",service=\"checkout-preprod\",outcome=\"good\"}",
+              "value": 99
+            },
+            {
+              "labels": "{tenant=\"hq\",service=\"checkout-preprod\",outcome=\"total\"}",
+              "value": 100
+            }
+          ]
+        },
+        {
+          "expr": "max by (tenant,service,outcome) ((sre:bucket_end_seconds{tenant=\"hq\",service=\"checkout-preprod\",sli=\"availability\"} offset -60s and on (tenant,service,sli,outcome,bucket) (sre:bucket_end_seconds{tenant=\"hq\",service=\"checkout-preprod\",sli=\"availability\"} offset -60s == time()) and on (tenant,service,sli,outcome,bucket) (time()+60-timestamp(sre:bucket_events{tenant=\"hq\",service=\"checkout-preprod\",sli=\"availability\"} offset -60s) >= 0) and on (tenant,service,sli,outcome,bucket) (time()+60-timestamp(sre:bucket_events{tenant=\"hq\",service=\"checkout-preprod\",sli=\"availability\"} offset -60s) <= 15) and on (tenant,service,sli,outcome,bucket) (time()+60-timestamp(sre:bucket_end_seconds{tenant=\"hq\",service=\"checkout-preprod\",sli=\"availability\"} offset -60s) >= 0) and on (tenant,service,sli,outcome,bucket) (time()+60-timestamp(sre:bucket_end_seconds{tenant=\"hq\",service=\"checkout-preprod\",sli=\"availability\"} offset -60s) <= 15))) and on (tenant,service,outcome) (count by (tenant,service,outcome) ((sre:bucket_end_seconds{tenant=\"hq\",service=\"checkout-preprod\",sli=\"availability\"} offset -60s and on (tenant,service,sli,outcome,bucket) (sre:bucket_end_seconds{tenant=\"hq\",service=\"checkout-preprod\",sli=\"availability\"} offset -60s == time()) and on (tenant,service,sli,outcome,bucket) (time()+60-timestamp(sre:bucket_events{tenant=\"hq\",service=\"checkout-preprod\",sli=\"availability\"} offset -60s) >= 0) and on (tenant,service,sli,outcome,bucket) (time()+60-timestamp(sre:bucket_events{tenant=\"hq\",service=\"checkout-preprod\",sli=\"availability\"} offset -60s) <= 15) and on (tenant,service,sli,outcome,bucket) (time()+60-timestamp(sre:bucket_end_seconds{tenant=\"hq\",service=\"checkout-preprod\",sli=\"availability\"} offset -60s) >= 0) and on (tenant,service,sli,outcome,bucket) (time()+60-timestamp(sre:bucket_end_seconds{tenant=\"hq\",service=\"checkout-preprod\",sli=\"availability\"} offset -60s) <= 15))) == 1)",
+          "eval_time": "60s",
+          "exp_samples": [
+            {
+              "labels": "{tenant=\"hq\",service=\"checkout-preprod\",outcome=\"good\"}",
+              "value": 60
+            },
+            {
+              "labels": "{tenant=\"hq\",service=\"checkout-preprod\",outcome=\"total\"}",
+              "value": 60
+            }
+          ]
+        },
+        {
+          "expr": "vector(1)",
+          "eval_time": "150s",
+          "exp_samples": [
+            {
+              "labels": "{}",
+              "value": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "stale-exporter-must-not-fill-bucket",
+      "interval": "5s",
+      "input_series": [
+        {
+          "series": "aiops_sre_bucket_events{tenant=\"hq\",service=\"checkout-preprod\",sli=\"availability\",bucket=\"60\",outcome=\"good\"}",
+          "values": "_ _ _ _ _ _ _ _ _ _ _ _ _ 99 stale"
+        },
+        {
+          "series": "aiops_sre_bucket_end_seconds{tenant=\"hq\",service=\"checkout-preprod\",sli=\"availability\",bucket=\"60\",outcome=\"good\"}",
+          "values": "_ _ _ _ _ _ _ _ _ _ _ _ _ 60 stale"
+        },
+        {
+          "series": "aiops_sre_bucket_events{tenant=\"hq\",service=\"checkout-preprod\",sli=\"availability\",bucket=\"60\",outcome=\"total\"}",
+          "values": "_ _ _ _ _ _ _ _ _ _ _ _ _ 100 stale"
+        },
+        {
+          "series": "aiops_sre_bucket_end_seconds{tenant=\"hq\",service=\"checkout-preprod\",sli=\"availability\",bucket=\"60\",outcome=\"total\"}",
+          "values": "_ _ _ _ _ _ _ _ _ _ _ _ _ 60 stale"
+        }
+      ],
+      "promql_expr_test": [
+        {
+          "expr": "max by (tenant,service,outcome) ((sre:bucket_events{tenant=\"hq\",service=\"checkout-preprod\",sli=\"availability\"} offset -60s and on (tenant,service,sli,outcome,bucket) (sre:bucket_end_seconds{tenant=\"hq\",service=\"checkout-preprod\",sli=\"availability\"} offset -60s == time()) and on (tenant,service,sli,outcome,bucket) (time()+60-timestamp(sre:bucket_events{tenant=\"hq\",service=\"checkout-preprod\",sli=\"availability\"} offset -60s) >= 0) and on (tenant,service,sli,outcome,bucket) (time()+60-timestamp(sre:bucket_events{tenant=\"hq\",service=\"checkout-preprod\",sli=\"availability\"} offset -60s) <= 15) and on (tenant,service,sli,outcome,bucket) (time()+60-timestamp(sre:bucket_end_seconds{tenant=\"hq\",service=\"checkout-preprod\",sli=\"availability\"} offset -60s) >= 0) and on (tenant,service,sli,outcome,bucket) (time()+60-timestamp(sre:bucket_end_seconds{tenant=\"hq\",service=\"checkout-preprod\",sli=\"availability\"} offset -60s) <= 15))) and on (tenant,service,outcome) (count by (tenant,service,outcome) ((sre:bucket_events{tenant=\"hq\",service=\"checkout-preprod\",sli=\"availability\"} offset -60s and on (tenant,service,sli,outcome,bucket) (sre:bucket_end_seconds{tenant=\"hq\",service=\"checkout-preprod\",sli=\"availability\"} offset -60s == time()) and on (tenant,service,sli,outcome,bucket) (time()+60-timestamp(sre:bucket_events{tenant=\"hq\",service=\"checkout-preprod\",sli=\"availability\"} offset -60s) >= 0) and on (tenant,service,sli,outcome,bucket) (time()+60-timestamp(sre:bucket_events{tenant=\"hq\",service=\"checkout-preprod\",sli=\"availability\"} offset -60s) <= 15) and on (tenant,service,sli,outcome,bucket) (time()+60-timestamp(sre:bucket_end_seconds{tenant=\"hq\",service=\"checkout-preprod\",sli=\"availability\"} offset -60s) >= 0) and on (tenant,service,sli,outcome,bucket) (time()+60-timestamp(sre:bucket_end_seconds{tenant=\"hq\",service=\"checkout-preprod\",sli=\"availability\"} offset -60s) <= 15))) == 1)",
+          "eval_time": "60s",
+          "exp_samples": []
+        },
+        {
+          "expr": "vector(1)",
+          "eval_time": "150s",
+          "exp_samples": [
+            {
+              "labels": "{}",
+              "value": 1
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

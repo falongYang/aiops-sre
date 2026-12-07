@@ -2,6 +2,7 @@
 """HTTP API 层：路由分发、会话鉴权、RBAC 拦截、静态资源、兼容旧指标接口。"""
 import json
 import os
+import re
 import time
 import urllib.parse
 import http.cookies
@@ -209,7 +210,118 @@ def _cmdb_dispatch(handler, method, path, qs, payload):
 
 # AI 助手的「对话 / 自检」属于读性质的推理请求，只读账号也应可用；
 # 模板管理与用量清空仍是写操作，保持 ext:admin。
-_AI_READ_LIKE = ("/api/ext/ai/chat", "/api/ext/ai/selftest")
+_AI_READ_LIKE = ("/api/ext/ai/chat", "/api/ext/ai/selftest", "/api/ext/sre/pilot/sli_preview",
+                 "/api/ext/sre/pilot/slo_policy_preview", "/api/ext/sre/pilot/burn_policy_simulate",
+                 "/api/ext/sre/pilot/burn_policy_diff", "/api/ext/sre/pilot/alert_noise_preview")
+
+
+def _collector_dispatch(handler,method,path,qs,payload):
+    """A machine credential is an exclusive principal, never a Cookie fallback.
+
+    Only requests carrying a *real* collector credential (Bearer srec.<id>.<secret>)
+    are handled here.  Generic Authorization headers (e.g. injected by a reverse
+    proxy / share gateway) and ordinary session cookies must fall through to the
+    regular auth path, so the portal and health checks keep working behind such
+    gateways and session-based RBAC still yields its usual 401/403 responses.
+    """
+    authorization=handler.headers.get("Authorization", "")
+    # Pages and static assets are public; a gateway-injected Authorization header
+    # must never block the portal, its HTML pages or /static/* resources.
+    if not path.startswith("/api/"):
+        return False
+    if not re.match(r'^Bearer\s+srec\.', authorization, re.I):
+        # A Bearer principal is exclusive: it must not silently fall back to a
+        # session Cookie.  Any non-collector Bearer on an API route is rejected
+        # outright (reverse-proxy/share-gateway headers are excluded by the
+        # caller via OPS_TRUSTED_BEARER_PREFIX, see below).
+        trusted=os.environ.get("OPS_TRUSTED_BEARER_PREFIX", "")
+        if (authorization and trusted
+                and authorization.lower().startswith(trusted.lower())):
+            return False
+        if authorization:
+            _send_json(handler,401,{"error":"无效或已撤销的采集凭证"})
+            return True
+        return False
+    from service.sre_collectors import CollectorError
+    from service.sre_catalog import CatalogError
+    service=APP.get("ext")
+    if service is None:
+        _send_json(handler,503,{"error":"采集服务未启用"})
+        return True
+    try:
+        collectors=service.sre_pilot.collectors
+        context=collectors.authenticate(authorization)
+        if method == "GET":
+            values={}
+            for key,items in qs.items():
+                if len(items) != 1:
+                    raise ValueError("采集查询参数不能重复")
+                values[key]=items[0]
+        else:
+            values=payload
+        result=collectors.perform(context,method,path,values)
+        if method == "POST":
+            APP["iam"].audit(context["actor"],"collector:"+path.rsplit("/",1)[-1],
+                             "采集接口",tenant=context["tenant"],module="sre")
+        _send_json(handler,200,result)
+    except CollectorError as exc:
+        _send_json(handler,exc.status,{"error":str(exc)})
+    except CatalogError as exc:
+        _send_json(handler,exc.status,{"error":str(exc),"code":exc.code,"details":exc.details})
+    except ValueError as exc:
+        _send_json(handler,400,{"error":str(exc)})
+    except Exception:
+        # Neither the Authorization value nor underlying payload is logged.
+        __import__("logging").getLogger(__name__).warning("采集请求处理失败")
+        _send_json(handler,500,{"error":"采集服务处理失败"})
+    return True
+
+
+_SRE_ACCESS = {
+    ("GET","slo_policies"):"sre_health:read",
+    ("GET","slo_policy_history"):"sre_health:read",
+    ("GET","slo_policy_preview"):"sre_health:read",
+    ("POST","slo_policy"):"sre_source:configure",
+    ("POST","slo_policy_preview"):"sre_health:read",
+    ("GET","services"):"sre_catalog:read",
+    ("GET","service_catalog"):"sre_catalog:read",
+    ("GET","service_detail"):"sre_catalog:read",
+    ("GET","service_revisions"):"sre_catalog:read",
+    ("POST","service_update"):"sre_catalog:manage",
+    ("POST","observation_control"):"sre_source:configure",
+    ("POST","observation_backfill"):"sre_source:configure",
+    ("GET","observation_tasks"):"sre_health:read",
+    ("POST","observation_sources"):"sre_source:configure",
+    ("GET","observation_sources"):"sre_source:configure",
+    ("POST","observation_collect"):"sre_source:collect",
+    ("POST","sample"):"sre_sample:write",
+    ("GET","observation_health"):"sre_health:read",
+}
+
+
+def _notification_receipt(handler,parsed):
+    """A signature is the only principal on this bounded, strictly parsed route."""
+    from service.sre_catalog import CatalogError
+    service=APP.get('ext')
+    if not service:return _send_json(handler,503,{'error':'通知服务未启用'})
+    try:
+        if handler.headers.get('Transfer-Encoding') or parsed.query:raise CatalogError('receipt_schema_invalid','回执请求无效',400)
+        length=int(handler.headers.get('Content-Length','0'))
+        if not 0<length<=4096:
+            handler.close_connection=True
+            raise CatalogError('receipt_size_invalid','回执大小无效',413 if length>4096 else 400)
+        raw=handler.rfile.read(length)
+        if handler.headers.get('Authorization'):raise CatalogError('receipt_signature_required','回执必须签名',401)
+        result=service.sre_pilot.notifications.receive(raw,handler.headers.get('X-SRE-Signature',''),service.sre_pilot.clock())
+        if not result['replayed'] and APP.get('iam'):
+            APP['iam'].audit('provider:'+result['provider_id'],'sre_notification_receipt','签名回执已验证',
+                             tenant=result['tenant'],module='sre',target=result['receipt_id'])
+        return _send_json(handler,200,result)
+    except CatalogError as exc:return _send_json(handler,exc.status,{'error':str(exc),'code':exc.code})
+    except (ValueError,TypeError):return _send_json(handler,400,{'error':'回执请求无效','code':'receipt_schema_invalid'})
+    except Exception:
+        __import__('logging').getLogger(__name__).warning('通知回执处理失败')
+        return _send_json(handler,500,{'error':'通知回执处理失败'})
 
 
 def _ext_dispatch(handler, method, path, qs, payload):
@@ -221,7 +333,17 @@ def _ext_dispatch(handler, method, path, qs, payload):
     if not svc:
         return _send_json(handler, 503, {"error": "扩展服务未启用"})
     need = "ext:read" if (method == "GET" or path in _AI_READ_LIKE) else "ext:admin"
-    if not APP["iam"].check(s["user"], need):
+    action=path[len("/api/ext/sre/pilot/"):] if path.startswith("/api/ext/sre/pilot/") else None
+    fine=_SRE_ACCESS.get((method,action))
+    from service.sre_catalog import CatalogError
+    identity_action=action in ("collector_identities","collector_activate","collector_revoke")
+    notification_key_action=action in ('notification_key_activate','notification_key_rotate','notification_key_revoke')
+    exclusive=("sre_identity:manage" if identity_action else 'sre_notify:manage' if notification_key_action else
+               "sre_catalog:manage" if action=="service_archive" else None)
+    permitted=(APP["iam"].check(s["user"],exclusive) if exclusive else
+               APP["iam"].check(s["user"],need) or bool(fine and APP["iam"].check(s["user"],fine)))
+    if not permitted:
+        if exclusive:need=exclusive
         return _send_json(handler, 403, {"error": "无权限：%s" % need})
     # 系统管理接口单独校验，避免值班员因拥有 ext:admin 而越权改用户/角色/租户
     if path.startswith("/api/ext/sys/") and not APP["iam"].check(s["user"], "sys:user:view"):
@@ -229,15 +351,26 @@ def _ext_dispatch(handler, method, path, qs, payload):
     try:
         if method == "GET":
             code, obj = svc.api_get(path, qs, s)
+            if fine == "sre_health:read" and not APP["iam"].check(s["user"],"ext:read"):
+                obj=svc.sre_pilot.collectors.health_projection(obj)
         else:
             code, obj = svc.api_post(path, payload, s)
-            APP["iam"].audit(s["user"], "ext:" + path.rsplit("/", 1)[-1],
-                             path[:120], module="ext",
-                             target=str(payload.get("id") or payload.get("name") or "")[:80])
+            if action not in ("sli_preview","slo_policy_preview","burn_policy_simulate","burn_policy_diff","alert_noise_preview") and not (
+                    action in ("service_archive","sli_target","slo_policy","burn_policy","burn_evaluate",
+                               "alert_event","maintenance_window","maintenance_cancel","notification_provider",
+                               "notification_key_activate","notification_key_rotate","notification_key_revoke") and obj.get('replayed')):
+                APP["iam"].audit(s["user"], "ext:" + path.rsplit("/", 1)[-1],
+                                 path[:120], module="ext",
+                                 target=str(payload.get("id") or payload.get("name") or "")[:80])
         return _send_json(handler, code, obj)
+    except CatalogError as exc:
+        return _send_json(handler,exc.status,{"error":str(exc),"code":exc.code,"details":exc.details})
     except ValueError as e:
         return _send_json(handler, 400, {"error": str(e)})
     except Exception as e:
+        if action and action.startswith('notification_'):
+            __import__('logging').getLogger(__name__).warning('通知管理处理失败')
+            return _send_json(handler,500,{'error':'通知服务处理失败'})
         __import__("logging").getLogger(__name__).warning(
             "扩展 API 异常 %s: %s", path, e)
         return _send_json(handler, 500, {"error": "扩展服务处理失败: %s" % str(e)[:200]})
@@ -353,6 +486,10 @@ class Handler(BaseHTTPRequestHandler):
         parsed = urllib.parse.urlparse(self.path)
         path = parsed.path
         qs = urllib.parse.parse_qs(parsed.query)
+        if path == "/api/health":
+            return _send_json(self, 200, {"status": "ok"})
+        if _collector_dispatch(self,"GET",path,qs,{}):
+            return
 
         # 静态资源
         if path in ("/", "/index.html"):
@@ -744,11 +881,14 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         parsed = urllib.parse.urlparse(self.path)
         path = parsed.path
+        if path=='/api/ext/sre/notifications/receipt':return _notification_receipt(self,parsed)
         body = self._read_body()
         try:
             payload = json.loads(body.decode("utf-8")) if body else {}
         except Exception:
             payload = {}
+        if _collector_dispatch(self,"POST",path,{},payload):
+            return
 
         if path == "/api/login":
             uname = payload.get("username", "")
