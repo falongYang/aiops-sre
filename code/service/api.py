@@ -311,6 +311,28 @@ _SRE_ACCESS = {
     ("POST","automation_execute"):"sre_source:configure",
     ("GET","automation_run"):"sre_health:read",
     ("POST","capacity_analysis"):"sre_health:read",
+    # Stage 15 — postmortem & remediation: reads health, writes need configure.
+    ("POST","postmortem_template_save"):"sre_source:configure",
+    ("GET","postmortem_template_get"):"sre_health:read",
+    ("GET","postmortem_template_list"):"sre_health:read",
+    ("POST","postmortem_create"):"sre_source:configure",
+    ("GET","postmortem_get"):"sre_health:read",
+    ("POST","postmortem_update"):"sre_source:configure",
+    ("POST","postmortem_submit"):"sre_source:configure",
+    ("POST","action_add"):"sre_source:configure",
+    ("GET","action_get"):"sre_health:read",
+    ("GET","action_list"):"sre_health:read",
+    ("POST","action_update"):"sre_source:configure",
+    ("POST","action_complete"):"sre_source:configure",
+    ("POST","action_followup"):"sre_source:configure",
+    ("GET","overdue_actions"):"sre_health:read",
+    ("POST","duplicate_link"):"sre_source:configure",
+    ("GET","duplicates"):"sre_health:read",
+    ("GET","review_summary"):"sre_health:read",
+    # Stage 17 — delivery: fine-grained perm is enforced inside DeliveryService;
+    # ext gate here is the coarse outer layer.
+    ("POST","delivery_ingest"):"sre_source:configure",
+    ("GET","delivery_metrics"):"sre_health:read",
 }
 
 

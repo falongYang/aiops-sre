@@ -153,6 +153,12 @@ class Pilot:
         self.notifications = Notifications(self)
         self._init_diagnostics()
         self._init_automation()
+        # Stage 15/17: attached modules, all persistence via pilot.get/put/rows,
+        # no new tables, no external I/O from their constructors.
+        from service.sre_review_ops import ReviewOps
+        from service.sre_delivery import DeliveryService
+        self.review_ops = ReviewOps(self)
+        self.delivery = DeliveryService(self, platform=self.platform, clock=self.clock)
 
     def _init_automation(self):
         """Stage 19/20: inert runbook registry plus injected, sandbox-first executors.
@@ -639,6 +645,20 @@ class Pilot:
         # Stage 21: capacity/saturation analysis — read-only, no auto-scaling.
         if action == "capacity_analysis" and method == "POST":
             return self.capacity_analysis(tenant, payload, now)
+        # Stage 15: postmortem & remediation management (all via ext_entities).
+        review_actions = ("postmortem_template_save", "postmortem_template_get",
+                          "postmortem_template_list", "postmortem_create", "postmortem_get",
+                          "postmortem_update", "postmortem_submit", "action_add", "action_get",
+                          "action_list", "action_update", "action_complete", "action_followup",
+                          "overdue_actions", "duplicate_link", "duplicates", "review_summary")
+        if action in review_actions:
+            return self.review_ops.handle(method, action, tenant, user, payload)
+        # Stage 17: CI delivery events & engineering-efficiency metrics.
+        if action in ("delivery_ingest", "delivery_metrics"):
+            now_value = now
+            return self.delivery.handle(
+                action, tenant, user, payload, now=now_value,
+                service=payload.get("service"), days=payload.get("days"))
         with self.lock:
             if method == "GET" and action == "services":
                 return self.catalog.legacy_list(tenant,payload.get('include_archived')=='1')
