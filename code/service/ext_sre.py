@@ -124,11 +124,12 @@ class SREMixin:
 
     # ==================== SLI 计算 ====================
     def _sli_samples(self, tenant, metric_key, since, until, object_id=None):
+        exact = self.repo.exact
         sql = ("SELECT ts, value, object_id FROM ext_metric_samples "
-               "WHERE tenant=? AND metric_key=? AND ts>=? AND ts<=?")
+               "WHERE %s=? AND %s=? AND ts>=? AND ts<=?") % (exact("tenant"),exact("metric_key"))
         args = [tenant, metric_key, since, until]
         if object_id:
-            sql += " AND object_id=?"
+            sql += " AND %s=?" % exact("object_id")
             args.append(object_id)
         return self.repo._q(sql, tuple(args))
 
@@ -186,6 +187,8 @@ class SREMixin:
                 samples.append({"service": service_id, "sli": sli, "ts": row["ts"], "good": good, "total": 1})
         result = evaluate(samples, service_id, sli, target, now, wdays, minimum,
                           registered.get("policy") if registered else None)
+        if registered:
+            result = pilot.status(tenant, registered, now)["slos"][sli]
         remaining = result["remaining"]
         quality = result["quality"]
         if quality != "fresh":

@@ -314,7 +314,7 @@ ROLE_PERMS = {
     "超级管理员": ["*"],
     "租户管理员": ["workbench:view", "alert:*", "log:*", "metric:*", "cmdb:*",
                  "screen:*", "report:*", "pm:*", "sys:*", "health:*", "task:*",
-                 "config:*", "sre:*", "ext:read", "ext:admin"],
+                 "config:*", "sre:*", "ext:read", "ext:admin", "sre_identity:manage", "sre_catalog:read", "sre_catalog:manage"],
     "数据开发": ["workbench:view", "alert:*", "log:*", "metric:*", "cmdb:*",
                "screen:*", "report:*", "pm:*", "health:*", "task:*",
                "config:*", "sre:*", "ext:read", "ext:admin"],

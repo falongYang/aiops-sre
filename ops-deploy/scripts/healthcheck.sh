@@ -18,15 +18,20 @@ if ! command -v curl >/dev/null 2>&1; then
 fi
 
 body="$(env -u http_proxy -u https_proxy -u HTTP_PROXY -u HTTPS_PROXY \
-          curl -s -m 5 "$endpoint" 2>/dev/null || true)"
+          curl -fsS -m 5 "$endpoint" 2>/dev/null || true)"
 if [ -z "$body" ]; then
   [ "$JSON" = "1" ] && echo '{"ok":false,"error":"no response"}' || echo "UNHEALTHY (no response on :$PORT)"
   exit 1
 fi
 
-if [ "$JSON" = "1" ]; then
-  printf '{"ok":true,"port":%s,"data":%s}\n' "$PORT" "$body"
-else
-  echo "HEALTHY :$PORT -> $body"
-fi
-exit 0
+python3 -c '
+import json, sys
+try:
+    data = json.load(sys.stdin)
+    if not isinstance(data, dict) or data.get("status") != "ok":
+        raise ValueError("unexpected health status")
+except (ValueError, TypeError):
+    print(json.dumps({"ok": False, "error": "invalid health response"}) if sys.argv[2] == "1" else "UNHEALTHY (invalid health response)")
+    sys.exit(1)
+print(json.dumps({"ok": True, "port": int(sys.argv[1]), "data": data}) if sys.argv[2] == "1" else "HEALTHY :" + sys.argv[1])
+' "$PORT" "$JSON" <<<"$body"

@@ -1,0 +1,318 @@
+[
+  {
+    "name": "valid_closed_bucket",
+    "buckets": [
+      {
+        "tenant": "hq",
+        "service": "checkout-preprod",
+        "sli": "availability",
+        "bucket": "180",
+        "end": 180,
+        "good": 99,
+        "total": 100,
+        "recorded_at": 235,
+        "scraped_at": 234,
+        "producers": 1
+      }
+    ],
+    "start": 180,
+    "end": 180,
+    "expected_timestamps": [
+      180
+    ],
+    "expected_errors": []
+  },
+  {
+    "name": "adjacent_half_open_windows",
+    "buckets": [
+      {
+        "tenant": "hq",
+        "service": "checkout-preprod",
+        "sli": "availability",
+        "bucket": "120",
+        "end": 120,
+        "good": 9,
+        "total": 10,
+        "recorded_at": 175,
+        "scraped_at": 174,
+        "producers": 1
+      },
+      {
+        "tenant": "hq",
+        "service": "checkout-preprod",
+        "sli": "availability",
+        "bucket": "180",
+        "end": 180,
+        "good": 99,
+        "total": 100,
+        "recorded_at": 235,
+        "scraped_at": 234,
+        "producers": 1
+      }
+    ],
+    "start": 120,
+    "end": 180,
+    "expected_timestamps": [
+      120,
+      180
+    ],
+    "expected_errors": []
+  },
+  {
+    "name": "wrong_tenant",
+    "buckets": [
+      {
+        "tenant": "other",
+        "service": "checkout-preprod",
+        "sli": "availability",
+        "bucket": "180",
+        "end": 180,
+        "good": 99,
+        "total": 100,
+        "recorded_at": 235,
+        "scraped_at": 234,
+        "producers": 1
+      }
+    ],
+    "start": 180,
+    "end": 180,
+    "expected_timestamps": [],
+    "expected_errors": [
+      "empty_data"
+    ]
+  },
+  {
+    "name": "wrong_service",
+    "buckets": [
+      {
+        "tenant": "hq",
+        "service": "other",
+        "sli": "availability",
+        "bucket": "180",
+        "end": 180,
+        "good": 99,
+        "total": 100,
+        "recorded_at": 235,
+        "scraped_at": 234,
+        "producers": 1
+      }
+    ],
+    "start": 180,
+    "end": 180,
+    "expected_timestamps": [],
+    "expected_errors": [
+      "empty_data"
+    ]
+  },
+  {
+    "name": "wrong_bucket_label",
+    "buckets": [
+      {
+        "tenant": "hq",
+        "service": "checkout-preprod",
+        "sli": "availability",
+        "bucket": "120",
+        "end": 180,
+        "good": 99,
+        "total": 100,
+        "recorded_at": 235,
+        "scraped_at": 234,
+        "producers": 1
+      }
+    ],
+    "start": 180,
+    "end": 180,
+    "expected_timestamps": [],
+    "expected_errors": [
+      "empty_data"
+    ]
+  },
+  {
+    "name": "stale_recording",
+    "buckets": [
+      {
+        "tenant": "hq",
+        "service": "checkout-preprod",
+        "sli": "availability",
+        "bucket": "180",
+        "end": 180,
+        "good": 99,
+        "total": 100,
+        "recorded_at": 224,
+        "scraped_at": 234,
+        "producers": 1
+      }
+    ],
+    "start": 180,
+    "end": 180,
+    "expected_timestamps": [],
+    "expected_errors": [
+      "empty_data"
+    ]
+  },
+  {
+    "name": "stale_raw_scrape",
+    "buckets": [
+      {
+        "tenant": "hq",
+        "service": "checkout-preprod",
+        "sli": "availability",
+        "bucket": "180",
+        "end": 180,
+        "good": 99,
+        "total": 100,
+        "recorded_at": 235,
+        "scraped_at": 219,
+        "producers": 1
+      }
+    ],
+    "start": 180,
+    "end": 180,
+    "expected_timestamps": [],
+    "expected_errors": [
+      "empty_data"
+    ]
+  },
+  {
+    "name": "freshness_boundary",
+    "buckets": [
+      {
+        "tenant": "hq",
+        "service": "checkout-preprod",
+        "sli": "availability",
+        "bucket": "180",
+        "end": 180,
+        "good": 99,
+        "total": 100,
+        "recorded_at": 225,
+        "scraped_at": 210,
+        "producers": 1
+      }
+    ],
+    "start": 180,
+    "end": 180,
+    "expected_timestamps": [
+      180
+    ],
+    "expected_errors": []
+  },
+  {
+    "name": "duplicate_producers",
+    "buckets": [
+      {
+        "tenant": "hq",
+        "service": "checkout-preprod",
+        "sli": "availability",
+        "bucket": "180",
+        "end": 180,
+        "good": 99,
+        "total": 100,
+        "recorded_at": 235,
+        "scraped_at": 234,
+        "producers": 2
+      }
+    ],
+    "start": 180,
+    "end": 180,
+    "expected_timestamps": [],
+    "expected_errors": [
+      "empty_data"
+    ]
+  },
+  {
+    "name": "duplicate_bucket",
+    "buckets": [
+      {
+        "tenant": "hq",
+        "service": "checkout-preprod",
+        "sli": "availability",
+        "bucket": "180",
+        "end": 180,
+        "good": 99,
+        "total": 100,
+        "recorded_at": 235,
+        "scraped_at": 234,
+        "producers": 1
+      },
+      {
+        "tenant": "hq",
+        "service": "checkout-preprod",
+        "sli": "availability",
+        "bucket": "180",
+        "end": 180,
+        "good": 99,
+        "total": 100,
+        "recorded_at": 235,
+        "scraped_at": 234,
+        "producers": 1
+      }
+    ],
+    "start": 180,
+    "end": 180,
+    "expected_timestamps": [],
+    "expected_errors": [
+      "empty_data"
+    ]
+  },
+  {
+    "name": "missing_middle",
+    "buckets": [
+      {
+        "tenant": "hq",
+        "service": "checkout-preprod",
+        "sli": "availability",
+        "bucket": "120",
+        "end": 120,
+        "good": 99,
+        "total": 100,
+        "recorded_at": 175,
+        "scraped_at": 174,
+        "producers": 1
+      },
+      {
+        "tenant": "hq",
+        "service": "checkout-preprod",
+        "sli": "availability",
+        "bucket": "240",
+        "end": 240,
+        "good": 99,
+        "total": 100,
+        "recorded_at": 295,
+        "scraped_at": 294,
+        "producers": 1
+      }
+    ],
+    "start": 120,
+    "end": 240,
+    "expected_timestamps": [
+      120,
+      240
+    ],
+    "expected_errors": [
+      "partial_data"
+    ]
+  },
+  {
+    "name": "zero_real_traffic",
+    "buckets": [
+      {
+        "tenant": "hq",
+        "service": "checkout-preprod",
+        "sli": "availability",
+        "bucket": "180",
+        "end": 180,
+        "good": 0,
+        "total": 0,
+        "recorded_at": 235,
+        "scraped_at": 234,
+        "producers": 1
+      }
+    ],
+    "start": 180,
+    "end": 180,
+    "expected_timestamps": [
+      180
+    ],
+    "expected_errors": []
+  }
+]

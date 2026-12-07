@@ -1,0 +1,3816 @@
+{
+  "account": {
+    "caps": {
+      "admin": false,
+      "create": false,
+      "delete": false,
+      "export": true,
+      "read": true,
+      "update": false
+    },
+    "is_admin": false,
+    "menu": [
+      {
+        "icon": "🏠",
+        "key": "workbench",
+        "sub": [
+          {
+            "key": "overview",
+            "perm": "workbench:view",
+            "sections": [
+              {
+                "module": "workbench",
+                "origin": false,
+                "sub": "overview",
+                "title": "运维总览"
+              }
+            ],
+            "title": "运维总览"
+          }
+        ],
+        "title": "工作台"
+      },
+      {
+        "icon": "💚",
+        "key": "health",
+        "sub": [
+          {
+            "key": "overview",
+            "perm": "health:overview",
+            "sections": [
+              {
+                "module": "health",
+                "origin": false,
+                "sub": "overview",
+                "title": "健康总览"
+              }
+            ],
+            "title": "健康总览"
+          }
+        ],
+        "title": "健康度管理"
+      },
+      {
+        "icon": "⏱️",
+        "key": "task",
+        "sub": [
+          {
+            "key": "overview",
+            "perm": "task:overview",
+            "sections": [
+              {
+                "module": "task",
+                "origin": false,
+                "sub": "overview",
+                "title": "任务总览"
+              },
+              {
+                "module": "task",
+                "origin": true,
+                "sub": "runs",
+                "title": "运行记录"
+              }
+            ],
+            "title": "任务中心"
+          },
+          {
+            "key": "ingest",
+            "perm": "workbench:view",
+            "sections": [
+              {
+                "module": "task",
+                "origin": false,
+                "sub": "ingest",
+                "title": "接入运行监控"
+              }
+            ],
+            "title": "接入工作台"
+          }
+        ],
+        "title": "任务中心"
+      },
+      {
+        "icon": "🔔",
+        "key": "alert",
+        "sub": [
+          {
+            "key": "console",
+            "perm": "alert:list",
+            "sections": [
+              {
+                "module": "alert",
+                "origin": false,
+                "sub": "console",
+                "title": "告警处置台"
+              },
+              {
+                "module": "alert",
+                "origin": true,
+                "sub": "list",
+                "title": "告警列表"
+              }
+            ],
+            "title": "告警处置台"
+          }
+        ],
+        "title": "告警管理"
+      },
+      {
+        "icon": "📜",
+        "key": "log",
+        "sub": [
+          {
+            "key": "search",
+            "perm": "log:search",
+            "sections": [
+              {
+                "module": "log",
+                "origin": false,
+                "sub": "search",
+                "title": "日志检索"
+              },
+              {
+                "module": "log",
+                "origin": true,
+                "sub": "query",
+                "title": "结构化检索"
+              }
+            ],
+            "title": "日志检索"
+          }
+        ],
+        "title": "日志管理"
+      },
+      {
+        "icon": "📈",
+        "key": "metric",
+        "sub": [
+          {
+            "key": "query",
+            "perm": "metric:query",
+            "sections": [
+              {
+                "module": "metric",
+                "origin": false,
+                "sub": "query",
+                "title": "指标查询"
+              },
+              {
+                "module": "metric",
+                "origin": true,
+                "sub": "overview",
+                "title": "指标总览"
+              }
+            ],
+            "title": "指标探索"
+          },
+          {
+            "key": "catalog",
+            "perm": "metric:catalog",
+            "sections": [
+              {
+                "module": "metric",
+                "origin": false,
+                "sub": "catalog",
+                "title": "指标体系建设"
+              }
+            ],
+            "title": "指标目录"
+          },
+          {
+            "key": "analysis",
+            "perm": "metric:analysis",
+            "sections": [
+              {
+                "module": "metric",
+                "origin": false,
+                "sub": "analysis",
+                "title": "指标分析"
+              }
+            ],
+            "title": "指标分析"
+          }
+        ],
+        "title": "指标管理"
+      },
+      {
+        "icon": "🗂️",
+        "key": "cmdb",
+        "sub": [
+          {
+            "key": "assets",
+            "perm": "cmdb:assets",
+            "sections": [
+              {
+                "module": "cmdb",
+                "origin": false,
+                "sub": "assets",
+                "title": "配置项台账"
+              }
+            ],
+            "title": "配置项台账"
+          },
+          {
+            "key": "models",
+            "perm": "cmdb:models",
+            "sections": [
+              {
+                "module": "cmdb",
+                "origin": false,
+                "sub": "models",
+                "title": "模型管理"
+              },
+              {
+                "module": "cmdb",
+                "origin": true,
+                "sub": "relations",
+                "title": "关系管理"
+              },
+              {
+                "module": "cmdb",
+                "origin": true,
+                "sub": "topology",
+                "title": "拓扑视图"
+              }
+            ],
+            "title": "模型与拓扑"
+          },
+          {
+            "key": "impact",
+            "perm": "cmdb:impact",
+            "sections": [
+              {
+                "module": "cmdb",
+                "origin": false,
+                "sub": "impact",
+                "title": "影响面分析"
+              }
+            ],
+            "title": "影响面分析"
+          }
+        ],
+        "title": "CMDB 配置管理"
+      },
+      {
+        "icon": "🛡️",
+        "key": "sre",
+        "sub": [
+          {
+            "key": "slo",
+            "perm": "sre:slo",
+            "sections": [
+              {
+                "module": "sre",
+                "origin": false,
+                "sub": "slo",
+                "title": "SLO 预算"
+              }
+            ],
+            "title": "SLO 预算"
+          },
+          {
+            "key": "reliability",
+            "perm": "sre:reliability",
+            "sections": [
+              {
+                "module": "sre",
+                "origin": false,
+                "sub": "reliability",
+                "title": "可靠性指标"
+              }
+            ],
+            "title": "可靠性指标"
+          },
+          {
+            "key": "dora",
+            "perm": "sre:dora",
+            "sections": [
+              {
+                "module": "sre",
+                "origin": false,
+                "sub": "dora",
+                "title": "交付效能"
+              }
+            ],
+            "title": "交付效能"
+          },
+          {
+            "key": "incidents",
+            "perm": "sre:incidents",
+            "sections": [
+              {
+                "module": "sre",
+                "origin": false,
+                "sub": "incidents",
+                "title": "事故管理"
+              },
+              {
+                "module": "sre",
+                "origin": true,
+                "sub": "postmortems",
+                "title": "事故复盘"
+              }
+            ],
+            "title": "事故与复盘"
+          },
+          {
+            "key": "playbooks",
+            "perm": "sre:playbooks",
+            "sections": [
+              {
+                "module": "sre",
+                "origin": false,
+                "sub": "playbooks",
+                "title": "自动化剧本"
+              },
+              {
+                "module": "sre",
+                "origin": true,
+                "sub": "records",
+                "title": "执行记录"
+              }
+            ],
+            "title": "自动化与执行"
+          },
+          {
+            "key": "policies",
+            "perm": "sre:policies",
+            "sections": [
+              {
+                "module": "sre",
+                "origin": false,
+                "sub": "policies",
+                "title": "燃尽告警策略"
+              }
+            ],
+            "title": "燃尽告警策略"
+          },
+          {
+            "key": "oncall",
+            "perm": "sre:oncall",
+            "sections": [
+              {
+                "module": "sre",
+                "origin": false,
+                "sub": "oncall",
+                "title": "值班排班"
+              },
+              {
+                "module": "sre",
+                "origin": true,
+                "sub": "roster",
+                "title": "值班排班表"
+              }
+            ],
+            "title": "值班排班"
+          },
+          {
+            "key": "deployments",
+            "perm": "sre:deployments",
+            "sections": [
+              {
+                "module": "sre",
+                "origin": false,
+                "sub": "deployments",
+                "title": "部署与变更"
+              }
+            ],
+            "title": "部署与变更"
+          }
+        ],
+        "title": "SRE 可靠性工程"
+      },
+      {
+        "icon": "📺",
+        "key": "screen",
+        "sub": [
+          {
+            "key": "overview",
+            "perm": "screen:overall",
+            "sections": [
+              {
+                "module": "screen",
+                "origin": false,
+                "sub": "overview",
+                "title": "总体态势"
+              },
+              {
+                "module": "screen",
+                "origin": true,
+                "sub": "alertTop10",
+                "title": "告警排行"
+              },
+              {
+                "module": "screen",
+                "origin": true,
+                "sub": "deptHealth",
+                "title": "部门健康"
+              }
+            ],
+            "title": "态势大屏"
+          },
+          {
+            "key": "designer",
+            "perm": "screen:designer",
+            "sections": [
+              {
+                "module": "screen",
+                "origin": false,
+                "sub": "designer",
+                "title": "大屏设计器"
+              },
+              {
+                "module": "screen",
+                "origin": true,
+                "sub": "templates",
+                "title": "大屏模板库"
+              }
+            ],
+            "title": "大屏设计器"
+          }
+        ],
+        "title": "监控大屏"
+      },
+      {
+        "icon": "📊",
+        "key": "report",
+        "sub": [
+          {
+            "key": "charts",
+            "perm": "report:charts",
+            "sections": [
+              {
+                "module": "report",
+                "origin": false,
+                "sub": "charts",
+                "title": "汇总图表中心"
+              }
+            ],
+            "title": "汇总图表中心"
+          },
+          {
+            "key": "monthlyAlert",
+            "perm": "report:monthlyAlert",
+            "sections": [
+              {
+                "module": "report",
+                "origin": false,
+                "sub": "monthlyAlert",
+                "title": "月度告警"
+              }
+            ],
+            "title": "月度告警"
+          },
+          {
+            "key": "snaps",
+            "perm": "report:snaps",
+            "sections": [
+              {
+                "module": "report",
+                "origin": false,
+                "sub": "snaps",
+                "title": "报告快照"
+              }
+            ],
+            "title": "报告快照"
+          },
+          {
+            "key": "datasource",
+            "perm": "report:datasource",
+            "sections": [
+              {
+                "module": "report",
+                "origin": false,
+                "sub": "datasource",
+                "title": "数据源管理"
+              }
+            ],
+            "title": "报表资产"
+          }
+        ],
+        "title": "报表中心"
+      },
+      {
+        "icon": "🔧",
+        "key": "config",
+        "sub": [
+          {
+            "key": "objects",
+            "perm": "config:objects",
+            "sections": [
+              {
+                "module": "config",
+                "origin": false,
+                "sub": "objects",
+                "title": "配置对象管理"
+              },
+              {
+                "module": "sre",
+                "origin": true,
+                "sub": "config",
+                "title": "算法参数"
+              }
+            ],
+            "title": "配置管理"
+          },
+          {
+            "key": "archive",
+            "perm": "config:objects",
+            "sections": [
+              {
+                "module": "config",
+                "origin": false,
+                "sub": "archive",
+                "title": "归档策略"
+              }
+            ],
+            "title": "归档策略"
+          }
+        ],
+        "title": "配置中心"
+      },
+      {
+        "icon": "❓",
+        "key": "help",
+        "sub": [
+          {
+            "key": "api",
+            "perm": "workbench:view",
+            "sections": [
+              {
+                "module": "help",
+                "origin": false,
+                "sub": "api",
+                "title": "API 文档中心"
+              },
+              {
+                "module": "help",
+                "origin": true,
+                "sub": "guide",
+                "title": "数据接入指南"
+              },
+              {
+                "module": "dict",
+                "origin": true,
+                "sub": "glossary",
+                "title": "平台术语字典"
+              }
+            ],
+            "title": "帮助与字典"
+          }
+        ],
+        "title": "平台帮助"
+      }
+    ],
+    "menu_aliases": {
+      "alert/archive": "config/archive",
+      "alert/ingest": "task/ingest",
+      "alert/list": "alert/console",
+      "alert/rca": "alert/smart",
+      "alert/stats": "alert/analysis",
+      "alert/subscribe": "alert/channel",
+      "cmdb/ai": "cmdb/models",
+      "cmdb/discovery": "cmdb/models",
+      "cmdb/relations": "cmdb/models",
+      "cmdb/topology": "cmdb/models",
+      "config/dataflow": "config/objects",
+      "config/feature": "config/objects",
+      "config/general": "config/objects",
+      "dict/glossary": "help/api",
+      "health/analysis": "health/overview",
+      "help/guide": "help/api",
+      "log/archive": "config/archive",
+      "log/collect": "task/ingest",
+      "log/ingest": "task/ingest",
+      "log/parse": "task/ingest",
+      "log/query": "log/search",
+      "metric/archive": "config/archive",
+      "metric/board": "metric/query",
+      "metric/collect": "task/ingest",
+      "metric/config": "metric/catalog",
+      "metric/detail": "metric/query",
+      "metric/manage": "metric/catalog",
+      "metric/overview": "metric/query",
+      "metric/trend": "metric/query",
+      "pm/components": "pm/overview",
+      "report/dataview": "report/datasource",
+      "report/service": "report/datasource",
+      "report/viz": "report/datasource",
+      "screen/alertTop10": "screen/overview",
+      "screen/deptHealth": "screen/overview",
+      "screen/templates": "screen/designer",
+      "sre/config": "config/objects",
+      "sre/postmortems": "sre/incidents",
+      "sre/records": "sre/playbooks",
+      "sre/roster": "sre/oncall",
+      "sys/dataperm": "sys/funcperm",
+      "sys/roles": "sys/users",
+      "sys/tenants": "sys/orgs",
+      "task/defs": "task/overview",
+      "task/runs": "task/overview"
+    },
+    "menu_modules": 12,
+    "menu_subs": 29,
+    "menu_titles": {
+      "alert/analysis": "告警分析",
+      "alert/archive": "告警归档",
+      "alert/channel": "通知渠道",
+      "alert/compress": "告警压缩策略",
+      "alert/console": "告警处置台",
+      "alert/ingest": "告警接入配置",
+      "alert/list": "告警列表",
+      "alert/rca": "根因链路",
+      "alert/rule": "告警规则",
+      "alert/silence": "静默维护",
+      "alert/smart": "智能聚类",
+      "alert/stats": "告警统计",
+      "alert/subscribe": "告警订阅",
+      "alert/ticket": "告警工单",
+      "cmdb/ai": "智能治理",
+      "cmdb/appmap": "应用地图",
+      "cmdb/assets": "配置项台账",
+      "cmdb/changes": "变更记录",
+      "cmdb/discovery": "自动发现",
+      "cmdb/impact": "影响面分析",
+      "cmdb/models": "模型管理",
+      "cmdb/relations": "关系管理",
+      "cmdb/topology": "拓扑视图",
+      "config/archive": "归档策略",
+      "config/dataflow": "数据流配置",
+      "config/feature": "功能开关",
+      "config/general": "基础配置",
+      "config/objects": "配置对象管理",
+      "dict/glossary": "平台术语字典",
+      "health/analysis": "健康分析",
+      "health/model": "权重配置",
+      "health/overview": "健康总览",
+      "help/api": "API 文档中心",
+      "help/guide": "数据接入指南",
+      "log/analysis": "日志分析",
+      "log/archive": "日志归档",
+      "log/collect": "采集任务",
+      "log/ingest": "日志接入",
+      "log/parse": "解析任务",
+      "log/query": "结构化检索",
+      "log/rules": "日志告警规则",
+      "log/search": "日志检索",
+      "metric/analysis": "指标分析",
+      "metric/archive": "指标归档",
+      "metric/board": "指标看板",
+      "metric/catalog": "指标体系建设",
+      "metric/collect": "采集管理",
+      "metric/config": "指标配置",
+      "metric/detail": "指标详情",
+      "metric/manage": "指标目录",
+      "metric/overview": "指标总览",
+      "metric/query": "指标查询",
+      "metric/trend": "指标趋势",
+      "pm/components": "组件健康",
+      "pm/dataflow": "数据流监控",
+      "pm/jobs": "调度任务",
+      "pm/logs": "平台日志",
+      "pm/overview": "组件总览",
+      "pm/resources": "资源用量",
+      "report/charts": "汇总图表中心",
+      "report/datasource": "数据源管理",
+      "report/dataview": "数据视图",
+      "report/health": "健康报告",
+      "report/monthlyAlert": "月度告警",
+      "report/service": "数据服务",
+      "report/snaps": "报告快照",
+      "report/viz": "可视化设计",
+      "screen/alertTop10": "告警排行",
+      "screen/deptHealth": "部门健康",
+      "screen/designer": "大屏设计器",
+      "screen/overview": "总体态势",
+      "screen/templates": "大屏模板库",
+      "sre/config": "算法参数",
+      "sre/deployments": "部署与变更",
+      "sre/dora": "交付效能",
+      "sre/incidents": "事故管理",
+      "sre/oncall": "值班排班",
+      "sre/playbooks": "自动化剧本",
+      "sre/policies": "燃尽告警策略",
+      "sre/postmortems": "事故复盘",
+      "sre/records": "执行记录",
+      "sre/reliability": "可靠性指标",
+      "sre/roster": "值班排班表",
+      "sre/slo": "SLO 预算",
+      "sys/audit": "操作审计",
+      "sys/config": "系统参数",
+      "sys/console": "系统总览",
+      "sys/dataperm": "数据权限",
+      "sys/funcperm": "功能权限",
+      "sys/orgs": "机构管理",
+      "sys/roles": "角色管理",
+      "sys/sessions": "在线会话",
+      "sys/shares": "分享链接",
+      "sys/tenants": "租户管理",
+      "sys/users": "用户管理",
+      "task/defs": "任务配置",
+      "task/ingest": "接入运行监控",
+      "task/overview": "任务总览",
+      "task/runs": "运行记录",
+      "workbench/overview": "运维总览"
+    },
+    "perm_total": 25,
+    "perms": [
+      "alert:list",
+      "alert:rca",
+      "cmdb:assets",
+      "cmdb:impact",
+      "cmdb:models",
+      "cmdb:relations",
+      "cmdb:topology",
+      "config:objects",
+      "ext:read",
+      "health:overview",
+      "log:query",
+      "log:search",
+      "metric:analysis",
+      "metric:catalog",
+      "metric:overview",
+      "metric:query",
+      "report:charts",
+      "report:datasource",
+      "report:monthlyAlert",
+      "report:snaps",
+      "screen:*",
+      "sre:*",
+      "task:overview",
+      "task:runs",
+      "workbench:view"
+    ],
+    "quick": [
+      {
+        "icon": "🏠",
+        "module": "workbench",
+        "sub": "overview",
+        "title": "运维总览"
+      },
+      {
+        "icon": "💚",
+        "module": "health",
+        "sub": "overview",
+        "title": "健康总览"
+      },
+      {
+        "icon": "⏱️",
+        "module": "task",
+        "sub": "overview",
+        "title": "任务中心"
+      },
+      {
+        "icon": "🔔",
+        "module": "alert",
+        "sub": "console",
+        "title": "告警处置台"
+      },
+      {
+        "icon": "🛡️",
+        "module": "sre",
+        "sub": "slo",
+        "title": "SLO 预算"
+      },
+      {
+        "icon": "📊",
+        "module": "report",
+        "sub": "charts",
+        "title": "汇总图表中心"
+      },
+      {
+        "icon": "📺",
+        "module": "screen",
+        "sub": "overview",
+        "title": "态势大屏"
+      },
+      {
+        "icon": "🔧",
+        "module": "config",
+        "sub": "objects",
+        "title": "配置管理"
+      }
+    ],
+    "roles": [
+      "只读访客"
+    ],
+    "scope": {
+      "depts": [],
+      "label": "全部数据",
+      "mode": "all",
+      "row_limit": 0,
+      "source": "默认规则",
+      "subject": "viewer_wang",
+      "subject_type": "user",
+      "systems": [],
+      "tenants": []
+    },
+    "tenant": "hq",
+    "tenantName": "智能运维总部",
+    "tenants": [
+      {
+        "id": "hq",
+        "name": "智能运维总部"
+      }
+    ],
+    "username": "viewer_wang"
+  },
+  "provenance": {
+    "data": "temporary SQLite, deterministic counts; no production",
+    "kind": "real_local_http",
+    "source_sha256": {
+      "sre_pilot.py": "29153fd92f72cd9d526c3d69be455a88dfdca2e67dea507bd5ea0b8e4a8165b3",
+      "sre_sli.py": "bd3e7392b9e22272230a178aa3b60f9b38a503641c9abf9651d2fdda7145845a"
+    },
+    "transport": "loopback random port"
+  },
+  "scenarios": {
+    "known_negative": {
+      "month": "2026-11",
+      "responses": {
+        "delivery": {
+          "change_failure_rate": null,
+          "deployments": 0,
+          "events": [],
+          "failed": 0,
+          "failure_recovery_seconds": null,
+          "lead_seconds": null,
+          "per_week": 0.0
+        },
+        "deployment_checks": {
+          "checks": []
+        },
+        "diagnosis": {
+          "causality": "unverified",
+          "evidence": [],
+          "incident": null,
+          "method": "temporal_and_dependency_correlation",
+          "service": "checkout",
+          "status": {
+            "configuration_basis": "current_policy",
+            "custom_sli_policy": "history_only_not_a_release_gate",
+            "interval": "(start,end]",
+            "observation_sources": [],
+            "policy_version": 1,
+            "reasons": [],
+            "release": "hold",
+            "service_lifecycle": "active",
+            "slo_version": 1,
+            "slos": {
+              "availability": {
+                "actual": 98.0,
+                "bad_events": 2,
+                "budget_events": 0.09999999999998899,
+                "daily": [
+                  {
+                    "actual": null,
+                    "end": 1793059201.0,
+                    "good": 0,
+                    "total": 0
+                  },
+                  {
+                    "actual": null,
+                    "end": 1793145601.0,
+                    "good": 0,
+                    "total": 0
+                  },
+                  {
+                    "actual": null,
+                    "end": 1793232001.0,
+                    "good": 0,
+                    "total": 0
+                  },
+                  {
+                    "actual": null,
+                    "end": 1793318401.0,
+                    "good": 0,
+                    "total": 0
+                  },
+                  {
+                    "actual": null,
+                    "end": 1793404801.0,
+                    "good": 0,
+                    "total": 0
+                  },
+                  {
+                    "actual": null,
+                    "end": 1793491201.0,
+                    "good": 0,
+                    "total": 0
+                  },
+                  {
+                    "actual": 98.0,
+                    "end": 1793577601.0,
+                    "good": 98,
+                    "total": 100
+                  }
+                ],
+                "days": 30,
+                "latest_sample": 1793577600.0,
+                "policy": [
+                  {
+                    "long": "1h",
+                    "severity": "page",
+                    "short": "5m",
+                    "threshold": 14.4
+                  },
+                  {
+                    "long": "6h",
+                    "severity": "page",
+                    "short": "30m",
+                    "threshold": 6
+                  }
+                ],
+                "quality": "fresh",
+                "remaining": -1900.0000000002203,
+                "severity": "page",
+                "target": 99.9,
+                "total": 100,
+                "traffic": "observed",
+                "windows": {
+                  "1h": {
+                    "bad": 2,
+                    "burn": 20.000000000002203,
+                    "good": 98,
+                    "quality": "fresh",
+                    "total": 100
+                  },
+                  "30m": {
+                    "bad": 2,
+                    "burn": 20.000000000002203,
+                    "good": 98,
+                    "quality": "fresh",
+                    "total": 100
+                  },
+                  "5m": {
+                    "bad": 2,
+                    "burn": 20.000000000002203,
+                    "good": 98,
+                    "quality": "fresh",
+                    "total": 100
+                  },
+                  "6h": {
+                    "bad": 2,
+                    "burn": 20.000000000002203,
+                    "good": 98,
+                    "quality": "fresh",
+                    "total": 100
+                  }
+                }
+              },
+              "latency": {
+                "actual": 100.0,
+                "bad_events": 0,
+                "budget_events": 1.0000000000000009,
+                "daily": [
+                  {
+                    "actual": null,
+                    "end": 1793059201.0,
+                    "good": 0,
+                    "total": 0
+                  },
+                  {
+                    "actual": null,
+                    "end": 1793145601.0,
+                    "good": 0,
+                    "total": 0
+                  },
+                  {
+                    "actual": null,
+                    "end": 1793232001.0,
+                    "good": 0,
+                    "total": 0
+                  },
+                  {
+                    "actual": null,
+                    "end": 1793318401.0,
+                    "good": 0,
+                    "total": 0
+                  },
+                  {
+                    "actual": null,
+                    "end": 1793404801.0,
+                    "good": 0,
+                    "total": 0
+                  },
+                  {
+                    "actual": null,
+                    "end": 1793491201.0,
+                    "good": 0,
+                    "total": 0
+                  },
+                  {
+                    "actual": 100.0,
+                    "end": 1793577601.0,
+                    "good": 100,
+                    "total": 100
+                  }
+                ],
+                "days": 30,
+                "latest_sample": 1793577600.0,
+                "policy": [
+                  {
+                    "long": "1h",
+                    "severity": "page",
+                    "short": "5m",
+                    "threshold": 14.4
+                  },
+                  {
+                    "long": "6h",
+                    "severity": "page",
+                    "short": "30m",
+                    "threshold": 6
+                  }
+                ],
+                "quality": "fresh",
+                "remaining": 100.0,
+                "severity": null,
+                "target": 99,
+                "total": 100,
+                "traffic": "observed",
+                "windows": {
+                  "1h": {
+                    "bad": 0,
+                    "burn": 0.0,
+                    "good": 100,
+                    "quality": "fresh",
+                    "total": 100
+                  },
+                  "30m": {
+                    "bad": 0,
+                    "burn": 0.0,
+                    "good": 100,
+                    "quality": "fresh",
+                    "total": 100
+                  },
+                  "5m": {
+                    "bad": 0,
+                    "burn": 0.0,
+                    "good": 100,
+                    "quality": "fresh",
+                    "total": 100
+                  },
+                  "6h": {
+                    "bad": 0,
+                    "burn": 0.0,
+                    "good": 100,
+                    "quality": "fresh",
+                    "total": 100
+                  }
+                }
+              }
+            }
+          },
+          "window": {
+            "from": 1793556001.0,
+            "to": 1793577601.0
+          }
+        },
+        "incidents": {
+          "incidents": [],
+          "mean_ack_seconds": null,
+          "mean_restore_seconds": null,
+          "pending_actions": []
+        },
+        "oncall": {
+          "at": 1793577601.0,
+          "backup": "lead",
+          "policy_version": 1,
+          "primary": "day",
+          "quality": "assigned",
+          "timezone": "UTC"
+        },
+        "review": {
+          "configuration_basis": "event_time_versions",
+          "delivery": {
+            "change_failure_rate": null,
+            "deployments": 0,
+            "failed": 0,
+            "failure_recovery_seconds": null,
+            "lead_seconds": null,
+            "per_week": 0.0
+          },
+          "from": 1793491200.0,
+          "incidents": {
+            "mean_ack_seconds": null,
+            "mean_restore_seconds": null,
+            "opened": 0,
+            "overdue": 0,
+            "pending": 0,
+            "pending_actions": [],
+            "restored": 0
+          },
+          "interval": "[start,end)",
+          "month": "2026-11",
+          "slos": {
+            "availability": {
+              "actual": 98.0,
+              "bad": 2,
+              "bad_events": 2,
+              "budget_events": 0.09999999999998899,
+              "good": 98,
+              "latest_sample": 1793577600.0,
+              "quality": "fresh",
+              "remaining": -1900.0000000002203,
+              "sample_count": 1,
+              "segments": [
+                {
+                  "actual": null,
+                  "bad": 0,
+                  "bad_events": 0,
+                  "budget_events": null,
+                  "definition_ref": {
+                    "id": "pilot-37e3fc79eca9d60225d5a031b41c3ff170e8ee38d4d92371fec05bc7ee",
+                    "version": 0
+                  },
+                  "from": 1793491200.0,
+                  "good": 0,
+                  "latest_sample": null,
+                  "min_events": null,
+                  "quality": "missing",
+                  "remaining": null,
+                  "sample_count": 0,
+                  "target": null,
+                  "target_ref": null,
+                  "to": 1793577600.0,
+                  "total": 0,
+                  "unit": "request"
+                },
+                {
+                  "actual": 98.0,
+                  "bad": 2,
+                  "bad_events": 2,
+                  "budget_events": 0.09999999999998899,
+                  "definition_ref": {
+                    "id": "pilot-37e3fc79eca9d60225d5a031b41c3ff170e8ee38d4d92371fec05bc7ee",
+                    "version": 0
+                  },
+                  "from": 1793577600.0,
+                  "good": 98,
+                  "latest_sample": 1793577600.0,
+                  "min_events": 10,
+                  "quality": "fresh",
+                  "remaining": -1900.0000000002203,
+                  "sample_count": 1,
+                  "target": 99.9,
+                  "target_ref": {
+                    "id": "pilot-81f28d51f98dc3604c199f6a9919adebecda15d4c223990004749c23e3",
+                    "version": 1
+                  },
+                  "to": 1793577601.0,
+                  "total": 100,
+                  "unit": "request"
+                }
+              ],
+              "target": 99.9,
+              "total": 100
+            },
+            "latency": {
+              "actual": 100.0,
+              "bad": 0,
+              "bad_events": 0,
+              "budget_events": 1.0000000000000009,
+              "good": 100,
+              "latest_sample": 1793577600.0,
+              "quality": "fresh",
+              "remaining": 100.0,
+              "sample_count": 1,
+              "segments": [
+                {
+                  "actual": null,
+                  "bad": 0,
+                  "bad_events": 0,
+                  "budget_events": null,
+                  "definition_ref": {
+                    "id": "pilot-b36ca7b0e010ed33fb921f375761d36ecb490f52fd981c20819d6ccf5b",
+                    "version": 0
+                  },
+                  "from": 1793491200.0,
+                  "good": 0,
+                  "latest_sample": null,
+                  "min_events": null,
+                  "quality": "missing",
+                  "remaining": null,
+                  "sample_count": 0,
+                  "target": null,
+                  "target_ref": null,
+                  "to": 1793577600.0,
+                  "total": 0,
+                  "unit": "request"
+                },
+                {
+                  "actual": 100.0,
+                  "bad": 0,
+                  "bad_events": 0,
+                  "budget_events": 1.0000000000000009,
+                  "definition_ref": {
+                    "id": "pilot-b36ca7b0e010ed33fb921f375761d36ecb490f52fd981c20819d6ccf5b",
+                    "version": 0
+                  },
+                  "from": 1793577600.0,
+                  "good": 100,
+                  "latest_sample": 1793577600.0,
+                  "min_events": 10,
+                  "quality": "fresh",
+                  "remaining": 100.0,
+                  "sample_count": 1,
+                  "target": 99,
+                  "target_ref": {
+                    "id": "pilot-e7c4cdc636adaa02ec38e9eb71081f1477027f3572dff7ab9a33aa48dd",
+                    "version": 1
+                  },
+                  "to": 1793577601.0,
+                  "total": 100,
+                  "unit": "request"
+                }
+              ],
+              "target": 99,
+              "total": 100
+            }
+          },
+          "timezone": "UTC",
+          "to": 1793577601.0
+        },
+        "runs": {
+          "runs": []
+        },
+        "services": {
+          "services": [
+            {
+              "availability": 99.9,
+              "backup": "lead",
+              "catalog_revision": 1,
+              "catalog_updated_at": 1793577600.0,
+              "cmdb_ref": "",
+              "code": "checkout",
+              "created": 1796558077.652176,
+              "created_by": "admin",
+              "days": 30,
+              "dependencies": [],
+              "dependency_state": "valid",
+              "effective_at": 1793577600.0,
+              "enabled": 1,
+              "environment": "production",
+              "escalate_seconds": 300,
+              "history": [
+                {
+                  "actor": "admin",
+                  "configuration": {
+                    "availability": 99.9,
+                    "backup": "lead",
+                    "days": 30,
+                    "escalate_seconds": 300,
+                    "latency": 99,
+                    "min_events": 10,
+                    "overrides": [],
+                    "policy": [
+                      {
+                        "long": "1h",
+                        "severity": "page",
+                        "short": "5m",
+                        "threshold": 14.4
+                      },
+                      {
+                        "long": "6h",
+                        "severity": "page",
+                        "short": "30m",
+                        "threshold": 6
+                      }
+                    ],
+                    "primary": "day",
+                    "shifts": [],
+                    "timezone": "UTC"
+                  },
+                  "policy_version": 1,
+                  "slo_version": 1,
+                  "ts": 1793577600.0
+                }
+              ],
+              "id": "pilot-06ab3408cab48c7fce97218539df6e662520b0fc114762c0493bdeb920",
+              "kind": "pilot_service",
+              "labels": {},
+              "latency": 99,
+              "lifecycle": "active",
+              "min_events": 10,
+              "name": "Checkout",
+              "overrides": [],
+              "owner": "payments",
+              "owner_state": "assigned",
+              "policy": [
+                {
+                  "long": "1h",
+                  "severity": "page",
+                  "short": "5m",
+                  "threshold": 14.4
+                },
+                {
+                  "long": "6h",
+                  "severity": "page",
+                  "short": "30m",
+                  "threshold": 6
+                }
+              ],
+              "policy_version": 1,
+              "primary": "day",
+              "shifts": [],
+              "silence_until": 0,
+              "sli_history_initialized": true,
+              "slo_version": 1,
+              "status": "启用",
+              "tenant": "hq",
+              "timezone": "UTC",
+              "updated": 1796558077.652674,
+              "warnings": []
+            }
+          ]
+        },
+        "status": {
+          "configuration_basis": "current_policy",
+          "custom_sli_policy": "history_only_not_a_release_gate",
+          "interval": "(start,end]",
+          "observation_sources": [],
+          "policy_version": 1,
+          "reasons": [],
+          "release": "hold",
+          "service_lifecycle": "active",
+          "slo_version": 1,
+          "slos": {
+            "availability": {
+              "actual": 98.0,
+              "bad_events": 2,
+              "budget_events": 0.09999999999998899,
+              "daily": [
+                {
+                  "actual": null,
+                  "end": 1793059201.0,
+                  "good": 0,
+                  "total": 0
+                },
+                {
+                  "actual": null,
+                  "end": 1793145601.0,
+                  "good": 0,
+                  "total": 0
+                },
+                {
+                  "actual": null,
+                  "end": 1793232001.0,
+                  "good": 0,
+                  "total": 0
+                },
+                {
+                  "actual": null,
+                  "end": 1793318401.0,
+                  "good": 0,
+                  "total": 0
+                },
+                {
+                  "actual": null,
+                  "end": 1793404801.0,
+                  "good": 0,
+                  "total": 0
+                },
+                {
+                  "actual": null,
+                  "end": 1793491201.0,
+                  "good": 0,
+                  "total": 0
+                },
+                {
+                  "actual": 98.0,
+                  "end": 1793577601.0,
+                  "good": 98,
+                  "total": 100
+                }
+              ],
+              "days": 30,
+              "latest_sample": 1793577600.0,
+              "policy": [
+                {
+                  "long": "1h",
+                  "severity": "page",
+                  "short": "5m",
+                  "threshold": 14.4
+                },
+                {
+                  "long": "6h",
+                  "severity": "page",
+                  "short": "30m",
+                  "threshold": 6
+                }
+              ],
+              "quality": "fresh",
+              "remaining": -1900.0000000002203,
+              "severity": "page",
+              "target": 99.9,
+              "total": 100,
+              "traffic": "observed",
+              "windows": {
+                "1h": {
+                  "bad": 2,
+                  "burn": 20.000000000002203,
+                  "good": 98,
+                  "quality": "fresh",
+                  "total": 100
+                },
+                "30m": {
+                  "bad": 2,
+                  "burn": 20.000000000002203,
+                  "good": 98,
+                  "quality": "fresh",
+                  "total": 100
+                },
+                "5m": {
+                  "bad": 2,
+                  "burn": 20.000000000002203,
+                  "good": 98,
+                  "quality": "fresh",
+                  "total": 100
+                },
+                "6h": {
+                  "bad": 2,
+                  "burn": 20.000000000002203,
+                  "good": 98,
+                  "quality": "fresh",
+                  "total": 100
+                }
+              }
+            },
+            "latency": {
+              "actual": 100.0,
+              "bad_events": 0,
+              "budget_events": 1.0000000000000009,
+              "daily": [
+                {
+                  "actual": null,
+                  "end": 1793059201.0,
+                  "good": 0,
+                  "total": 0
+                },
+                {
+                  "actual": null,
+                  "end": 1793145601.0,
+                  "good": 0,
+                  "total": 0
+                },
+                {
+                  "actual": null,
+                  "end": 1793232001.0,
+                  "good": 0,
+                  "total": 0
+                },
+                {
+                  "actual": null,
+                  "end": 1793318401.0,
+                  "good": 0,
+                  "total": 0
+                },
+                {
+                  "actual": null,
+                  "end": 1793404801.0,
+                  "good": 0,
+                  "total": 0
+                },
+                {
+                  "actual": null,
+                  "end": 1793491201.0,
+                  "good": 0,
+                  "total": 0
+                },
+                {
+                  "actual": 100.0,
+                  "end": 1793577601.0,
+                  "good": 100,
+                  "total": 100
+                }
+              ],
+              "days": 30,
+              "latest_sample": 1793577600.0,
+              "policy": [
+                {
+                  "long": "1h",
+                  "severity": "page",
+                  "short": "5m",
+                  "threshold": 14.4
+                },
+                {
+                  "long": "6h",
+                  "severity": "page",
+                  "short": "30m",
+                  "threshold": 6
+                }
+              ],
+              "quality": "fresh",
+              "remaining": 100.0,
+              "severity": null,
+              "target": 99,
+              "total": 100,
+              "traffic": "observed",
+              "windows": {
+                "1h": {
+                  "bad": 0,
+                  "burn": 0.0,
+                  "good": 100,
+                  "quality": "fresh",
+                  "total": 100
+                },
+                "30m": {
+                  "bad": 0,
+                  "burn": 0.0,
+                  "good": 100,
+                  "quality": "fresh",
+                  "total": 100
+                },
+                "5m": {
+                  "bad": 0,
+                  "burn": 0.0,
+                  "good": 100,
+                  "quality": "fresh",
+                  "total": 100
+                },
+                "6h": {
+                  "bad": 0,
+                  "burn": 0.0,
+                  "good": 100,
+                  "quality": "fresh",
+                  "total": 100
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "missing": {
+      "month": "2026-11",
+      "responses": {
+        "delivery": {
+          "change_failure_rate": null,
+          "deployments": 0,
+          "events": [],
+          "failed": 0,
+          "failure_recovery_seconds": null,
+          "lead_seconds": null,
+          "per_week": 0.0
+        },
+        "deployment_checks": {
+          "checks": []
+        },
+        "diagnosis": {
+          "causality": "unverified",
+          "evidence": [],
+          "incident": null,
+          "method": "temporal_and_dependency_correlation",
+          "service": "checkout",
+          "status": {
+            "configuration_basis": "current_policy",
+            "custom_sli_policy": "history_only_not_a_release_gate",
+            "interval": "(start,end]",
+            "observation_sources": [],
+            "policy_version": 1,
+            "reasons": [],
+            "release": "insufficient_data",
+            "service_lifecycle": "active",
+            "slo_version": 1,
+            "slos": {
+              "availability": {
+                "actual": null,
+                "bad_events": 0,
+                "budget_events": 0.0,
+                "daily": [
+                  {
+                    "actual": null,
+                    "end": 1793059200.0,
+                    "good": 0,
+                    "total": 0
+                  },
+                  {
+                    "actual": null,
+                    "end": 1793145600.0,
+                    "good": 0,
+                    "total": 0
+                  },
+                  {
+                    "actual": null,
+                    "end": 1793232000.0,
+                    "good": 0,
+                    "total": 0
+                  },
+                  {
+                    "actual": null,
+                    "end": 1793318400.0,
+                    "good": 0,
+                    "total": 0
+                  },
+                  {
+                    "actual": null,
+                    "end": 1793404800.0,
+                    "good": 0,
+                    "total": 0
+                  },
+                  {
+                    "actual": null,
+                    "end": 1793491200.0,
+                    "good": 0,
+                    "total": 0
+                  },
+                  {
+                    "actual": null,
+                    "end": 1793577600.0,
+                    "good": 0,
+                    "total": 0
+                  }
+                ],
+                "days": 30,
+                "latest_sample": null,
+                "policy": [
+                  {
+                    "long": "1h",
+                    "severity": "page",
+                    "short": "5m",
+                    "threshold": 14.4
+                  },
+                  {
+                    "long": "6h",
+                    "severity": "page",
+                    "short": "30m",
+                    "threshold": 6
+                  }
+                ],
+                "quality": "insufficient",
+                "remaining": null,
+                "severity": null,
+                "target": 99.9,
+                "total": 0,
+                "traffic": "no_data",
+                "windows": {
+                  "1h": {
+                    "bad": 0,
+                    "burn": null,
+                    "good": 0,
+                    "quality": "insufficient",
+                    "total": 0
+                  },
+                  "30m": {
+                    "bad": 0,
+                    "burn": null,
+                    "good": 0,
+                    "quality": "insufficient",
+                    "total": 0
+                  },
+                  "5m": {
+                    "bad": 0,
+                    "burn": null,
+                    "good": 0,
+                    "quality": "insufficient",
+                    "total": 0
+                  },
+                  "6h": {
+                    "bad": 0,
+                    "burn": null,
+                    "good": 0,
+                    "quality": "insufficient",
+                    "total": 0
+                  }
+                }
+              },
+              "latency": {
+                "actual": null,
+                "bad_events": 0,
+                "budget_events": 0.0,
+                "daily": [
+                  {
+                    "actual": null,
+                    "end": 1793059200.0,
+                    "good": 0,
+                    "total": 0
+                  },
+                  {
+                    "actual": null,
+                    "end": 1793145600.0,
+                    "good": 0,
+                    "total": 0
+                  },
+                  {
+                    "actual": null,
+                    "end": 1793232000.0,
+                    "good": 0,
+                    "total": 0
+                  },
+                  {
+                    "actual": null,
+                    "end": 1793318400.0,
+                    "good": 0,
+                    "total": 0
+                  },
+                  {
+                    "actual": null,
+                    "end": 1793404800.0,
+                    "good": 0,
+                    "total": 0
+                  },
+                  {
+                    "actual": null,
+                    "end": 1793491200.0,
+                    "good": 0,
+                    "total": 0
+                  },
+                  {
+                    "actual": null,
+                    "end": 1793577600.0,
+                    "good": 0,
+                    "total": 0
+                  }
+                ],
+                "days": 30,
+                "latest_sample": null,
+                "policy": [
+                  {
+                    "long": "1h",
+                    "severity": "page",
+                    "short": "5m",
+                    "threshold": 14.4
+                  },
+                  {
+                    "long": "6h",
+                    "severity": "page",
+                    "short": "30m",
+                    "threshold": 6
+                  }
+                ],
+                "quality": "insufficient",
+                "remaining": null,
+                "severity": null,
+                "target": 99,
+                "total": 0,
+                "traffic": "no_data",
+                "windows": {
+                  "1h": {
+                    "bad": 0,
+                    "burn": null,
+                    "good": 0,
+                    "quality": "insufficient",
+                    "total": 0
+                  },
+                  "30m": {
+                    "bad": 0,
+                    "burn": null,
+                    "good": 0,
+                    "quality": "insufficient",
+                    "total": 0
+                  },
+                  "5m": {
+                    "bad": 0,
+                    "burn": null,
+                    "good": 0,
+                    "quality": "insufficient",
+                    "total": 0
+                  },
+                  "6h": {
+                    "bad": 0,
+                    "burn": null,
+                    "good": 0,
+                    "quality": "insufficient",
+                    "total": 0
+                  }
+                }
+              }
+            }
+          },
+          "window": {
+            "from": 1793556000.0,
+            "to": 1793577600.0
+          }
+        },
+        "incidents": {
+          "incidents": [],
+          "mean_ack_seconds": null,
+          "mean_restore_seconds": null,
+          "pending_actions": []
+        },
+        "oncall": {
+          "at": 1793577600.0,
+          "backup": "lead",
+          "policy_version": 1,
+          "primary": "day",
+          "quality": "assigned",
+          "timezone": "UTC"
+        },
+        "review": {
+          "configuration_basis": "event_time_versions",
+          "delivery": {
+            "change_failure_rate": null,
+            "deployments": 0,
+            "failed": 0,
+            "failure_recovery_seconds": null,
+            "lead_seconds": null,
+            "per_week": 0.0
+          },
+          "from": 1793491200.0,
+          "incidents": {
+            "mean_ack_seconds": null,
+            "mean_restore_seconds": null,
+            "opened": 0,
+            "overdue": 0,
+            "pending": 0,
+            "pending_actions": [],
+            "restored": 0
+          },
+          "interval": "[start,end)",
+          "month": "2026-11",
+          "slos": {
+            "availability": {
+              "actual": null,
+              "bad": 0,
+              "bad_events": 0,
+              "budget_events": 0,
+              "good": 0,
+              "latest_sample": null,
+              "quality": "missing",
+              "remaining": null,
+              "sample_count": 0,
+              "segments": [
+                {
+                  "actual": null,
+                  "bad": 0,
+                  "bad_events": 0,
+                  "budget_events": null,
+                  "definition_ref": {
+                    "id": "pilot-37e3fc79eca9d60225d5a031b41c3ff170e8ee38d4d92371fec05bc7ee",
+                    "version": 0
+                  },
+                  "from": 1793491200.0,
+                  "good": 0,
+                  "latest_sample": null,
+                  "min_events": null,
+                  "quality": "missing",
+                  "remaining": null,
+                  "sample_count": 0,
+                  "target": null,
+                  "target_ref": null,
+                  "to": 1793577600.0,
+                  "total": 0,
+                  "unit": "request"
+                }
+              ],
+              "target": null,
+              "total": 0
+            },
+            "latency": {
+              "actual": null,
+              "bad": 0,
+              "bad_events": 0,
+              "budget_events": 0,
+              "good": 0,
+              "latest_sample": null,
+              "quality": "missing",
+              "remaining": null,
+              "sample_count": 0,
+              "segments": [
+                {
+                  "actual": null,
+                  "bad": 0,
+                  "bad_events": 0,
+                  "budget_events": null,
+                  "definition_ref": {
+                    "id": "pilot-b36ca7b0e010ed33fb921f375761d36ecb490f52fd981c20819d6ccf5b",
+                    "version": 0
+                  },
+                  "from": 1793491200.0,
+                  "good": 0,
+                  "latest_sample": null,
+                  "min_events": null,
+                  "quality": "missing",
+                  "remaining": null,
+                  "sample_count": 0,
+                  "target": null,
+                  "target_ref": null,
+                  "to": 1793577600.0,
+                  "total": 0,
+                  "unit": "request"
+                }
+              ],
+              "target": null,
+              "total": 0
+            }
+          },
+          "timezone": "UTC",
+          "to": 1793577600.0
+        },
+        "runs": {
+          "runs": []
+        },
+        "services": {
+          "services": [
+            {
+              "availability": 99.9,
+              "backup": "lead",
+              "catalog_revision": 1,
+              "catalog_updated_at": 1793577600.0,
+              "cmdb_ref": "",
+              "code": "checkout",
+              "created": 1796558077.652176,
+              "created_by": "admin",
+              "days": 30,
+              "dependencies": [],
+              "dependency_state": "valid",
+              "effective_at": 1793577600.0,
+              "enabled": 1,
+              "environment": "production",
+              "escalate_seconds": 300,
+              "history": [
+                {
+                  "actor": "admin",
+                  "configuration": {
+                    "availability": 99.9,
+                    "backup": "lead",
+                    "days": 30,
+                    "escalate_seconds": 300,
+                    "latency": 99,
+                    "min_events": 10,
+                    "overrides": [],
+                    "policy": [
+                      {
+                        "long": "1h",
+                        "severity": "page",
+                        "short": "5m",
+                        "threshold": 14.4
+                      },
+                      {
+                        "long": "6h",
+                        "severity": "page",
+                        "short": "30m",
+                        "threshold": 6
+                      }
+                    ],
+                    "primary": "day",
+                    "shifts": [],
+                    "timezone": "UTC"
+                  },
+                  "policy_version": 1,
+                  "slo_version": 1,
+                  "ts": 1793577600.0
+                }
+              ],
+              "id": "pilot-06ab3408cab48c7fce97218539df6e662520b0fc114762c0493bdeb920",
+              "kind": "pilot_service",
+              "labels": {},
+              "latency": 99,
+              "lifecycle": "active",
+              "min_events": 10,
+              "name": "Checkout",
+              "overrides": [],
+              "owner": "payments",
+              "owner_state": "assigned",
+              "policy": [
+                {
+                  "long": "1h",
+                  "severity": "page",
+                  "short": "5m",
+                  "threshold": 14.4
+                },
+                {
+                  "long": "6h",
+                  "severity": "page",
+                  "short": "30m",
+                  "threshold": 6
+                }
+              ],
+              "policy_version": 1,
+              "primary": "day",
+              "shifts": [],
+              "silence_until": 0,
+              "sli_history_initialized": true,
+              "slo_version": 1,
+              "status": "启用",
+              "tenant": "hq",
+              "timezone": "UTC",
+              "updated": 1796558077.652674,
+              "warnings": []
+            }
+          ]
+        },
+        "status": {
+          "configuration_basis": "current_policy",
+          "custom_sli_policy": "history_only_not_a_release_gate",
+          "interval": "(start,end]",
+          "observation_sources": [],
+          "policy_version": 1,
+          "reasons": [],
+          "release": "insufficient_data",
+          "service_lifecycle": "active",
+          "slo_version": 1,
+          "slos": {
+            "availability": {
+              "actual": null,
+              "bad_events": 0,
+              "budget_events": 0.0,
+              "daily": [
+                {
+                  "actual": null,
+                  "end": 1793059200.0,
+                  "good": 0,
+                  "total": 0
+                },
+                {
+                  "actual": null,
+                  "end": 1793145600.0,
+                  "good": 0,
+                  "total": 0
+                },
+                {
+                  "actual": null,
+                  "end": 1793232000.0,
+                  "good": 0,
+                  "total": 0
+                },
+                {
+                  "actual": null,
+                  "end": 1793318400.0,
+                  "good": 0,
+                  "total": 0
+                },
+                {
+                  "actual": null,
+                  "end": 1793404800.0,
+                  "good": 0,
+                  "total": 0
+                },
+                {
+                  "actual": null,
+                  "end": 1793491200.0,
+                  "good": 0,
+                  "total": 0
+                },
+                {
+                  "actual": null,
+                  "end": 1793577600.0,
+                  "good": 0,
+                  "total": 0
+                }
+              ],
+              "days": 30,
+              "latest_sample": null,
+              "policy": [
+                {
+                  "long": "1h",
+                  "severity": "page",
+                  "short": "5m",
+                  "threshold": 14.4
+                },
+                {
+                  "long": "6h",
+                  "severity": "page",
+                  "short": "30m",
+                  "threshold": 6
+                }
+              ],
+              "quality": "insufficient",
+              "remaining": null,
+              "severity": null,
+              "target": 99.9,
+              "total": 0,
+              "traffic": "no_data",
+              "windows": {
+                "1h": {
+                  "bad": 0,
+                  "burn": null,
+                  "good": 0,
+                  "quality": "insufficient",
+                  "total": 0
+                },
+                "30m": {
+                  "bad": 0,
+                  "burn": null,
+                  "good": 0,
+                  "quality": "insufficient",
+                  "total": 0
+                },
+                "5m": {
+                  "bad": 0,
+                  "burn": null,
+                  "good": 0,
+                  "quality": "insufficient",
+                  "total": 0
+                },
+                "6h": {
+                  "bad": 0,
+                  "burn": null,
+                  "good": 0,
+                  "quality": "insufficient",
+                  "total": 0
+                }
+              }
+            },
+            "latency": {
+              "actual": null,
+              "bad_events": 0,
+              "budget_events": 0.0,
+              "daily": [
+                {
+                  "actual": null,
+                  "end": 1793059200.0,
+                  "good": 0,
+                  "total": 0
+                },
+                {
+                  "actual": null,
+                  "end": 1793145600.0,
+                  "good": 0,
+                  "total": 0
+                },
+                {
+                  "actual": null,
+                  "end": 1793232000.0,
+                  "good": 0,
+                  "total": 0
+                },
+                {
+                  "actual": null,
+                  "end": 1793318400.0,
+                  "good": 0,
+                  "total": 0
+                },
+                {
+                  "actual": null,
+                  "end": 1793404800.0,
+                  "good": 0,
+                  "total": 0
+                },
+                {
+                  "actual": null,
+                  "end": 1793491200.0,
+                  "good": 0,
+                  "total": 0
+                },
+                {
+                  "actual": null,
+                  "end": 1793577600.0,
+                  "good": 0,
+                  "total": 0
+                }
+              ],
+              "days": 30,
+              "latest_sample": null,
+              "policy": [
+                {
+                  "long": "1h",
+                  "severity": "page",
+                  "short": "5m",
+                  "threshold": 14.4
+                },
+                {
+                  "long": "6h",
+                  "severity": "page",
+                  "short": "30m",
+                  "threshold": 6
+                }
+              ],
+              "quality": "insufficient",
+              "remaining": null,
+              "severity": null,
+              "target": 99,
+              "total": 0,
+              "traffic": "no_data",
+              "windows": {
+                "1h": {
+                  "bad": 0,
+                  "burn": null,
+                  "good": 0,
+                  "quality": "insufficient",
+                  "total": 0
+                },
+                "30m": {
+                  "bad": 0,
+                  "burn": null,
+                  "good": 0,
+                  "quality": "insufficient",
+                  "total": 0
+                },
+                "5m": {
+                  "bad": 0,
+                  "burn": null,
+                  "good": 0,
+                  "quality": "insufficient",
+                  "total": 0
+                },
+                "6h": {
+                  "bad": 0,
+                  "burn": null,
+                  "good": 0,
+                  "quality": "insufficient",
+                  "total": 0
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "mixed_known": {
+      "month": "2026-11",
+      "responses": {
+        "delivery": {
+          "change_failure_rate": null,
+          "deployments": 0,
+          "events": [],
+          "failed": 0,
+          "failure_recovery_seconds": null,
+          "lead_seconds": null,
+          "per_week": 0.0
+        },
+        "deployment_checks": {
+          "checks": []
+        },
+        "diagnosis": {
+          "causality": "unverified",
+          "evidence": [],
+          "incident": null,
+          "method": "temporal_and_dependency_correlation",
+          "service": "checkout",
+          "status": {
+            "configuration_basis": "current_policy",
+            "custom_sli_policy": "history_only_not_a_release_gate",
+            "interval": "(start,end]",
+            "observation_sources": [],
+            "policy_version": 1,
+            "reasons": [],
+            "release": "hold",
+            "service_lifecycle": "active",
+            "slo_version": 2,
+            "slos": {
+              "availability": {
+                "actual": 94.0,
+                "bad_events": 12,
+                "budget_events": 10.000000000000009,
+                "daily": [
+                  {
+                    "actual": null,
+                    "end": 1793059261.0,
+                    "good": 0,
+                    "total": 0
+                  },
+                  {
+                    "actual": null,
+                    "end": 1793145661.0,
+                    "good": 0,
+                    "total": 0
+                  },
+                  {
+                    "actual": null,
+                    "end": 1793232061.0,
+                    "good": 0,
+                    "total": 0
+                  },
+                  {
+                    "actual": null,
+                    "end": 1793318461.0,
+                    "good": 0,
+                    "total": 0
+                  },
+                  {
+                    "actual": null,
+                    "end": 1793404861.0,
+                    "good": 0,
+                    "total": 0
+                  },
+                  {
+                    "actual": null,
+                    "end": 1793491261.0,
+                    "good": 0,
+                    "total": 0
+                  },
+                  {
+                    "actual": 94.0,
+                    "end": 1793577661.0,
+                    "good": 188,
+                    "total": 200
+                  }
+                ],
+                "days": 30,
+                "latest_sample": 1793577660.0,
+                "policy": [
+                  {
+                    "long": "1h",
+                    "severity": "page",
+                    "short": "5m",
+                    "threshold": 14.4
+                  },
+                  {
+                    "long": "6h",
+                    "severity": "page",
+                    "short": "30m",
+                    "threshold": 6
+                  }
+                ],
+                "quality": "fresh",
+                "remaining": -19.999999999999886,
+                "severity": null,
+                "target": 95,
+                "total": 200,
+                "traffic": "observed",
+                "windows": {
+                  "1h": {
+                    "bad": 12,
+                    "burn": 1.1999999999999988,
+                    "good": 188,
+                    "quality": "fresh",
+                    "total": 200
+                  },
+                  "30m": {
+                    "bad": 12,
+                    "burn": 1.1999999999999988,
+                    "good": 188,
+                    "quality": "fresh",
+                    "total": 200
+                  },
+                  "5m": {
+                    "bad": 12,
+                    "burn": 1.1999999999999988,
+                    "good": 188,
+                    "quality": "fresh",
+                    "total": 200
+                  },
+                  "6h": {
+                    "bad": 12,
+                    "burn": 1.1999999999999988,
+                    "good": 188,
+                    "quality": "fresh",
+                    "total": 200
+                  }
+                }
+              },
+              "latency": {
+                "actual": 100.0,
+                "bad_events": 0,
+                "budget_events": 1.0000000000000009,
+                "daily": [
+                  {
+                    "actual": null,
+                    "end": 1793059261.0,
+                    "good": 0,
+                    "total": 0
+                  },
+                  {
+                    "actual": null,
+                    "end": 1793145661.0,
+                    "good": 0,
+                    "total": 0
+                  },
+                  {
+                    "actual": null,
+                    "end": 1793232061.0,
+                    "good": 0,
+                    "total": 0
+                  },
+                  {
+                    "actual": null,
+                    "end": 1793318461.0,
+                    "good": 0,
+                    "total": 0
+                  },
+                  {
+                    "actual": null,
+                    "end": 1793404861.0,
+                    "good": 0,
+                    "total": 0
+                  },
+                  {
+                    "actual": null,
+                    "end": 1793491261.0,
+                    "good": 0,
+                    "total": 0
+                  },
+                  {
+                    "actual": 100.0,
+                    "end": 1793577661.0,
+                    "good": 100,
+                    "total": 100
+                  }
+                ],
+                "days": 30,
+                "latest_sample": 1793577600.0,
+                "policy": [
+                  {
+                    "long": "1h",
+                    "severity": "page",
+                    "short": "5m",
+                    "threshold": 14.4
+                  },
+                  {
+                    "long": "6h",
+                    "severity": "page",
+                    "short": "30m",
+                    "threshold": 6
+                  }
+                ],
+                "quality": "fresh",
+                "remaining": 100.0,
+                "severity": null,
+                "target": 99,
+                "total": 100,
+                "traffic": "observed",
+                "windows": {
+                  "1h": {
+                    "bad": 0,
+                    "burn": 0.0,
+                    "good": 100,
+                    "quality": "fresh",
+                    "total": 100
+                  },
+                  "30m": {
+                    "bad": 0,
+                    "burn": 0.0,
+                    "good": 100,
+                    "quality": "fresh",
+                    "total": 100
+                  },
+                  "5m": {
+                    "bad": 0,
+                    "burn": 0.0,
+                    "good": 100,
+                    "quality": "fresh",
+                    "total": 100
+                  },
+                  "6h": {
+                    "bad": 0,
+                    "burn": 0.0,
+                    "good": 100,
+                    "quality": "fresh",
+                    "total": 100
+                  }
+                }
+              }
+            }
+          },
+          "window": {
+            "from": 1793556061.0,
+            "to": 1793577661.0
+          }
+        },
+        "incidents": {
+          "incidents": [],
+          "mean_ack_seconds": null,
+          "mean_restore_seconds": null,
+          "pending_actions": []
+        },
+        "oncall": {
+          "at": 1793577661.0,
+          "backup": "lead",
+          "policy_version": 1,
+          "primary": "day",
+          "quality": "assigned",
+          "timezone": "UTC"
+        },
+        "review": {
+          "configuration_basis": "event_time_versions",
+          "delivery": {
+            "change_failure_rate": null,
+            "deployments": 0,
+            "failed": 0,
+            "failure_recovery_seconds": null,
+            "lead_seconds": null,
+            "per_week": 0.0
+          },
+          "from": 1793491200.0,
+          "incidents": {
+            "mean_ack_seconds": null,
+            "mean_restore_seconds": null,
+            "opened": 0,
+            "overdue": 0,
+            "pending": 0,
+            "pending_actions": [],
+            "restored": 0
+          },
+          "interval": "[start,end)",
+          "month": "2026-11",
+          "slos": {
+            "availability": {
+              "actual": 94.0,
+              "bad": 12,
+              "bad_events": 12,
+              "budget_events": 5.099999999999993,
+              "good": 188,
+              "latest_sample": 1793577660.0,
+              "quality": "fresh",
+              "remaining": -135.29411764705915,
+              "sample_count": 2,
+              "segments": [
+                {
+                  "actual": null,
+                  "bad": 0,
+                  "bad_events": 0,
+                  "budget_events": null,
+                  "definition_ref": {
+                    "id": "pilot-37e3fc79eca9d60225d5a031b41c3ff170e8ee38d4d92371fec05bc7ee",
+                    "version": 0
+                  },
+                  "from": 1793491200.0,
+                  "good": 0,
+                  "latest_sample": null,
+                  "min_events": null,
+                  "quality": "missing",
+                  "remaining": null,
+                  "sample_count": 0,
+                  "target": null,
+                  "target_ref": null,
+                  "to": 1793577600.0,
+                  "total": 0,
+                  "unit": "request"
+                },
+                {
+                  "actual": 98.0,
+                  "bad": 2,
+                  "bad_events": 2,
+                  "budget_events": 0.09999999999998899,
+                  "definition_ref": {
+                    "id": "pilot-37e3fc79eca9d60225d5a031b41c3ff170e8ee38d4d92371fec05bc7ee",
+                    "version": 0
+                  },
+                  "from": 1793577600.0,
+                  "good": 98,
+                  "latest_sample": 1793577600.0,
+                  "min_events": 10,
+                  "quality": "fresh",
+                  "remaining": -1900.0000000002203,
+                  "sample_count": 1,
+                  "target": 99.9,
+                  "target_ref": {
+                    "id": "pilot-81f28d51f98dc3604c199f6a9919adebecda15d4c223990004749c23e3",
+                    "version": 1
+                  },
+                  "to": 1793577660.0,
+                  "total": 100,
+                  "unit": "request"
+                },
+                {
+                  "actual": 90.0,
+                  "bad": 10,
+                  "bad_events": 10,
+                  "budget_events": 5.000000000000004,
+                  "definition_ref": {
+                    "id": "pilot-37e3fc79eca9d60225d5a031b41c3ff170e8ee38d4d92371fec05bc7ee",
+                    "version": 0
+                  },
+                  "from": 1793577660.0,
+                  "good": 90,
+                  "latest_sample": 1793577660.0,
+                  "min_events": 10,
+                  "quality": "fresh",
+                  "remaining": -99.99999999999983,
+                  "sample_count": 1,
+                  "target": 95,
+                  "target_ref": {
+                    "id": "pilot-cb7e035649cebe9c0b32006d76edc354428a346bc7495dc8ee3ee763d5",
+                    "version": 2
+                  },
+                  "to": 1793577661.0,
+                  "total": 100,
+                  "unit": "request"
+                }
+              ],
+              "target": null,
+              "total": 200
+            },
+            "latency": {
+              "actual": 100.0,
+              "bad": 0,
+              "bad_events": 0,
+              "budget_events": 1.0000000000000009,
+              "good": 100,
+              "latest_sample": 1793577600.0,
+              "quality": "fresh",
+              "remaining": 100.0,
+              "sample_count": 1,
+              "segments": [
+                {
+                  "actual": null,
+                  "bad": 0,
+                  "bad_events": 0,
+                  "budget_events": null,
+                  "definition_ref": {
+                    "id": "pilot-b36ca7b0e010ed33fb921f375761d36ecb490f52fd981c20819d6ccf5b",
+                    "version": 0
+                  },
+                  "from": 1793491200.0,
+                  "good": 0,
+                  "latest_sample": null,
+                  "min_events": null,
+                  "quality": "missing",
+                  "remaining": null,
+                  "sample_count": 0,
+                  "target": null,
+                  "target_ref": null,
+                  "to": 1793577600.0,
+                  "total": 0,
+                  "unit": "request"
+                },
+                {
+                  "actual": 100.0,
+                  "bad": 0,
+                  "bad_events": 0,
+                  "budget_events": 1.0000000000000009,
+                  "definition_ref": {
+                    "id": "pilot-b36ca7b0e010ed33fb921f375761d36ecb490f52fd981c20819d6ccf5b",
+                    "version": 0
+                  },
+                  "from": 1793577600.0,
+                  "good": 100,
+                  "latest_sample": 1793577600.0,
+                  "min_events": 10,
+                  "quality": "fresh",
+                  "remaining": 100.0,
+                  "sample_count": 1,
+                  "target": 99,
+                  "target_ref": {
+                    "id": "pilot-e7c4cdc636adaa02ec38e9eb71081f1477027f3572dff7ab9a33aa48dd",
+                    "version": 1
+                  },
+                  "to": 1793577661.0,
+                  "total": 100,
+                  "unit": "request"
+                }
+              ],
+              "target": 99,
+              "total": 100
+            }
+          },
+          "timezone": "UTC",
+          "to": 1793577661.0
+        },
+        "runs": {
+          "runs": []
+        },
+        "services": {
+          "services": [
+            {
+              "availability": 95,
+              "backup": "lead",
+              "catalog_revision": 1,
+              "catalog_updated_at": 1793577600.0,
+              "cmdb_ref": "",
+              "code": "checkout",
+              "created": 1796558077.652176,
+              "created_by": "admin",
+              "days": 30,
+              "dependencies": [],
+              "dependency_state": "valid",
+              "effective_at": 1793577660.0,
+              "enabled": 1,
+              "environment": "production",
+              "escalate_seconds": 300,
+              "history": [
+                {
+                  "actor": "admin",
+                  "configuration": {
+                    "availability": 99.9,
+                    "backup": "lead",
+                    "days": 30,
+                    "escalate_seconds": 300,
+                    "latency": 99,
+                    "min_events": 10,
+                    "overrides": [],
+                    "policy": [
+                      {
+                        "long": "1h",
+                        "severity": "page",
+                        "short": "5m",
+                        "threshold": 14.4
+                      },
+                      {
+                        "long": "6h",
+                        "severity": "page",
+                        "short": "30m",
+                        "threshold": 6
+                      }
+                    ],
+                    "primary": "day",
+                    "shifts": [],
+                    "timezone": "UTC"
+                  },
+                  "policy_version": 1,
+                  "slo_version": 1,
+                  "ts": 1793577600.0
+                },
+                {
+                  "actor": "admin",
+                  "configuration": {
+                    "availability": 95,
+                    "backup": "lead",
+                    "days": 30,
+                    "escalate_seconds": 300,
+                    "latency": 99,
+                    "min_events": 10,
+                    "overrides": [],
+                    "policy": [
+                      {
+                        "long": "1h",
+                        "severity": "page",
+                        "short": "5m",
+                        "threshold": 14.4
+                      },
+                      {
+                        "long": "6h",
+                        "severity": "page",
+                        "short": "30m",
+                        "threshold": 6
+                      }
+                    ],
+                    "primary": "day",
+                    "shifts": [],
+                    "timezone": "UTC"
+                  },
+                  "policy_version": 1,
+                  "slo_version": 2,
+                  "ts": 1793577660.0
+                }
+              ],
+              "id": "pilot-06ab3408cab48c7fce97218539df6e662520b0fc114762c0493bdeb920",
+              "kind": "pilot_service",
+              "labels": {},
+              "latency": 99,
+              "lifecycle": "active",
+              "min_events": 10,
+              "name": "Checkout",
+              "overrides": [],
+              "owner": "payments",
+              "owner_state": "assigned",
+              "policy": [
+                {
+                  "long": "1h",
+                  "severity": "page",
+                  "short": "5m",
+                  "threshold": 14.4
+                },
+                {
+                  "long": "6h",
+                  "severity": "page",
+                  "short": "30m",
+                  "threshold": 6
+                }
+              ],
+              "policy_version": 1,
+              "primary": "day",
+              "shifts": [],
+              "silence_until": 0,
+              "sli_history_initialized": true,
+              "slo_version": 2,
+              "status": "启用",
+              "tenant": "hq",
+              "timezone": "UTC",
+              "updated": 1796558077.669421,
+              "warnings": []
+            }
+          ]
+        },
+        "status": {
+          "configuration_basis": "current_policy",
+          "custom_sli_policy": "history_only_not_a_release_gate",
+          "interval": "(start,end]",
+          "observation_sources": [],
+          "policy_version": 1,
+          "reasons": [],
+          "release": "hold",
+          "service_lifecycle": "active",
+          "slo_version": 2,
+          "slos": {
+            "availability": {
+              "actual": 94.0,
+              "bad_events": 12,
+              "budget_events": 10.000000000000009,
+              "daily": [
+                {
+                  "actual": null,
+                  "end": 1793059261.0,
+                  "good": 0,
+                  "total": 0
+                },
+                {
+                  "actual": null,
+                  "end": 1793145661.0,
+                  "good": 0,
+                  "total": 0
+                },
+                {
+                  "actual": null,
+                  "end": 1793232061.0,
+                  "good": 0,
+                  "total": 0
+                },
+                {
+                  "actual": null,
+                  "end": 1793318461.0,
+                  "good": 0,
+                  "total": 0
+                },
+                {
+                  "actual": null,
+                  "end": 1793404861.0,
+                  "good": 0,
+                  "total": 0
+                },
+                {
+                  "actual": null,
+                  "end": 1793491261.0,
+                  "good": 0,
+                  "total": 0
+                },
+                {
+                  "actual": 94.0,
+                  "end": 1793577661.0,
+                  "good": 188,
+                  "total": 200
+                }
+              ],
+              "days": 30,
+              "latest_sample": 1793577660.0,
+              "policy": [
+                {
+                  "long": "1h",
+                  "severity": "page",
+                  "short": "5m",
+                  "threshold": 14.4
+                },
+                {
+                  "long": "6h",
+                  "severity": "page",
+                  "short": "30m",
+                  "threshold": 6
+                }
+              ],
+              "quality": "fresh",
+              "remaining": -19.999999999999886,
+              "severity": null,
+              "target": 95,
+              "total": 200,
+              "traffic": "observed",
+              "windows": {
+                "1h": {
+                  "bad": 12,
+                  "burn": 1.1999999999999988,
+                  "good": 188,
+                  "quality": "fresh",
+                  "total": 200
+                },
+                "30m": {
+                  "bad": 12,
+                  "burn": 1.1999999999999988,
+                  "good": 188,
+                  "quality": "fresh",
+                  "total": 200
+                },
+                "5m": {
+                  "bad": 12,
+                  "burn": 1.1999999999999988,
+                  "good": 188,
+                  "quality": "fresh",
+                  "total": 200
+                },
+                "6h": {
+                  "bad": 12,
+                  "burn": 1.1999999999999988,
+                  "good": 188,
+                  "quality": "fresh",
+                  "total": 200
+                }
+              }
+            },
+            "latency": {
+              "actual": 100.0,
+              "bad_events": 0,
+              "budget_events": 1.0000000000000009,
+              "daily": [
+                {
+                  "actual": null,
+                  "end": 1793059261.0,
+                  "good": 0,
+                  "total": 0
+                },
+                {
+                  "actual": null,
+                  "end": 1793145661.0,
+                  "good": 0,
+                  "total": 0
+                },
+                {
+                  "actual": null,
+                  "end": 1793232061.0,
+                  "good": 0,
+                  "total": 0
+                },
+                {
+                  "actual": null,
+                  "end": 1793318461.0,
+                  "good": 0,
+                  "total": 0
+                },
+                {
+                  "actual": null,
+                  "end": 1793404861.0,
+                  "good": 0,
+                  "total": 0
+                },
+                {
+                  "actual": null,
+                  "end": 1793491261.0,
+                  "good": 0,
+                  "total": 0
+                },
+                {
+                  "actual": 100.0,
+                  "end": 1793577661.0,
+                  "good": 100,
+                  "total": 100
+                }
+              ],
+              "days": 30,
+              "latest_sample": 1793577600.0,
+              "policy": [
+                {
+                  "long": "1h",
+                  "severity": "page",
+                  "short": "5m",
+                  "threshold": 14.4
+                },
+                {
+                  "long": "6h",
+                  "severity": "page",
+                  "short": "30m",
+                  "threshold": 6
+                }
+              ],
+              "quality": "fresh",
+              "remaining": 100.0,
+              "severity": null,
+              "target": 99,
+              "total": 100,
+              "traffic": "observed",
+              "windows": {
+                "1h": {
+                  "bad": 0,
+                  "burn": 0.0,
+                  "good": 100,
+                  "quality": "fresh",
+                  "total": 100
+                },
+                "30m": {
+                  "bad": 0,
+                  "burn": 0.0,
+                  "good": 100,
+                  "quality": "fresh",
+                  "total": 100
+                },
+                "5m": {
+                  "bad": 0,
+                  "burn": 0.0,
+                  "good": 100,
+                  "quality": "fresh",
+                  "total": 100
+                },
+                "6h": {
+                  "bad": 0,
+                  "burn": 0.0,
+                  "good": 100,
+                  "quality": "fresh",
+                  "total": 100
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "mixed_unknown": {
+      "month": "2026-11",
+      "responses": {
+        "delivery": {
+          "change_failure_rate": null,
+          "deployments": 0,
+          "events": [],
+          "failed": 0,
+          "failure_recovery_seconds": null,
+          "lead_seconds": null,
+          "per_week": 0.0
+        },
+        "deployment_checks": {
+          "checks": []
+        },
+        "diagnosis": {
+          "causality": "unverified",
+          "evidence": [],
+          "incident": null,
+          "method": "temporal_and_dependency_correlation",
+          "service": "checkout",
+          "status": {
+            "configuration_basis": "current_policy",
+            "custom_sli_policy": "history_only_not_a_release_gate",
+            "interval": "(start,end]",
+            "observation_sources": [],
+            "policy_version": 1,
+            "reasons": [],
+            "release": "hold",
+            "service_lifecycle": "active",
+            "slo_version": 3,
+            "slos": {
+              "availability": {
+                "actual": 94.14634146341463,
+                "bad_events": 12,
+                "budget_events": 10.250000000000009,
+                "daily": [
+                  {
+                    "actual": null,
+                    "end": 1793059262.0,
+                    "good": 0,
+                    "total": 0
+                  },
+                  {
+                    "actual": null,
+                    "end": 1793145662.0,
+                    "good": 0,
+                    "total": 0
+                  },
+                  {
+                    "actual": null,
+                    "end": 1793232062.0,
+                    "good": 0,
+                    "total": 0
+                  },
+                  {
+                    "actual": null,
+                    "end": 1793318462.0,
+                    "good": 0,
+                    "total": 0
+                  },
+                  {
+                    "actual": null,
+                    "end": 1793404862.0,
+                    "good": 0,
+                    "total": 0
+                  },
+                  {
+                    "actual": null,
+                    "end": 1793491262.0,
+                    "good": 0,
+                    "total": 0
+                  },
+                  {
+                    "actual": 94.14634146341463,
+                    "end": 1793577662.0,
+                    "good": 193,
+                    "total": 205
+                  }
+                ],
+                "days": 30,
+                "latest_sample": 1793577660.0,
+                "policy": [
+                  {
+                    "long": "1h",
+                    "severity": "page",
+                    "short": "5m",
+                    "threshold": 14.4
+                  },
+                  {
+                    "long": "6h",
+                    "severity": "page",
+                    "short": "30m",
+                    "threshold": 6
+                  }
+                ],
+                "quality": "fresh",
+                "remaining": -17.073170731707222,
+                "severity": null,
+                "target": 95,
+                "total": 205,
+                "traffic": "observed",
+                "windows": {
+                  "1h": {
+                    "bad": 12,
+                    "burn": 1.1999999999999988,
+                    "good": 188,
+                    "quality": "fresh",
+                    "total": 200
+                  },
+                  "30m": {
+                    "bad": 12,
+                    "burn": 1.1999999999999988,
+                    "good": 188,
+                    "quality": "fresh",
+                    "total": 200
+                  },
+                  "5m": {
+                    "bad": 12,
+                    "burn": 1.1999999999999988,
+                    "good": 188,
+                    "quality": "fresh",
+                    "total": 200
+                  },
+                  "6h": {
+                    "bad": 12,
+                    "burn": 1.1707317073170722,
+                    "good": 193,
+                    "quality": "fresh",
+                    "total": 205
+                  }
+                }
+              },
+              "latency": {
+                "actual": null,
+                "bad_events": 0,
+                "budget_events": null,
+                "daily": [
+                  {
+                    "actual": null,
+                    "end": 1793059262.0,
+                    "good": 0,
+                    "total": 0
+                  },
+                  {
+                    "actual": null,
+                    "end": 1793145662.0,
+                    "good": 0,
+                    "total": 0
+                  },
+                  {
+                    "actual": null,
+                    "end": 1793232062.0,
+                    "good": 0,
+                    "total": 0
+                  },
+                  {
+                    "actual": null,
+                    "end": 1793318462.0,
+                    "good": 0,
+                    "total": 0
+                  },
+                  {
+                    "actual": null,
+                    "end": 1793404862.0,
+                    "good": 0,
+                    "total": 0
+                  },
+                  {
+                    "actual": null,
+                    "end": 1793491262.0,
+                    "good": 0,
+                    "total": 0
+                  },
+                  {
+                    "actual": null,
+                    "end": 1793577662.0,
+                    "good": 100,
+                    "total": 100
+                  }
+                ],
+                "days": 30,
+                "definition_quality": "unknown_or_mixed",
+                "latest_sample": 1793577600.0,
+                "policy": [
+                  {
+                    "long": "1h",
+                    "severity": "page",
+                    "short": "5m",
+                    "threshold": 14.4
+                  },
+                  {
+                    "long": "6h",
+                    "severity": "page",
+                    "short": "30m",
+                    "threshold": 6
+                  }
+                ],
+                "quality": "insufficient",
+                "remaining": null,
+                "severity": null,
+                "target": 99,
+                "total": 100,
+                "traffic": "observed",
+                "windows": {
+                  "1h": {
+                    "bad": 0,
+                    "burn": null,
+                    "good": 100,
+                    "quality": "fresh",
+                    "total": 100
+                  },
+                  "30m": {
+                    "bad": 0,
+                    "burn": null,
+                    "good": 100,
+                    "quality": "fresh",
+                    "total": 100
+                  },
+                  "5m": {
+                    "bad": 0,
+                    "burn": null,
+                    "good": 100,
+                    "quality": "fresh",
+                    "total": 100
+                  },
+                  "6h": {
+                    "bad": 0,
+                    "burn": null,
+                    "good": 100,
+                    "quality": "fresh",
+                    "total": 100
+                  }
+                }
+              }
+            }
+          },
+          "window": {
+            "from": 1793556062.0,
+            "to": 1793577662.0
+          }
+        },
+        "incidents": {
+          "incidents": [],
+          "mean_ack_seconds": null,
+          "mean_restore_seconds": null,
+          "pending_actions": []
+        },
+        "oncall": {
+          "at": 1793577662.0,
+          "backup": "lead",
+          "policy_version": 1,
+          "primary": "day",
+          "quality": "assigned",
+          "timezone": "UTC"
+        },
+        "review": {
+          "configuration_basis": "event_time_versions",
+          "delivery": {
+            "change_failure_rate": null,
+            "deployments": 0,
+            "failed": 0,
+            "failure_recovery_seconds": null,
+            "lead_seconds": null,
+            "per_week": 0.0
+          },
+          "from": 1793491200.0,
+          "incidents": {
+            "mean_ack_seconds": null,
+            "mean_restore_seconds": null,
+            "opened": 0,
+            "overdue": 0,
+            "pending": 0,
+            "pending_actions": [],
+            "restored": 0
+          },
+          "interval": "[start,end)",
+          "month": "2026-11",
+          "slos": {
+            "availability": {
+              "actual": null,
+              "bad": 12,
+              "bad_events": 12,
+              "budget_events": null,
+              "good": 193,
+              "latest_sample": 1793577660.0,
+              "quality": "target_unknown",
+              "remaining": null,
+              "sample_count": 3,
+              "segments": [
+                {
+                  "actual": null,
+                  "bad": 0,
+                  "bad_events": 0,
+                  "budget_events": null,
+                  "definition_ref": {
+                    "id": "pilot-37e3fc79eca9d60225d5a031b41c3ff170e8ee38d4d92371fec05bc7ee",
+                    "version": 0
+                  },
+                  "from": 1793491200.0,
+                  "good": 5,
+                  "latest_sample": 1793574000.0,
+                  "min_events": null,
+                  "quality": "target_unknown",
+                  "remaining": null,
+                  "sample_count": 1,
+                  "target": null,
+                  "target_ref": null,
+                  "to": 1793577600.0,
+                  "total": 5,
+                  "unit": "request"
+                },
+                {
+                  "actual": 98.0,
+                  "bad": 2,
+                  "bad_events": 2,
+                  "budget_events": 0.09999999999998899,
+                  "definition_ref": {
+                    "id": "pilot-37e3fc79eca9d60225d5a031b41c3ff170e8ee38d4d92371fec05bc7ee",
+                    "version": 0
+                  },
+                  "from": 1793577600.0,
+                  "good": 98,
+                  "latest_sample": 1793577600.0,
+                  "min_events": 10,
+                  "quality": "fresh",
+                  "remaining": -1900.0000000002203,
+                  "sample_count": 1,
+                  "target": 99.9,
+                  "target_ref": {
+                    "id": "pilot-81f28d51f98dc3604c199f6a9919adebecda15d4c223990004749c23e3",
+                    "version": 1
+                  },
+                  "to": 1793577660.0,
+                  "total": 100,
+                  "unit": "request"
+                },
+                {
+                  "actual": 90.0,
+                  "bad": 10,
+                  "bad_events": 10,
+                  "budget_events": 5.000000000000004,
+                  "definition_ref": {
+                    "id": "pilot-37e3fc79eca9d60225d5a031b41c3ff170e8ee38d4d92371fec05bc7ee",
+                    "version": 0
+                  },
+                  "from": 1793577660.0,
+                  "good": 90,
+                  "latest_sample": 1793577660.0,
+                  "min_events": 10,
+                  "quality": "fresh",
+                  "remaining": -99.99999999999983,
+                  "sample_count": 1,
+                  "target": 95,
+                  "target_ref": {
+                    "id": "pilot-cb7e035649cebe9c0b32006d76edc354428a346bc7495dc8ee3ee763d5",
+                    "version": 2
+                  },
+                  "to": 1793577662.0,
+                  "total": 100,
+                  "unit": "request"
+                }
+              ],
+              "target": null,
+              "total": 205
+            },
+            "latency": {
+              "actual": 100.0,
+              "bad": 0,
+              "bad_events": 0,
+              "budget_events": 1.0000000000000009,
+              "good": 100,
+              "latest_sample": 1793577600.0,
+              "quality": "fresh",
+              "remaining": 100.0,
+              "sample_count": 1,
+              "segments": [
+                {
+                  "actual": null,
+                  "bad": 0,
+                  "bad_events": 0,
+                  "budget_events": null,
+                  "definition_ref": {
+                    "id": "pilot-b36ca7b0e010ed33fb921f375761d36ecb490f52fd981c20819d6ccf5b",
+                    "version": 0
+                  },
+                  "from": 1793491200.0,
+                  "good": 0,
+                  "latest_sample": null,
+                  "min_events": null,
+                  "quality": "missing",
+                  "remaining": null,
+                  "sample_count": 0,
+                  "target": null,
+                  "target_ref": null,
+                  "to": 1793577600.0,
+                  "total": 0,
+                  "unit": "request"
+                },
+                {
+                  "actual": 100.0,
+                  "bad": 0,
+                  "bad_events": 0,
+                  "budget_events": 1.0000000000000009,
+                  "definition_ref": {
+                    "id": "pilot-b36ca7b0e010ed33fb921f375761d36ecb490f52fd981c20819d6ccf5b",
+                    "version": 0
+                  },
+                  "from": 1793577600.0,
+                  "good": 100,
+                  "latest_sample": 1793577600.0,
+                  "min_events": 10,
+                  "quality": "fresh",
+                  "remaining": 100.0,
+                  "sample_count": 1,
+                  "target": 99,
+                  "target_ref": {
+                    "id": "pilot-e7c4cdc636adaa02ec38e9eb71081f1477027f3572dff7ab9a33aa48dd",
+                    "version": 1
+                  },
+                  "to": 1793577661.0,
+                  "total": 100,
+                  "unit": "request"
+                },
+                {
+                  "actual": null,
+                  "bad": 0,
+                  "bad_events": 0,
+                  "budget_events": 0.0,
+                  "definition_ref": {
+                    "id": "pilot-277402d6e49a76d9b637fc51309744677463ff3b786fa672f3df7c4b1a",
+                    "version": 1
+                  },
+                  "from": 1793577661.0,
+                  "good": 0,
+                  "latest_sample": null,
+                  "min_events": 10,
+                  "quality": "missing",
+                  "remaining": null,
+                  "sample_count": 0,
+                  "target": 99,
+                  "target_ref": {
+                    "id": "pilot-e7c4cdc636adaa02ec38e9eb71081f1477027f3572dff7ab9a33aa48dd",
+                    "version": 1
+                  },
+                  "to": 1793577662.0,
+                  "total": 0,
+                  "unit": "request"
+                }
+              ],
+              "target": 99,
+              "total": 100
+            }
+          },
+          "timezone": "UTC",
+          "to": 1793577662.0
+        },
+        "runs": {
+          "runs": []
+        },
+        "services": {
+          "services": [
+            {
+              "availability": 95,
+              "backup": "lead",
+              "catalog_revision": 1,
+              "catalog_updated_at": 1793577600.0,
+              "cmdb_ref": "",
+              "code": "checkout",
+              "created": 1796558077.652176,
+              "created_by": "admin",
+              "days": 30,
+              "dependencies": [],
+              "dependency_state": "valid",
+              "effective_at": 1793577661.0,
+              "enabled": 1,
+              "environment": "production",
+              "escalate_seconds": 300,
+              "history": [
+                {
+                  "actor": "admin",
+                  "configuration": {
+                    "availability": 99.9,
+                    "backup": "lead",
+                    "days": 30,
+                    "escalate_seconds": 300,
+                    "latency": 99,
+                    "min_events": 10,
+                    "overrides": [],
+                    "policy": [
+                      {
+                        "long": "1h",
+                        "severity": "page",
+                        "short": "5m",
+                        "threshold": 14.4
+                      },
+                      {
+                        "long": "6h",
+                        "severity": "page",
+                        "short": "30m",
+                        "threshold": 6
+                      }
+                    ],
+                    "primary": "day",
+                    "shifts": [],
+                    "timezone": "UTC"
+                  },
+                  "policy_version": 1,
+                  "slo_version": 1,
+                  "ts": 1793577600.0
+                },
+                {
+                  "actor": "admin",
+                  "configuration": {
+                    "availability": 95,
+                    "backup": "lead",
+                    "days": 30,
+                    "escalate_seconds": 300,
+                    "latency": 99,
+                    "min_events": 10,
+                    "overrides": [],
+                    "policy": [
+                      {
+                        "long": "1h",
+                        "severity": "page",
+                        "short": "5m",
+                        "threshold": 14.4
+                      },
+                      {
+                        "long": "6h",
+                        "severity": "page",
+                        "short": "30m",
+                        "threshold": 6
+                      }
+                    ],
+                    "primary": "day",
+                    "shifts": [],
+                    "timezone": "UTC"
+                  },
+                  "policy_version": 1,
+                  "slo_version": 2,
+                  "ts": 1793577660.0
+                },
+                {
+                  "actor": "admin",
+                  "configuration": {
+                    "availability": 95,
+                    "backup": "lead",
+                    "days": 30,
+                    "escalate_seconds": 300,
+                    "latency": 99,
+                    "min_events": 10,
+                    "overrides": [],
+                    "policy": [
+                      {
+                        "long": "1h",
+                        "severity": "page",
+                        "short": "5m",
+                        "threshold": 14.4
+                      },
+                      {
+                        "long": "6h",
+                        "severity": "page",
+                        "short": "30m",
+                        "threshold": 6
+                      }
+                    ],
+                    "primary": "day",
+                    "shifts": [],
+                    "timezone": "UTC"
+                  },
+                  "policy_version": 1,
+                  "slo_version": 3,
+                  "ts": 1793577661.0
+                }
+              ],
+              "id": "pilot-06ab3408cab48c7fce97218539df6e662520b0fc114762c0493bdeb920",
+              "kind": "pilot_service",
+              "labels": {},
+              "latency": 99,
+              "lifecycle": "active",
+              "min_events": 10,
+              "name": "Checkout",
+              "overrides": [],
+              "owner": "payments",
+              "owner_state": "assigned",
+              "policy": [
+                {
+                  "long": "1h",
+                  "severity": "page",
+                  "short": "5m",
+                  "threshold": 14.4
+                },
+                {
+                  "long": "6h",
+                  "severity": "page",
+                  "short": "30m",
+                  "threshold": 6
+                }
+              ],
+              "policy_version": 1,
+              "primary": "day",
+              "shifts": [],
+              "silence_until": 0,
+              "sli_history_initialized": true,
+              "slo_version": 3,
+              "status": "启用",
+              "tenant": "hq",
+              "timezone": "UTC",
+              "updated": 1796558077.6817942,
+              "warnings": []
+            }
+          ]
+        },
+        "status": {
+          "configuration_basis": "current_policy",
+          "custom_sli_policy": "history_only_not_a_release_gate",
+          "interval": "(start,end]",
+          "observation_sources": [],
+          "policy_version": 1,
+          "reasons": [],
+          "release": "hold",
+          "service_lifecycle": "active",
+          "slo_version": 3,
+          "slos": {
+            "availability": {
+              "actual": 94.14634146341463,
+              "bad_events": 12,
+              "budget_events": 10.250000000000009,
+              "daily": [
+                {
+                  "actual": null,
+                  "end": 1793059262.0,
+                  "good": 0,
+                  "total": 0
+                },
+                {
+                  "actual": null,
+                  "end": 1793145662.0,
+                  "good": 0,
+                  "total": 0
+                },
+                {
+                  "actual": null,
+                  "end": 1793232062.0,
+                  "good": 0,
+                  "total": 0
+                },
+                {
+                  "actual": null,
+                  "end": 1793318462.0,
+                  "good": 0,
+                  "total": 0
+                },
+                {
+                  "actual": null,
+                  "end": 1793404862.0,
+                  "good": 0,
+                  "total": 0
+                },
+                {
+                  "actual": null,
+                  "end": 1793491262.0,
+                  "good": 0,
+                  "total": 0
+                },
+                {
+                  "actual": 94.14634146341463,
+                  "end": 1793577662.0,
+                  "good": 193,
+                  "total": 205
+                }
+              ],
+              "days": 30,
+              "latest_sample": 1793577660.0,
+              "policy": [
+                {
+                  "long": "1h",
+                  "severity": "page",
+                  "short": "5m",
+                  "threshold": 14.4
+                },
+                {
+                  "long": "6h",
+                  "severity": "page",
+                  "short": "30m",
+                  "threshold": 6
+                }
+              ],
+              "quality": "fresh",
+              "remaining": -17.073170731707222,
+              "severity": null,
+              "target": 95,
+              "total": 205,
+              "traffic": "observed",
+              "windows": {
+                "1h": {
+                  "bad": 12,
+                  "burn": 1.1999999999999988,
+                  "good": 188,
+                  "quality": "fresh",
+                  "total": 200
+                },
+                "30m": {
+                  "bad": 12,
+                  "burn": 1.1999999999999988,
+                  "good": 188,
+                  "quality": "fresh",
+                  "total": 200
+                },
+                "5m": {
+                  "bad": 12,
+                  "burn": 1.1999999999999988,
+                  "good": 188,
+                  "quality": "fresh",
+                  "total": 200
+                },
+                "6h": {
+                  "bad": 12,
+                  "burn": 1.1707317073170722,
+                  "good": 193,
+                  "quality": "fresh",
+                  "total": 205
+                }
+              }
+            },
+            "latency": {
+              "actual": null,
+              "bad_events": 0,
+              "budget_events": null,
+              "daily": [
+                {
+                  "actual": null,
+                  "end": 1793059262.0,
+                  "good": 0,
+                  "total": 0
+                },
+                {
+                  "actual": null,
+                  "end": 1793145662.0,
+                  "good": 0,
+                  "total": 0
+                },
+                {
+                  "actual": null,
+                  "end": 1793232062.0,
+                  "good": 0,
+                  "total": 0
+                },
+                {
+                  "actual": null,
+                  "end": 1793318462.0,
+                  "good": 0,
+                  "total": 0
+                },
+                {
+                  "actual": null,
+                  "end": 1793404862.0,
+                  "good": 0,
+                  "total": 0
+                },
+                {
+                  "actual": null,
+                  "end": 1793491262.0,
+                  "good": 0,
+                  "total": 0
+                },
+                {
+                  "actual": null,
+                  "end": 1793577662.0,
+                  "good": 100,
+                  "total": 100
+                }
+              ],
+              "days": 30,
+              "definition_quality": "unknown_or_mixed",
+              "latest_sample": 1793577600.0,
+              "policy": [
+                {
+                  "long": "1h",
+                  "severity": "page",
+                  "short": "5m",
+                  "threshold": 14.4
+                },
+                {
+                  "long": "6h",
+                  "severity": "page",
+                  "short": "30m",
+                  "threshold": 6
+                }
+              ],
+              "quality": "insufficient",
+              "remaining": null,
+              "severity": null,
+              "target": 99,
+              "total": 100,
+              "traffic": "observed",
+              "windows": {
+                "1h": {
+                  "bad": 0,
+                  "burn": null,
+                  "good": 100,
+                  "quality": "fresh",
+                  "total": 100
+                },
+                "30m": {
+                  "bad": 0,
+                  "burn": null,
+                  "good": 100,
+                  "quality": "fresh",
+                  "total": 100
+                },
+                "5m": {
+                  "bad": 0,
+                  "burn": null,
+                  "good": 100,
+                  "quality": "fresh",
+                  "total": 100
+                },
+                "6h": {
+                  "bad": 0,
+                  "burn": null,
+                  "good": 100,
+                  "quality": "fresh",
+                  "total": 100
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,11 @@
+# Offline closed-bucket exposition example; not a live exporter.
+# TYPE aiops_sre_bucket_events gauge
+# TYPE aiops_sre_bucket_end_seconds gauge
+aiops_sre_bucket_events{tenant="hq",service="checkout-preprod",sli="availability",outcome="good",bucket="180"} 99
+aiops_sre_bucket_end_seconds{tenant="hq",service="checkout-preprod",sli="availability",outcome="good",bucket="180"} 180
+aiops_sre_bucket_events{tenant="hq",service="checkout-preprod",sli="availability",outcome="total",bucket="180"} 100
+aiops_sre_bucket_end_seconds{tenant="hq",service="checkout-preprod",sli="availability",outcome="total",bucket="180"} 180
+aiops_sre_bucket_events{tenant="hq",service="checkout-preprod",sli="latency",outcome="good",bucket="180"} 99
+aiops_sre_bucket_end_seconds{tenant="hq",service="checkout-preprod",sli="latency",outcome="good",bucket="180"} 180
+aiops_sre_bucket_events{tenant="hq",service="checkout-preprod",sli="latency",outcome="total",bucket="180"} 100
+aiops_sre_bucket_end_seconds{tenant="hq",service="checkout-preprod",sli="latency",outcome="total",bucket="180"} 180

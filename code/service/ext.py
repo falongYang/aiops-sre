@@ -106,6 +106,7 @@ class PlatformService(CoreMixin, AlertMixin, SysMixin, SREMixin, ConfigCenterMix
                 out.setdefault(tenant, {})["v4"] = {"error": str(e)[:120]}
         for tenant in self.repo.list_tenants():
             self.sre_pilot.tick(tenant["id"])
+            self.sre_pilot.notifications.drain(tenant['id'],self.sre_pilot.clock(),'sre-scheduler')
         return out
 
     # ==================== AI 配置 ====================
@@ -304,7 +305,9 @@ class PlatformService(CoreMixin, AlertMixin, SysMixin, SREMixin, ConfigCenterMix
         g = lambda k, d="": _q(qs, k, d)
         if path.startswith(SRE_PILOT_PREFIX):
             return 200, self.sre_pilot.handle("GET", path[len(SRE_PILOT_PREFIX):], tenant,
-                                              user, {"service": g("service"), "month": g("month")})
+                                              user, {"service": g("service"), "month": g("month"),
+                                                     "source": g("source"), "from": g("from"), "to": g("to"),
+                                                     **{k:g(k) for k in ("lifecycle","owner","environment","label_key","label_value","limit","cursor","include_archived", "sli","window_mode","days","timezone","as_of","history","request_id","expected_version","reason","month","step_seconds","fingerprint","provider","delivery_id")}})
 
         # 报表中心「汇总图表中心」：聚合各业务模块的原始汇总图表
         if path == "/api/ext/report/charts":
@@ -632,7 +635,7 @@ class PlatformService(CoreMixin, AlertMixin, SysMixin, SREMixin, ConfigCenterMix
         if path.startswith(SRE_PILOT_PREFIX):
             return 200, self.sre_pilot.handle("POST", path[len(SRE_PILOT_PREFIX):], tenant, user, p)
         if path in ("/api/ext/entity", "/api/ext/entity/delete"):
-            if str(p.get("kind", "")).startswith("pilot_") or str(p.get("id", "")).startswith("pilot-"):
+            if str(p.get("kind", "")).strip().startswith("pilot_") or str(p.get("id", "")).strip().startswith("pilot-"):
                 raise ValueError("请使用 SRE 专用 API")
 
         # V2 / V3 能力层优先分派
