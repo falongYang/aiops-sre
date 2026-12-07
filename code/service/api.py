@@ -242,7 +242,9 @@ _AI_READ_LIKE = ("/api/ext/ai/chat", "/api/ext/ai/selftest", "/api/ext/sre/pilot
                  "/api/ext/sre/pilot/compliance_report",
                  "/api/ext/sre/pilot/openapi_catalog", "/api/ext/sre/pilot/openapi_explain",
                  "/api/ext/sre/pilot/openapi_receipt_check", "/api/ext/sre/pilot/openapi_credential_check",
-                 "/api/ext/sre/pilot/openapi_authorized_write")
+                 "/api/ext/sre/pilot/openapi_authorized_write",
+                 "/api/ext/sre/pilot/assistant_ask", "/api/ext/sre/pilot/assistant_sources",
+                 "/api/ext/sre/pilot/selfcheck_report")
 
 
 def _collector_dispatch(handler,method,path,qs,payload):
@@ -467,6 +469,13 @@ _SRE_ACCESS = {
     ("GET","openapi_credential_check"):"sre_health:read",
     ("POST","openapi_credential_revoke"):"sre_source:configure",
     ("GET","openapi_authorized_write"):"sre_health:read",
+    # Stage 40-B — assistant is read-only, evaluation over registered facts.
+    ("POST","assistant_ask"):"sre_health:read",
+    ("GET","assistant_ask"):"sre_health:read",
+    ("GET","assistant_sources"):"sre_health:read",
+    # Stage 40-A — selfcheck_run writes an audit record; report is read-only.
+    ("POST","selfcheck_run"):"sre_source:configure",
+    ("GET","selfcheck_report"):"sre_health:read",
 }
 
 
@@ -526,7 +535,7 @@ def _ext_dispatch(handler, method, path, qs, payload):
                 obj=svc.sre_pilot.collectors.health_projection(obj)
         else:
             code, obj = svc.api_post(path, payload, s)
-            if action not in ("sli_preview","slo_policy_preview","burn_policy_simulate","burn_policy_diff","alert_noise_preview","diagnostic_package","runbook_precheck","runbook_dry_run","approval_plan","capacity_analysis","risk_score","anomaly_detect","anomaly_trend","anomaly_report","knowledge_recommend","knowledge_sources","capacity_cost_view","capacity_cost_explain","capacity_cost_report","federation_members","federation_view","compliance_report","openapi_catalog","openapi_explain","openapi_receipt_check","openapi_credential_check","openapi_authorized_write") and not (
+            if action not in ("sli_preview","slo_policy_preview","burn_policy_simulate","burn_policy_diff","alert_noise_preview","diagnostic_package","runbook_precheck","runbook_dry_run","approval_plan","capacity_analysis","risk_score","anomaly_detect","anomaly_trend","anomaly_report","knowledge_recommend","knowledge_sources","capacity_cost_view","capacity_cost_explain","capacity_cost_report","federation_members","federation_view","compliance_report","openapi_catalog","openapi_explain","openapi_receipt_check","openapi_credential_check","openapi_authorized_write","assistant_ask","assistant_sources","selfcheck_run") and not (
                     action in ("service_archive","sli_target","slo_policy","burn_policy","burn_evaluate",
                                "alert_event","maintenance_window","maintenance_cancel","notification_provider",
                                "notification_key_activate","notification_key_rotate","notification_key_revoke",

@@ -260,6 +260,50 @@ class PerfDrillFaultHTTPTests(unittest.TestCase):
         other_cat = self.req('GET', 'openapi_catalog', sid=self.f.other)
         self.assertEqual(other_cat['count'], 0)
 
+    # ---------- Stage 40-B — evidence-backed assistant via real dispatch ----------
+
+    def test_stage40b_assistant_central_wiring_and_read_only(self):
+        # Seed a real fact so the answer is traceable to stored evidence.
+        self.f.pilot.put('hq', 'incident', 'inc-stage40b', {
+            'code': 'inc-stage40b', 'ref': 'INC-STAGE40B', 'service': 'checkout',
+            'state': '已关闭', 'severity': 'P2', 'summary': '配置漂移导致超时',
+        }, 'admin')
+        asked = self.req('POST', 'assistant_ask', {'question': 'checkout 配置漂移 超时'})
+        self.assertIn(asked['status'], ('recorded', 'unknown'))
+        if asked['status'] == 'recorded':
+            self.assertTrue(asked['facts'])
+            for fact in asked['facts']:
+                self.assertTrue(fact['evidence']['ref'])
+                self.assertEqual(fact['evidence']['tenant'], 'hq')
+                self.assertFalse(fact['executed'])
+        # Read-only viewer may read sources; the assistant exposes no write action.
+        sources = self.req('GET', 'assistant_sources', sid=self.f.viewer)
+        self.assertIn(sources['status'], ('recorded', 'unknown'))
+        # Unknown assistant action never reaches the assistant service; the
+        # outer permission gate denies the viewer before action resolution.
+        self.req('POST', 'assistant_feedback', {'ref': 'x'}, sid=self.f.viewer, expected=403)
+
+    # ---------- Stage 40-A — platform self-check via real dispatch ----------
+
+    def test_stage40a_selfcheck_central_wiring_and_permissions(self):
+        # selfcheck_run is a write (audits); only configure holders may run it.
+        result = self.req('POST', 'selfcheck_run', {})
+        self.assertEqual(result['actor'], 'admin')
+        self.assertEqual(result['tenant'], 'hq')
+        self.assertIn(result['overall_status'], ('ok', 'unknown', 'failed'))
+        self.assertEqual([c['name'] for c in result['checks']],
+                         ['config', 'dependencies', 'permissions', 'data_integrity'])
+        self.assertFalse(result.get('auto_remediate', False))
+        # Report is read-only: viewer may read it, but may not run a check.
+        report = self.req('GET', 'selfcheck_report', sid=self.f.viewer)
+        self.assertIn('overall_status', report)
+        self.req('POST', 'selfcheck_run', {}, sid=self.f.viewer, expected=403)
+        self.req('POST', 'selfcheck_run', {}, sid=None, expected=401)
+        # Session tenant wins over a forged payload override.
+        other = self.req('POST', 'selfcheck_run', {'tenant_override': 'hq'},
+                         sid=self.f.other)
+        self.assertEqual(other['tenant'], 'prov-a')
+
 
 if __name__ == '__main__':
     unittest.main()

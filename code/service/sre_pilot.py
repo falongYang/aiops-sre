@@ -203,6 +203,12 @@ class Pilot:
         self.federation = FederationService(self, platform=self.platform, clock=self.clock)
         self.compliance = ComplianceService(self, platform=self.platform, clock=self.clock)
         self.openapi = OpenApiService(self, platform=self.platform, clock=self.clock)
+        # Stage 40-B: deterministic evidence-backed assistant (read-only, no LLM).
+        from service.sre_assistant import AssistantService
+        self.assistant = AssistantService(self, platform=self.platform, clock=self.clock)
+        # Stage 40-A: platform self-check (config/deps/permissions/data integrity).
+        from service.sre_selfcheck import SelfCheckService
+        self.selfcheck = SelfCheckService(self, platform=self.platform, clock=self.clock)
 
     def _init_automation(self):
         """Stage 19/20: inert runbook registry plus injected, sandbox-first executors.
@@ -763,6 +769,14 @@ class Pilot:
                            "openapi_credential_revoke", "openapi_authorized_write")
         if action in openapi_actions:
             return self.openapi.handle(method, action, tenant, user, payload, now)
+        # Stage 40-B: evidence-backed assistant (read-only).
+        assistant_actions = ("assistant_ask", "assistant_sources")
+        if action in assistant_actions:
+            return self.assistant.handle(method, action, tenant, user, payload, now)
+        # Stage 40-A: platform self-check (run writes an audit record; report reads).
+        selfcheck_actions = ("selfcheck_run", "selfcheck_report")
+        if action in selfcheck_actions:
+            return self.selfcheck.handle(method, action, tenant, user, payload, now)
         # Stage 15: postmortem & remediation management (all via ext_entities).
         # NOTE: ``action_add``/``action_complete`` collide with the legacy
         # incident-action verbs in write() below. Discriminate on the presence

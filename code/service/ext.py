@@ -313,7 +313,7 @@ class PlatformService(CoreMixin, AlertMixin, SysMixin, SREMixin, ConfigCenterMix
                 "capacity", "unit_cost_per_request", "window", "z_threshold",
                 "slope_threshold", "ref", "useful", "scenario_id",
                 "federation_id", "endpoint", "api_version", "endpoint_path",
-                "api_method", "credential_ref", "template_id") if g(k) != ""}
+                "api_method", "credential_ref", "template_id", "question") if g(k) != ""}
             return 200, self.sre_pilot.handle("GET", path[len(SRE_PILOT_PREFIX):], tenant,
                                               user, {"service": g("service"), "month": g("month"),
                                                      "source": g("source"), "from": g("from"), "to": g("to"),
