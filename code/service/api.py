@@ -215,7 +215,7 @@ _AI_READ_LIKE = ("/api/ext/ai/chat", "/api/ext/ai/selftest", "/api/ext/sre/pilot
                  "/api/ext/sre/pilot/burn_policy_diff", "/api/ext/sre/pilot/alert_noise_preview",
                  "/api/ext/sre/pilot/diagnostic_package",
                  "/api/ext/sre/pilot/runbook_precheck", "/api/ext/sre/pilot/runbook_dry_run",
-                 "/api/ext/sre/pilot/approval_plan")
+                 "/api/ext/sre/pilot/approval_plan", "/api/ext/sre/pilot/capacity_analysis")
 
 
 def _collector_dispatch(handler,method,path,qs,payload):
@@ -310,6 +310,7 @@ _SRE_ACCESS = {
     ("POST","approval_plan"):"sre_health:read",
     ("POST","automation_execute"):"sre_source:configure",
     ("GET","automation_run"):"sre_health:read",
+    ("POST","capacity_analysis"):"sre_health:read",
 }
 
 
@@ -369,7 +370,7 @@ def _ext_dispatch(handler, method, path, qs, payload):
                 obj=svc.sre_pilot.collectors.health_projection(obj)
         else:
             code, obj = svc.api_post(path, payload, s)
-            if action not in ("sli_preview","slo_policy_preview","burn_policy_simulate","burn_policy_diff","alert_noise_preview","diagnostic_package","runbook_precheck","runbook_dry_run","approval_plan") and not (
+            if action not in ("sli_preview","slo_policy_preview","burn_policy_simulate","burn_policy_diff","alert_noise_preview","diagnostic_package","runbook_precheck","runbook_dry_run","approval_plan","capacity_analysis") and not (
                     action in ("service_archive","sli_target","slo_policy","burn_policy","burn_evaluate",
                                "alert_event","maintenance_window","maintenance_cancel","notification_provider",
                                "notification_key_activate","notification_key_rotate","notification_key_revoke") and obj.get('replayed')):

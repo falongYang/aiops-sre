@@ -320,6 +320,28 @@ class Pilot:
             raise ValueError("执行记录 ID 必须是文本")
         return self.execution.get(record_id)
 
+    def capacity_analysis(self, tenant, payload, now):
+        """Stage 21 — recompute capacity figures from real stored samples."""
+        from service.sre_capacity import analyze
+
+        service_id = identifier(payload.get("service"))
+        row = self.get(tenant, "service", service_id)
+        if row is None:
+            raise ValueError("服务未登记")
+        days = payload.get("days", 30)
+        if type(days) is not int or not 1 <= days <= 180:
+            raise ValueError("分析窗口须为1–180天")
+        bucket = payload.get("bucket_seconds", 3600)
+        samples = self.rows(tenant, "sample", service_id, now - days * DAY, now + 1)
+        result = analyze(
+            samples, now=now, days=days, bucket_seconds=bucket,
+            capacity=payload.get("capacity"), forecast_days=payload.get("forecast_days", 7),
+            min_history_days=payload.get("min_history_days", 14),
+            min_coverage=payload.get("min_coverage", 0.7))
+        result["service"] = service_id
+        result["tenant"] = tenant
+        return result
+
     def key(self, tenant, kind, external):
         raw = json.dumps([tenant, kind, external]).encode()
         return "pilot-" + hashlib.sha256(raw).hexdigest()[:58]
@@ -614,6 +636,9 @@ class Pilot:
         if action == "diagnostic_package" and method == "POST":
             service_id = identifier(payload.get("service"))
             return self.diagnostic_package(tenant, service_id, payload, now, user)
+        # Stage 21: capacity/saturation analysis — read-only, no auto-scaling.
+        if action == "capacity_analysis" and method == "POST":
+            return self.capacity_analysis(tenant, payload, now)
         with self.lock:
             if method == "GET" and action == "services":
                 return self.catalog.legacy_list(tenant,payload.get('include_archived')=='1')
