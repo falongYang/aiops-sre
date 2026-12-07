@@ -63,6 +63,31 @@ class PerfDrillFaultHTTPTests(unittest.TestCase):
         applied = self.req('POST', 'perf_indexes_apply', {})
         self.assertEqual(applied['status'], 'ok')
 
+    # ---------- Stage 33 — change-risk scoring through real dispatch ----------
+
+    def test_stage33_risk_central_wiring_and_permissions(self):
+        self.f.platform.save_entity("hq", "pilot_service", {
+            "id": "svc-hq-risk", "tenant": "hq", "kind": "service",
+            "code": "checkout", "name": "checkout",
+            "dependencies": ["auth", "db"], "lifecycle": "active",
+            "catalog_revision": 1, "created": self.f.now - 100}, "tester")
+        scored = self.req('POST', 'risk_score', {'service': 'checkout'})
+        self.assertEqual(scored['status'], 'scored')
+        self.assertEqual(scored['action'], 'analysis_only')
+        self.assertEqual(scored['admission_gate'], 'stage16_release_gate')
+        self.assertIsNone(scored['admission_decision'])
+        explained = self.req('GET', 'risk_explain?service=checkout', sid=self.f.viewer)
+        self.assertEqual(explained['status'], 'ok')
+        self.assertEqual(len(explained['formula']['factors']), 4)
+        self.assertEqual(explained['score'], scored['score'])
+        report = self.req('GET', 'risk_report', sid=self.f.viewer)
+        self.assertEqual(report['counts']['scored'], 1)
+        # Viewer cannot score (write), anonymous cannot read, tenant isolated.
+        self.req('POST', 'risk_score', {'service': 'checkout'}, sid=self.f.viewer, expected=403)
+        self.req('GET', 'risk_report', sid=None, expected=401)
+        other = self.req('GET', 'risk_report', sid=self.f.other)
+        self.assertEqual(other['service_count'], 0)
+
     def test_stage26_perf_tenant_isolation_and_no_fake_load_test(self):
         created = self.req('POST', 'perf_cas_probe', {
             'kind': 'perf_probe', 'external': 'cas-hq',

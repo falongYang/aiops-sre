@@ -179,6 +179,10 @@ class Pilot:
         self.drill = DrillService(self, platform=self.platform, clock=self.clock)
         self.faults = FaultService(self, platform=self.platform, clock=self.clock)
         self.performance = PerformanceService(self, platform=self.platform, clock=self.clock)
+        # Stage 33: change-risk scoring. Sources all four factors from existing
+        # pilot data; evaluate-only, never an admission decision, no external I/O.
+        from service.sre_change_risk import ChangeRiskService
+        self.change_risk = ChangeRiskService(self, platform=self.platform, clock=self.clock)
 
     def _init_automation(self):
         """Stage 19/20: inert runbook registry plus injected, sandbox-first executors.
@@ -695,6 +699,10 @@ class Pilot:
                         "perf_report", "perf_cas_probe")
         if action in perf_actions:
             return self.performance.handle(method, action, tenant, user, payload, now)
+        # Stage 33: change-risk scoring (evaluate only; never an admission decision).
+        risk_actions = ("risk_score", "risk_explain", "risk_report")
+        if action in risk_actions:
+            return self.change_risk.handle(method, action, tenant, user, payload, now)
         # Stage 15: postmortem & remediation management (all via ext_entities).
         # NOTE: ``action_add``/``action_complete`` collide with the legacy
         # incident-action verbs in write() below. Discriminate on the presence

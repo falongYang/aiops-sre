@@ -227,7 +227,8 @@ _AI_READ_LIKE = ("/api/ext/ai/chat", "/api/ext/ai/selftest", "/api/ext/sre/pilot
                  "/api/ext/sre/pilot/report_snapshots_list",
                  "/api/ext/sre/pilot/drill_report", "/api/ext/sre/pilot/drill_plan_get",
                  "/api/ext/sre/pilot/fault_report", "/api/ext/sre/pilot/perf_index_plan",
-                 "/api/ext/sre/pilot/perf_measure", "/api/ext/sre/pilot/perf_report")
+                 "/api/ext/sre/pilot/perf_measure", "/api/ext/sre/pilot/perf_report",
+                 "/api/ext/sre/pilot/risk_explain", "/api/ext/sre/pilot/risk_report")
 
 
 def _collector_dispatch(handler,method,path,qs,payload):
@@ -403,6 +404,11 @@ _SRE_ACCESS = {
     ("POST","perf_measure"):"sre_health:read",
     ("POST","perf_report"):"sre_health:read",
     ("POST","perf_cas_probe"):"sre_source:configure",
+    # Stage 33 — change-risk scoring: score is evaluation-only compute over
+    # existing pilot data (no writes/external I/O), read actions are observations.
+    ("POST","risk_score"):"sre_source:configure",
+    ("GET","risk_explain"):"sre_health:read",
+    ("GET","risk_report"):"sre_health:read",
 }
 
 
@@ -462,7 +468,7 @@ def _ext_dispatch(handler, method, path, qs, payload):
                 obj=svc.sre_pilot.collectors.health_projection(obj)
         else:
             code, obj = svc.api_post(path, payload, s)
-            if action not in ("sli_preview","slo_policy_preview","burn_policy_simulate","burn_policy_diff","alert_noise_preview","diagnostic_package","runbook_precheck","runbook_dry_run","approval_plan","capacity_analysis") and not (
+            if action not in ("sli_preview","slo_policy_preview","burn_policy_simulate","burn_policy_diff","alert_noise_preview","diagnostic_package","runbook_precheck","runbook_dry_run","approval_plan","capacity_analysis","risk_score") and not (
                     action in ("service_archive","sli_target","slo_policy","burn_policy","burn_evaluate",
                                "alert_event","maintenance_window","maintenance_cancel","notification_provider",
                                "notification_key_activate","notification_key_rotate","notification_key_revoke",
