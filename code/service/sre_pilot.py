@@ -152,6 +152,31 @@ class Pilot:
         self.alerts = Alerts(self)
         self.notifications = Notifications(self)
         self._init_diagnostics()
+        self._init_automation()
+
+    def _init_automation(self):
+        """Stage 19/20: inert runbook registry plus injected, sandbox-first executors.
+
+        No external I/O is performed here — executors are plain injected callables.
+        Built-in executors are deliberately harmless; real side-effecting executors
+        must be registered explicitly by the deployment, never by default.
+        """
+        from service.sre_runbooks import Runbooks
+        from service.sre_execution import Executors, ExecutionController, SANDBOX, PRODUCTION
+
+        self.runbooks = Runbooks()
+        executors = Executors()
+
+        def noop(params, timeout):
+            # Deterministic, side-effect-free stand-in used for sandboxes and tests.
+            return {"executed": "noop", "params": dict(params)}
+
+        executors.register("noop", noop, environments=(SANDBOX, PRODUCTION))
+        self.executors = executors
+        self.execution = ExecutionController(self.runbooks, executors, clock=self.clock)
+        # Production targets are never implicit: an unconfigured target blocks execution.
+        self._prod_targets = set(
+            t.strip() for t in os.environ.get("OPS_SRE_EXEC_TARGETS", "").split(",") if t.strip())
 
     def _init_diagnostics(self):
         """Stage 18: register only read-only adapters over trusted local data."""
@@ -220,6 +245,80 @@ class Pilot:
             topology=payload.get("topology_snapshot"), actor=user,
             budget=payload.get("budget"), max_links=50,
         )
+
+    # ---- Stage 19/20: runbooks, dry-run, approval plans, controlled execution ----
+
+    def _automation_actor(self, user):
+        if isinstance(user, dict):
+            return user.get("user") or user.get("id") or user.get("name") or "system"
+        return user or "system"
+
+    def runbook_update(self, tenant, payload, user, now):
+        from service.sre_runbooks import Runbooks
+        if not isinstance(payload.get("book"), dict):
+            raise ValueError("手册内容必须是对象")
+        book = dict(payload["book"])
+        book["now"] = now
+        return self.runbooks.register(tenant, book, self._automation_actor(user))
+
+    def runbook_precheck(self, tenant, payload, now):
+        book_id = identifier(payload.get("book"))
+        version = payload.get("version")
+        if type(version) is not int:
+            raise ValueError("手册版本必须是整数")
+        return self.runbooks.precheck(tenant, book_id, version,
+                                      payload.get("inputs") or {}, payload.get("target"))
+
+    def runbook_dry_run(self, tenant, payload, user, now):
+        book_id = identifier(payload.get("book"))
+        version = payload.get("version")
+        if type(version) is not int:
+            raise ValueError("手册版本必须是整数")
+        return self.runbooks.dry_run(tenant, book_id, version,
+                                     payload.get("inputs") or {}, payload.get("target"), now=now)
+
+    def runbook_approval_plan(self, tenant, payload, user, now):
+        book_id = identifier(payload.get("book"))
+        version = payload.get("version")
+        if type(version) is not int:
+            raise ValueError("手册版本必须是整数")
+        return self.runbooks.approval_plan(
+            tenant, book_id, version, payload.get("inputs") or {},
+            self._automation_actor(user), payload.get("target"), now=now)
+
+    def automation_execute(self, tenant, payload, user, now):
+        from service.sre_execution import PRODUCTION
+        plan = payload.get("plan")
+        if not isinstance(plan, dict):
+            raise ValueError("执行计划必须是对象")
+        mode = payload.get("mode") or "sandbox"
+        approvals = payload.get("approvals") or []
+        key = payload.get("idempotency_key")
+        if not isinstance(key, str):
+            raise ValueError("幂等键必须是文本")
+        target = payload.get("target") or plan.get("target")
+        if mode == PRODUCTION and target and target not in self._prod_targets:
+            raise ValueError("生产目标未配置，禁止执行")
+        # An approval plan binds inputs + runbook fingerprint but carries no steps.
+        # Resolve concrete steps from the *current* runbook only after its
+        # fingerprint has been validated by the execution controller; inputs are
+        # the plan's frozen inputs, so a revised runbook cannot change them.
+        if "steps" not in plan:
+            if not isinstance(plan.get("book"), str):
+                raise ValueError("执行计划缺少手册绑定")
+            resolved = self.runbooks.dry_run(
+                tenant, plan["book"], plan.get("version"),
+                plan.get("inputs") or {}, plan.get("target"), now=now)
+            plan = dict(plan)
+            plan["steps"] = resolved["steps"]
+        return self.execution.execute(
+            tenant, plan, target, mode, approvals, idempotency_key=key)
+
+    def automation_run(self, tenant, payload, user, now):
+        record_id = payload.get("run_id")
+        if not isinstance(record_id, str) or not record_id:
+            raise ValueError("执行记录 ID 必须是文本")
+        return self.execution.get(record_id)
 
     def key(self, tenant, kind, external):
         raw = json.dumps([tenant, kind, external]).encode()
@@ -456,6 +555,41 @@ class Pilot:
         now = self.clock()
         if not isinstance(payload, dict):
             raise ValueError("JSON 内容必须为对象")
+        # Stage 19/20: runbooks are inert data; dry-run never executes; execution
+        # is sandbox-first and gated by an exact, version-bound approval plan.
+        if action in ("runbook_register", "runbook_list", "runbook_get",
+                      "runbook_precheck", "runbook_dry_run", "approval_plan",
+                      "automation_execute", "automation_run"):
+            # GET query values arrive as strings, not JSON types.
+            if method == "GET" and action in ("runbook_get", "automation_run"):
+                version = payload.get("version")
+                if version not in (None, ""):
+                    try:
+                        payload["version"] = int(version)
+                    except (TypeError, ValueError):
+                        raise ValueError("手册版本必须是整数") from None
+                else:
+                    payload.pop("version", None)
+            if action == "runbook_register" and method == "POST":
+                return self.runbook_update(tenant, payload, user, now)
+            if action == "runbook_list" and method == "GET":
+                return self.runbooks.list(tenant)
+            if action == "runbook_get" and method == "GET":
+                version = payload.get("version")
+                if version is not None and type(version) is not int:
+                    raise ValueError("手册版本必须是整数")
+                return self.runbooks.get(tenant, identifier(payload.get("book")), version)
+            if action == "runbook_precheck" and method == "POST":
+                return self.runbook_precheck(tenant, payload, now)
+            if action == "runbook_dry_run" and method == "POST":
+                return self.runbook_dry_run(tenant, payload, user, now)
+            if action == "approval_plan" and method == "POST":
+                return self.runbook_approval_plan(tenant, payload, user, now)
+            if action == "automation_execute" and method == "POST":
+                return self.automation_execute(tenant, payload, user, now)
+            if action == "automation_run" and method == "GET":
+                return self.automation_run(tenant, payload, user, now)
+            raise ValueError("不支持的手册/自动化操作")
         if action.startswith('notification_'):
             return self.notifications.handle(method,action,tenant,user,payload,now)
         if action in ('alert_event','alert_events','alert_groups','alert_decisions','alert_noise_preview',
