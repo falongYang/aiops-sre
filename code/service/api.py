@@ -230,14 +230,15 @@ def _collector_dispatch(handler,method,path,qs,payload):
     if not path.startswith("/api/"):
         return False
     if not re.match(r'^Bearer\s+srec\.', authorization, re.I):
-        # A Bearer principal is exclusive: it must not silently fall back to a
-        # session Cookie.  Any non-collector Bearer on an API route is rejected
-        # outright (reverse-proxy/share-gateway headers are excluded by the
-        # caller via OPS_TRUSTED_BEARER_PREFIX, see below).
-        trusted=os.environ.get("OPS_TRUSTED_BEARER_PREFIX", "")
-        if (authorization and trusted
-                and authorization.lower().startswith(trusted.lower())):
+        # Reverse proxies / share gateways (e.g. CloudStudio) inject a JWT
+        # `Authorization: Bearer eyJ...` header on every forwarded request.
+        # That is transport-level identity, not an application principal, so it
+        # must be ignored here and fall through to the ordinary session auth.
+        if re.match(r'^Bearer\s+eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.', authorization, re.I):
             return False
+        # Otherwise a Bearer is an exclusive principal: it must not silently
+        # fall back to a session Cookie.  An unrecognised Bearer is rejected
+        # outright (collector credentials are the only accepted Bearer kind).
         if authorization:
             _send_json(handler,401,{"error":"无效或已撤销的采集凭证"})
             return True

@@ -302,6 +302,7 @@ async function renderReview() {
 async function render() {
   window.refreshSREObservation?.();
   window.refreshSRESourceEditor?.(canWrite);
+  window.refreshSREOncall?.(canWrite);
   const service = el("services").value;
   if (!service) {
     ++renderSequence;
