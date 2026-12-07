@@ -183,6 +183,26 @@ class Pilot:
         # pilot data; evaluate-only, never an admission decision, no external I/O.
         from service.sre_change_risk import ChangeRiskService
         self.change_risk = ChangeRiskService(self, platform=self.platform, clock=self.clock)
+        # Stage 31/32/34/36: quota+rate-limit, anomaly detection, knowledge
+        # recommendation, chaos engineering. All self-contained; no I/O in ctors.
+        from service.sre_quota import QuotaService
+        from service.sre_anomaly import AnomalyService
+        from service.sre_knowledge import KnowledgeService
+        from service.sre_chaos import ChaosService
+        from service.sre_capacity_cost import CapacityCostService
+        self.quota = QuotaService(self, platform=self.platform, clock=self.clock)
+        self.anomaly = AnomalyService(self, platform=self.platform, clock=self.clock)
+        self.knowledge = KnowledgeService(self, platform=self.platform, clock=self.clock)
+        self.chaos = ChaosService(self, platform=self.platform, clock=self.clock)
+        self.capacity_cost = CapacityCostService(self, platform=self.platform, clock=self.clock)
+        # Stage 37/38/39: federation view, compliance audit chain, open API.
+        # All self-contained recorders/verifiers; no I/O in constructors.
+        from service.sre_federation import FederationService
+        from service.sre_compliance import ComplianceService
+        from service.sre_openapi import OpenApiService
+        self.federation = FederationService(self, platform=self.platform, clock=self.clock)
+        self.compliance = ComplianceService(self, platform=self.platform, clock=self.clock)
+        self.openapi = OpenApiService(self, platform=self.platform, clock=self.clock)
 
     def _init_automation(self):
         """Stage 19/20: inert runbook registry plus injected, sandbox-first executors.
@@ -703,6 +723,46 @@ class Pilot:
         risk_actions = ("risk_score", "risk_explain", "risk_report")
         if action in risk_actions:
             return self.change_risk.handle(method, action, tenant, user, payload, now)
+        # Stage 31: multi-tenant quota & token-bucket rate limit.
+        quota_actions = ("quota_policy_set", "quota_check", "quota_policy_get",
+                         "quota_policy_list", "quota_usage")
+        if action in quota_actions:
+            return self.quota.handle(method, action, tenant, user, payload, now)
+        # Stage 32: anomaly detection & trend (evaluate only; no alert delivery).
+        anomaly_actions = ("anomaly_detect", "anomaly_trend", "anomaly_report")
+        if action in anomaly_actions:
+            return self.anomaly.handle(method, action, tenant, user, payload, now)
+        # Stage 34: knowledge/runbook recommendation (reference only; never executes).
+        knowledge_actions = ("knowledge_recommend", "knowledge_sources",
+                             "knowledge_feedback")
+        if action in knowledge_actions:
+            return self.knowledge.handle(method, action, tenant, user, payload, now)
+        # Stage 36: chaos engineering orchestration (sandbox executor; no real I/O).
+        chaos_actions = ("chaos_template", "chaos_approve", "chaos_execute",
+                         "chaos_report")
+        if action in chaos_actions:
+            return self.chaos.handle(method, action, tenant, user, payload, now)
+        # Stage 35: capacity planning + cost view (read-only what-if).
+        capacity_cost_actions = ("capacity_cost_view", "capacity_cost_explain",
+                                 "capacity_cost_report", "capacity_cost_scenario")
+        if action in capacity_cost_actions:
+            return self.capacity_cost.handle(method, action, tenant, user, payload, now)
+        # Stage 37: multi-cluster/region federation view (read-only aggregation).
+        federation_actions = ("federation_register", "federation_revoke",
+                              "federation_members", "federation_view")
+        if action in federation_actions:
+            return self.federation.handle(method, action, tenant, user, payload, now)
+        # Stage 38: compliance audit-chain verification & report.
+        compliance_actions = ("compliance_verify", "compliance_report")
+        if action in compliance_actions:
+            return self.compliance.handle(method, action, tenant, user, payload, now)
+        # Stage 39: versioned open API, webhook receipts & credential rotation.
+        openapi_actions = ("openapi_endpoint_register", "openapi_catalog", "openapi_explain",
+                           "openapi_webhook_subscribe", "openapi_receipt_check",
+                           "openapi_credential_rotate", "openapi_credential_check",
+                           "openapi_credential_revoke", "openapi_authorized_write")
+        if action in openapi_actions:
+            return self.openapi.handle(method, action, tenant, user, payload, now)
         # Stage 15: postmortem & remediation management (all via ext_entities).
         # NOTE: ``action_add``/``action_complete`` collide with the legacy
         # incident-action verbs in write() below. Discriminate on the presence

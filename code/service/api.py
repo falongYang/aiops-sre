@@ -228,7 +228,21 @@ _AI_READ_LIKE = ("/api/ext/ai/chat", "/api/ext/ai/selftest", "/api/ext/sre/pilot
                  "/api/ext/sre/pilot/drill_report", "/api/ext/sre/pilot/drill_plan_get",
                  "/api/ext/sre/pilot/fault_report", "/api/ext/sre/pilot/perf_index_plan",
                  "/api/ext/sre/pilot/perf_measure", "/api/ext/sre/pilot/perf_report",
-                 "/api/ext/sre/pilot/risk_explain", "/api/ext/sre/pilot/risk_report")
+                 "/api/ext/sre/pilot/risk_explain", "/api/ext/sre/pilot/risk_report",
+                 # Stage 31/32/34/36 — read/analysis actions (POST or GET stay read).
+                 "/api/ext/sre/pilot/quota_policy_get", "/api/ext/sre/pilot/quota_policy_list",
+                 "/api/ext/sre/pilot/quota_usage", "/api/ext/sre/pilot/anomaly_report",
+                 "/api/ext/sre/pilot/knowledge_recommend", "/api/ext/sre/pilot/knowledge_sources",
+                 "/api/ext/sre/pilot/chaos_report",
+                 # Stage 35 — capacity/cost reads.
+                 "/api/ext/sre/pilot/capacity_cost_view", "/api/ext/sre/pilot/capacity_cost_explain",
+                 "/api/ext/sre/pilot/capacity_cost_report",
+                 # Stage 37/38/39 — read/verify actions.
+                 "/api/ext/sre/pilot/federation_members", "/api/ext/sre/pilot/federation_view",
+                 "/api/ext/sre/pilot/compliance_report",
+                 "/api/ext/sre/pilot/openapi_catalog", "/api/ext/sre/pilot/openapi_explain",
+                 "/api/ext/sre/pilot/openapi_receipt_check", "/api/ext/sre/pilot/openapi_credential_check",
+                 "/api/ext/sre/pilot/openapi_authorized_write")
 
 
 def _collector_dispatch(handler,method,path,qs,payload):
@@ -409,6 +423,50 @@ _SRE_ACCESS = {
     ("POST","risk_score"):"sre_source:configure",
     ("GET","risk_explain"):"sre_health:read",
     ("GET","risk_report"):"sre_health:read",
+    # Stage 31 — quota & rate limit.
+    ("POST","quota_policy_set"):"sre_source:configure",
+    ("POST","quota_check"):"sre_source:configure",
+    ("GET","quota_policy_get"):"sre_health:read",
+    ("GET","quota_policy_list"):"sre_health:read",
+    ("GET","quota_usage"):"sre_health:read",
+    # Stage 32 — anomaly detection (detect/trend are evaluate-only reads).
+    ("POST","anomaly_detect"):"sre_health:read",
+    ("POST","anomaly_trend"):"sre_health:read",
+    ("GET","anomaly_report"):"sre_health:read",
+    ("POST","anomaly_report"):"sre_health:read",
+    # Stage 34 — knowledge recommendation.
+    ("POST","knowledge_recommend"):"sre_health:read",
+    ("GET","knowledge_recommend"):"sre_health:read",
+    ("GET","knowledge_sources"):"sre_health:read",
+    ("POST","knowledge_feedback"):"sre_source:configure",
+    # Stage 36 — chaos engineering.
+    ("POST","chaos_template"):"sre_source:configure",
+    ("POST","chaos_approve"):"sre_source:configure",
+    ("POST","chaos_execute"):"sre_source:configure",
+    ("GET","chaos_report"):"sre_health:read",
+    # Stage 35 — capacity/cost view (read-only what-if).
+    ("GET","capacity_cost_view"):"sre_health:read",
+    ("GET","capacity_cost_explain"):"sre_health:read",
+    ("GET","capacity_cost_report"):"sre_health:read",
+    ("POST","capacity_cost_scenario"):"sre_source:configure",
+    # Stage 37 — federation view (register/revoke write, members/view read).
+    ("POST","federation_register"):"sre_source:configure",
+    ("POST","federation_revoke"):"sre_source:configure",
+    ("GET","federation_members"):"sre_health:read",
+    ("GET","federation_view"):"sre_health:read",
+    # Stage 38 — compliance verify (write/audit) & report (read).
+    ("POST","compliance_verify"):"sre_source:configure",
+    ("GET","compliance_report"):"sre_health:read",
+    # Stage 39 — open API registry; reads default, writes require explicit grant.
+    ("POST","openapi_endpoint_register"):"sre_source:configure",
+    ("GET","openapi_catalog"):"sre_health:read",
+    ("GET","openapi_explain"):"sre_health:read",
+    ("POST","openapi_webhook_subscribe"):"sre_source:configure",
+    ("GET","openapi_receipt_check"):"sre_health:read",
+    ("POST","openapi_credential_rotate"):"sre_source:configure",
+    ("GET","openapi_credential_check"):"sre_health:read",
+    ("POST","openapi_credential_revoke"):"sre_source:configure",
+    ("GET","openapi_authorized_write"):"sre_health:read",
 }
 
 
@@ -468,7 +526,7 @@ def _ext_dispatch(handler, method, path, qs, payload):
                 obj=svc.sre_pilot.collectors.health_projection(obj)
         else:
             code, obj = svc.api_post(path, payload, s)
-            if action not in ("sli_preview","slo_policy_preview","burn_policy_simulate","burn_policy_diff","alert_noise_preview","diagnostic_package","runbook_precheck","runbook_dry_run","approval_plan","capacity_analysis","risk_score") and not (
+            if action not in ("sli_preview","slo_policy_preview","burn_policy_simulate","burn_policy_diff","alert_noise_preview","diagnostic_package","runbook_precheck","runbook_dry_run","approval_plan","capacity_analysis","risk_score","anomaly_detect","anomaly_trend","anomaly_report","knowledge_recommend","knowledge_sources","capacity_cost_view","capacity_cost_explain","capacity_cost_report","federation_members","federation_view","compliance_report","openapi_catalog","openapi_explain","openapi_receipt_check","openapi_credential_check","openapi_authorized_write") and not (
                     action in ("service_archive","sli_target","slo_policy","burn_policy","burn_evaluate",
                                "alert_event","maintenance_window","maintenance_cancel","notification_provider",
                                "notification_key_activate","notification_key_rotate","notification_key_revoke",

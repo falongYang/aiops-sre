@@ -171,6 +171,95 @@ class PerfDrillFaultHTTPTests(unittest.TestCase):
         self.assertEqual(hq['counts']['experiments'], 1)
         self.assertEqual(other['counts']['experiments'], 0)
 
+    # ---------- Stage 31/32/34/35/36 — smoke wiring through real dispatch ----------
+
+    def test_stage31_32_34_35_36_central_wiring(self):
+        # Stage 31 — quota through central dispatch.
+        usage = self.req('GET', 'quota_usage', sid=self.f.viewer)
+        self.assertEqual(usage['status'], 'unknown')  # no policy yet, honest
+        self.req('POST', 'quota_policy_set', {
+            'limits': {'sample': 3}, 'request_id': 'rq-hq-stage31'}, sid=self.f.viewer,
+            expected=403)  # viewer cannot write
+        policy = self.req('POST', 'quota_policy_set', {
+            'limits': {'sample': 3}, 'request_id': 'rq-hq-stage31'})
+        self.assertEqual(policy['status'], 'ok')
+        usage = self.req('GET', 'quota_usage', sid=self.f.viewer)
+        self.assertEqual(usage['status'], 'ok')
+        other_usage = self.req('GET', 'quota_usage', sid=self.f.other)
+        self.assertEqual(other_usage['status'], 'unknown')  # tenant isolated
+
+        # Stage 32 — anomaly detection through central dispatch (POST read).
+        detected = self.req('POST', 'anomaly_detect', {'service': 'checkout'})
+        self.assertEqual(detected['action'], 'anomaly_detect')
+        self.assertIn(detected['status'], ('ok', 'unknown'))
+        self.req('GET', 'anomaly_report?service=checkout', sid=self.f.viewer)
+
+        # Stage 34 — knowledge via central dispatch (read-only).
+        sources = self.req('GET', 'knowledge_sources', sid=self.f.viewer)
+        self.assertIn(sources['status'], ('ok', 'unknown'))  # no sources yet -> unknown, honest
+        self.req('GET', 'knowledge_recommend?service=checkout', sid=self.f.viewer)
+
+        # Stage 35 — capacity/cost view through central dispatch.
+        view = self.req('GET', 'capacity_cost_view?service=checkout&days=30', sid=self.f.viewer)
+        self.assertEqual(view['action'], 'analysis_only')  # evaluate-only, never auto-scaling
+        self.assertEqual(view['auto_scaling'], False)
+        self.assertIn(view['status'], ('ok', 'unknown', 'partial', 'error'))
+        self.req('POST', 'capacity_cost_scenario', {
+            'service': 'checkout'}, sid=self.f.viewer, expected=403)
+
+        # Stage 36 — chaos template/approval/execute through central dispatch.
+        tmpl = self.req('POST', 'chaos_template', {
+            'template_id': 'chaos-hq-1', 'category': 'read_only_probe',
+            'request_id': 'rq-chaos-1'})
+        self.assertEqual(tmpl['status'], 'template_ready')
+        self.req('GET', 'chaos_report', sid=self.f.viewer)
+        self.req('POST', 'chaos_template', {
+            'template_id': 'chaos-hq-spoof', 'request_id': 'rq-chaos-spoof',
+            'user': 'admin'}, sid=self.f.viewer, expected=403)
+
+
+    # ---------- Stage 37/38/39 — federation/compliance/openapi ----------
+
+    def test_stage37_38_39_central_wiring(self):
+        # Stage 37 — federation register + member/view through real dispatch.
+        registered = self.req('POST', 'federation_register', {
+            'federation_id': 'fed-hq', 'name': 'hq-fed',
+            'members': [{'member_id': 'm-a', 'source_tenant': 'prov-a',
+                         'region': 'cn-north', 'reachable': True,
+                         'granted_permissions': ['sre:health:read'],
+                         'visible_tenants': ['hq'],
+                         'assets': [{'asset_id': 'svc-checkout', 'name': 'checkout',
+                                     'fingerprint': 'fp-1',
+                                     'required_permission': 'sre:health:read'}]}]})
+        self.assertEqual(registered['status'], 'ok')
+        members = self.req('GET', 'federation_members?federation_id=fed-hq', sid=self.f.viewer)
+        self.assertEqual([m['member_id'] for m in members['members']], ['m-a'])
+        view = self.req('GET', 'federation_view?federation_id=fed-hq', sid=self.f.viewer)
+        self.assertIn(view['overall_status'], ('ok', 'partial', 'unknown'))
+        self.req('POST', 'federation_register', {}, sid=self.f.viewer, expected=403)
+        other = self.req('GET', 'federation_view?federation_id=fed-hq', sid=self.f.other)
+        self.assertEqual(other['asset_count'], 0)
+
+        # Stage 38 — compliance verify/report (unknown when no lifecycle evidence).
+        verified = self.req('POST', 'compliance_verify', {'scope': 'lifecycle'})
+        self.assertIn(verified['status'], ('compliant', 'unknown', 'non_compliant'))
+        report = self.req('GET', 'compliance_report', sid=self.f.viewer)
+        self.assertEqual(report['status'], verified['status'])
+        self.req('POST', 'compliance_verify', {}, sid=self.f.viewer, expected=403)
+
+        # Stage 39 — openapi register/catalog/read, viewer write 403.
+        reg = self.req('POST', 'openapi_endpoint_register', {
+            'path': '/api/v1/health', 'permission': 'sre_health:read'})
+        self.assertEqual(reg['status'], 'ok')
+        self.assertTrue(reg['read_only'])
+        catalog = self.req('GET', 'openapi_catalog', sid=self.f.viewer)
+        self.assertEqual(catalog['count'], 1)
+        self.req('POST', 'openapi_endpoint_register', {
+            'path': '/api/v1/spoof', 'permission': 'sre_health:read'},
+            sid=self.f.viewer, expected=403)
+        other_cat = self.req('GET', 'openapi_catalog', sid=self.f.other)
+        self.assertEqual(other_cat['count'], 0)
+
 
 if __name__ == '__main__':
     unittest.main()

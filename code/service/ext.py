@@ -304,10 +304,20 @@ class PlatformService(CoreMixin, AlertMixin, SysMixin, SREMixin, ConfigCenterMix
         tenant, user = session["tenant"], session["user"]
         g = lambda k, d="": _q(qs, k, d)
         if path.startswith(SRE_PILOT_PREFIX):
+            # Stage 31-39: forward only non-empty extra keys so a blank query
+            # param never reaches a strict identifier/int validator (missing
+            # means default/unknown, never an invented value). "sli" moved out
+            # of the base dict for the same reason.
+            extra = {k: g(k) for k in (
+                "sli", "kind", "cost", "bucket_seconds", "forecast_days",
+                "capacity", "unit_cost_per_request", "window", "z_threshold",
+                "slope_threshold", "ref", "useful", "scenario_id",
+                "federation_id", "endpoint", "api_version", "endpoint_path",
+                "api_method", "credential_ref", "template_id") if g(k) != ""}
             return 200, self.sre_pilot.handle("GET", path[len(SRE_PILOT_PREFIX):], tenant,
                                               user, {"service": g("service"), "month": g("month"),
                                                      "source": g("source"), "from": g("from"), "to": g("to"),
-                                                     **{k:g(k) for k in ("lifecycle","owner","environment","label_key","label_value","limit","cursor","include_archived", "sli","window_mode","days","timezone","as_of","history","request_id","expected_version","reason","month","step_seconds","fingerprint","provider","delivery_id","book","run_id","version","scope","credential_id","permit_id","window_days","snapshot_id","report_id","category","plan_id","experiment_id")}})
+                                                     **{k:g(k) for k in ("lifecycle","owner","environment","label_key","label_value","limit","cursor","include_archived", "window_mode","days","timezone","as_of","history","request_id","expected_version","reason","month","step_seconds","fingerprint","provider","delivery_id","book","run_id","version","scope","credential_id","permit_id","window_days","snapshot_id","report_id","category","plan_id","experiment_id")}, **extra})
 
         # 报表中心「汇总图表中心」：聚合各业务模块的原始汇总图表
         if path == "/api/ext/report/charts":
