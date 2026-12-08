@@ -16,6 +16,7 @@ from service import db                              # noqa: E402
 from service import dataflow as _df                 # noqa: E402
 from service import cmdb as _cmdb                  # noqa: E402
 from service import ext as _ext                    # noqa: E402
+from service.runtime_topology import single_process_runtime, RuntimeTopologyError
 
 
 class OpsHTTPServer(ThreadingHTTPServer):
@@ -29,9 +30,10 @@ class OpsHTTPServer(ThreadingHTTPServer):
         return super().handle_error(request, client_address)
 
 
-def _background(engine, lake, cmdb_svc=None, ext_svc=None):
+def _background(engine, lake, cmdb_svc=None, ext_svc=None, stop_event=None):
     """周期性：规则引擎求值 + 数据湖快照 + CMDB/扩展任务（日志规则、增量接入）。"""
-    while True:
+    stop_event = stop_event or threading.Event()
+    while not stop_event.is_set():
         try:
             engine.evaluate_all()
             lake.snapshot_all()
@@ -47,10 +49,16 @@ def _background(engine, lake, cmdb_svc=None, ext_svc=None):
                 ext_svc.tick()
             except Exception:
                 pass
-        time.sleep(20)
+        stop_event.wait(20)
 
 
 def main():
+    # Hold the topology guard before schema writes or background collectors.
+    with single_process_runtime(os.environ.get("DATABASE_URL")):
+        return _run_single_process()
+
+
+def _run_single_process():
     # 持久层：默认 SQLite（离线/本地），Docker 下通过 DATABASE_URL 切到 MySQL
     db_url = os.environ.get("DATABASE_URL")
     repo = db.Repo(db_url)
@@ -170,11 +178,11 @@ def main():
         print("  数据流管理器启动失败(降级运行): %s" % e)
 
     # 后台周期任务
-    t = threading.Thread(target=_background, args=(eng, lk, cmdb_svc, ext_svc), daemon=True)
-    t.start()
-
+    stop_event = threading.Event()
+    t = threading.Thread(target=_background, args=(eng, lk, cmdb_svc, ext_svc, stop_event), daemon=True)
     port = int(os.environ.get("PORT", "8080"))
     server = OpsHTTPServer((os.environ.get("OPS_BIND", "0.0.0.0"), port), api.Handler)
+    t.start()
     print("=" * 56)
     print("  智能运维监控平台 (Intelligent Ops Monitoring Platform)")
     print("  运行地址: http://localhost:%d/" % port)
@@ -187,9 +195,18 @@ def main():
         server.serve_forever()
     except KeyboardInterrupt:
         print("\n服务已停止")
+    finally:
+        stop_event.set()
         dfm.stop()
+        # Keep the runtime guard until the final collector has finished.
+        t.join()
+        server.server_close()
         server.shutdown()
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except RuntimeTopologyError as exc:
+        print(str(exc), file=sys.stderr)
+        sys.exit(2)

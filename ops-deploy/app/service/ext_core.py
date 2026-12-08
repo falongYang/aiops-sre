@@ -276,6 +276,8 @@ class CoreMixin:
         out = dict(data) if isinstance(data, dict) else {}
         out.update({k: v for k, v in d.items() if v is not None})
         out["enabled"] = int(out.get("enabled") or 0)
+        if out.get("kind") == "pilot_collector_identity":
+            out.pop("credential_digest", None)
         return out
 
     def entities(self, tenant, kind, limit=2000):

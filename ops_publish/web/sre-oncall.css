@@ -1,0 +1,10 @@
+#oncall-shifts, #oncall-overrides { width: 100%; min-width: 0; }
+#oncall-plan-current, #oncall-calendar, #oncall-upgrades { overflow-wrap: anywhere; }
+#oncall-plan :focus-visible { outline: 3px solid #126047; outline-offset: 3px; }
+#oncall-plan fieldset { box-sizing: border-box; width: 100%; }
+#oncall-at { box-sizing: border-box; width: 100%; }
+@media (max-width: 600px) {
+  #oncall-plan form, #oncall-plan fieldset { display: flex; flex-direction: column; align-items: stretch; }
+  #oncall-plan label { min-width: 0; }
+  #oncall-plan input { box-sizing: border-box; width: 100%; }
+}

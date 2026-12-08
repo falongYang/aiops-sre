@@ -4,6 +4,12 @@
 <title>SRE 可靠性工作台</title><link rel="stylesheet" href="/static/sre-pilot.css">
 <script defer src="/static/sre-observation.js"></script>
 <script defer src="/static/sre-source-editor.js"></script>
+<link rel="stylesheet" href="/static/sre-oncall.css">
+<script defer src="/static/sre-oncall.js"></script>
+<link rel="stylesheet" href="/static/sre-incidents.css">
+<script defer src="/static/sre-incidents.js"></script>
+<link rel="stylesheet" href="/static/sre-topology.css">
+<script defer src="/static/sre-topology.js"></script>
 <script defer src="/static/sre-pilot.js"></script></head>
 <body><main>
 <header><a href="/">统一门户</a><h1>SRE 可靠性工作台</h1></header>
@@ -56,6 +62,11 @@
 <div id="review-summary" aria-live="polite"></div>
 <ul id="review-actions"></ul>
 </details></section>
+<section id="oncall-plan"><h2>值班日历与升级预览</h2><p>按当前每日配置本地投影，不代表按星期轮换或历史事实；升级投影不决定实际发送资格。</p><button id="oncall-plan-refresh" type="button">刷新值班配置</button><p id="oncall-plan-state" role="status" aria-live="polite"></p><p id="oncall-plan-current"></p>
+<div id="oncall-plan-editor" hidden><form id="oncall-plan-form"><label>IANA时区<input name="timezone" required></label><label>默认主值班<input name="primary" required></label><label>默认备值班<input name="backup" required></label><label>升级间隔（秒）<input name="escalate_seconds" type="number" min="60" max="3600" required></label><div id="oncall-shifts"></div><button id="oncall-add-shifts" type="button">添加每日班次</button><div id="oncall-overrides"></div><button id="oncall-add-overrides" type="button">添加临时替班</button><button type="submit">保存排班并重读</button></form>
+<label>预览UTC瞬间（带偏移）<input id="oncall-at" type="text"></label><button id="oncall-preview" type="button">预览七日及升级</button></div><div id="oncall-calendar"></div><div id="oncall-upgrades"></div></section>
+<section id="topology-panel"><h2>依赖拓扑与配置影响候选</h2><p>A→B仅表示A登记依赖B；不是故障因果或实际影响。</p><button id="topology-refresh" type="button">刷新可见目录</button><label>分析服务<select id="topology-service"></select></label><p id="topology-state" role="status" aria-live="polite"></p><div id="topology-graph"></div><div id="topology-detail"></div><div id="topology-paths"></div><details><summary>选中服务事故关联</summary><div id="topology-incidents"></div></details><details><summary>选中服务外部发布事件</summary><div id="topology-delivery"></div></details></section>
+<section id="incident-desk"><h2>事故响应工作台</h2><button id="incident-desk-refresh" type="button">刷新并核对事故版本</button><label>选择事故<select id="incident-desk-select"></select></label><p id="incident-desk-state" role="status" aria-live="polite"></p><div id="incident-desk-detail"></div><details><summary>可访问配置依赖</summary><div id="incident-desk-dependencies"></div></details><details><summary>服务级诊断证据</summary><div id="incident-desk-service-evidence"></div></details></section>
 <section><h2>值班与事故</h2><div id="oncall"></div><div id="incidents"></div></section>
 <section><h2>发布预算准入</h2><p>仅评估，不执行部署；许可绑定服务、输入版本和策略，过期需重新评估。</p>
 <details id="gate-editor" hidden><summary>评估发布预算</summary><form id="gate-form">

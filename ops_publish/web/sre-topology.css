@@ -1,0 +1,5 @@
+#topology-panel svg { display: block; width: 100%; max-height: 28rem; }
+#topology-panel p, #topology-panel li { overflow-wrap: anywhere; }
+#topology-service { max-width: 100%; }
+#topology-panel :focus-visible { outline: 3px solid #126047; outline-offset: 3px; }
+@media (max-width: 600px) { #topology-panel svg { min-height: 10rem; } #topology-panel label { display: block; } }

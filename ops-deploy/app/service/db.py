@@ -7,8 +7,8 @@
   - mysql://user:pass@host:3306/db   MySQL（需对应驱动，Docker 镜像内已安装）
 
 SQLite 使用 Python 标准库（离线/默认可用），MySQL 经对应驱动连接。
-两套 DDL 语义一致，应用层逻辑统一，因此离线用 SQLite 验证即通过，
-上 Docker 后切到 MySQL 复用同一套代码路径。
+SQLite 与 MySQL 共用业务接口，但 SQLite 测试不等于 MySQL 实测通过。
+显式事务使用同一连接；默认单进程，真实 MySQL 引擎与排序规则需单独验证。
 """
 import os
 import json
@@ -16,12 +16,18 @@ import time
 import sqlite3
 import threading
 import urllib.parse
+from contextlib import contextmanager
+from types import SimpleNamespace
 
 
 # ---------------------------------------------------------------------------
 # DDL
 # ---------------------------------------------------------------------------
 SCHEMA_SQLITE = [
+    """CREATE TABLE IF NOT EXISTS sre_notification_keys(
+        id TEXT PRIMARY KEY, provider_id TEXT NOT NULL, fingerprint TEXT NOT NULL)""",
+    """CREATE TABLE IF NOT EXISTS sre_collector_credentials(
+        id TEXT PRIMARY KEY, digest TEXT NOT NULL)""",
     """CREATE TABLE IF NOT EXISTS tenants(
         id TEXT PRIMARY KEY, name TEXT)""",
     """CREATE TABLE IF NOT EXISTS roles(
@@ -129,6 +135,12 @@ SCHEMA_SQLITE = [
 ]
 
 SCHEMA_MYSQL = [
+    """CREATE TABLE IF NOT EXISTS sre_notification_keys(
+        id VARCHAR(64) PRIMARY KEY, provider_id VARCHAR(64) NOT NULL, fingerprint CHAR(64) NOT NULL)
+        ENGINE=InnoDB DEFAULT CHARSET=utf8mb4""",
+    """CREATE TABLE IF NOT EXISTS sre_collector_credentials(
+        id VARCHAR(64) PRIMARY KEY, digest CHAR(64) NOT NULL)
+        ENGINE=InnoDB DEFAULT CHARSET=utf8mb4""",
     """CREATE TABLE IF NOT EXISTS tenants(
         id VARCHAR(64) PRIMARY KEY, name VARCHAR(255))""",
     """CREATE TABLE IF NOT EXISTS roles(
@@ -216,7 +228,7 @@ SCHEMA_MYSQL = [
         id VARCHAR(64) PRIMARY KEY, tenant VARCHAR(64), kind VARCHAR(48),
         name VARCHAR(255), code VARCHAR(128), status VARCHAR(32), enabled TINYINT,
         data TEXT, created_by VARCHAR(64), created DOUBLE, updated DOUBLE,
-        KEY idx_ext_ent(tenant,kind))""",
+        KEY idx_ext_ent(tenant,kind)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4""",
     """CREATE TABLE IF NOT EXISTS ext_logs(
         id VARCHAR(64) PRIMARY KEY, tenant VARCHAR(64), ts DOUBLE,
         `system` VARCHAR(128), dept VARCHAR(64), `level` VARCHAR(16),
@@ -306,7 +318,9 @@ class Repo:
     def __init__(self, url=None):
         self.kind, self.cfg = parse_database_url(url)
         self._is_sqlite = (self.kind == "sqlite")
-        self.lock = threading.Lock()
+        self.lock = threading.RLock()
+        self._local = threading.local()
+        self._creator_pid = os.getpid()
         if self._is_sqlite:
             self._connect_sqlite()
         else:
@@ -332,6 +346,10 @@ class Repo:
         self._cursor_cls = sqlite3.Row
 
     def _conn(self):
+        self._check_process()
+        active = getattr(self._local, "connection", None)
+        if active is not None:
+            return active
         if self._is_sqlite:
             return self.conn
         return self._mysql_mod.connect(**self._mysql_kwargs, cursorclass=self._cursor_cls)
@@ -339,21 +357,103 @@ class Repo:
     def _ph(self, sql):
         return sql if self._is_sqlite else sql.replace("?", "%s")
 
-    def _exec(self, sql, params=()):
+    def _check_process(self):
+        if os.getpid() != self._creator_pid:
+            raise RuntimeError("Repository不能在fork后的子进程复用；仅支持单进程运行")
+
+    def exact(self, column):
+        """Case-sensitive SRE identifiers independently of MySQL collation."""
+        if column not in ("tenant", "kind", "code", "id", "name", "object_id", "metric_key"):
+            raise ValueError("不支持的精确比较列")
+        return "`%s` COLLATE BINARY" % column if self._is_sqlite else "CAST(`%s` AS BINARY)" % column
+
+    @contextmanager
+    def _cursor(self):
+        self._check_process()
         with self.lock:
-            c = self._conn()
+            owned = not self._is_sqlite and getattr(self._local, "connection", None) is None
+            conn = self._conn()
+            cur = None
             try:
-                cur = c.cursor()
-                cur.execute(self._ph(sql), tuple(params))
-                return cur
+                cur = conn.cursor()
+                yield cur
             finally:
+                try:
+                    if cur is not None:
+                        cur.close()
+                finally:
+                    if owned:
+                        conn.close()
+
+    @contextmanager
+    def transaction(self):
+        """Nested scopes share a transaction; any inner failure poisons commit."""
+        self._check_process()
+        with self.lock:
+            if getattr(self._local, "connection", None) is not None:
+                try:
+                    yield self
+                except BaseException:
+                    self._local.rollback_only = True
+                    raise
+                return
+            conn = self._conn()
+            self._local.connection = conn
+            self._local.rollback_only = False
+            try:
+                if self._is_sqlite:
+                    with self._cursor() as cur:
+                        cur.execute("BEGIN IMMEDIATE")
+                else:
+                    conn.begin()
+                try:
+                    yield self
+                    if self._local.rollback_only:
+                        raise RuntimeError("内层事务失败，整笔事务已回滚")
+                    conn.commit()
+                except BaseException:
+                    conn.rollback()
+                    raise
+            finally:
+                self._local.connection = None
+                self._local.rollback_only = False
                 if not self._is_sqlite:
-                    c.close()
+                    conn.close()
+
+    def require_transactional_entities(self):
+        if not self._is_sqlite:
+            rows = self._q("SELECT ENGINE FROM information_schema.TABLES "
+                           "WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=?", ("ext_entities",))
+            if not rows or str(rows[0].get("ENGINE", "")).lower() != "innodb":
+                raise RuntimeError("观测采集要求ext_entities使用InnoDB，当前存储引擎未确认")
+
+    def collector_digest(self, identity_id):
+        rows = self._q("SELECT digest FROM sre_collector_credentials WHERE id=?", (identity_id,))
+        return rows[0]["digest"] if rows else ""
+
+    def set_collector_digest(self, identity_id, digest):
+        # This private table is deliberately absent from generic CMDB_TABLES.
+        self._upsert("sre_collector_credentials", ["id", "digest"], (identity_id, digest))
+
+    def notification_key_fingerprint(self,key_id):
+        rows=self._q('SELECT fingerprint FROM sre_notification_keys WHERE id=?',(key_id,))
+        return rows[0]['fingerprint'] if rows else ''
+
+    def bind_notification_key(self,key_id,provider_id,fingerprint):
+        self._upsert('sre_notification_keys',['id','provider_id','fingerprint'],(key_id,provider_id,fingerprint))
+
+    def notification_key_used(self,provider_id,fingerprint):
+        return bool(self._q('SELECT id FROM sre_notification_keys WHERE provider_id=? AND fingerprint=?',(provider_id,fingerprint)))
+
+    def _exec(self, sql, params=()):
+        with self._cursor() as cur:
+            cur.execute(self._ph(sql), tuple(params))
+            return SimpleNamespace(rowcount=cur.rowcount, lastrowid=cur.lastrowid)
 
     def _q(self, sql, params=()):
-        cur = self._exec(sql, params)
-        rows = cur.fetchall()
-        return [dict(r) for r in rows]
+        with self._cursor() as cur:
+            cur.execute(self._ph(sql), tuple(params))
+            return [dict(r) for r in cur.fetchall()]
 
     def _upsert(self, table, cols, values):
         col_sql = ",".join("`%s`" % c for c in cols)
@@ -796,14 +896,7 @@ class Repo:
                     v = json.dumps(v, ensure_ascii=False)
                 vals.append(v)
             data.append(tuple(vals))
-        with self.lock:
-            conn = self._conn()
-            try:
-                cur = conn.cursor()
+        with self.transaction():
+            with self._cursor() as cur:
                 cur.executemany(self._ph(sql), data)
-                if not self._is_sqlite:
-                    conn.commit()
-            finally:
-                if not self._is_sqlite:
-                    conn.close()
         return len(data)

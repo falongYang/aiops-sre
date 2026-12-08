@@ -32,9 +32,9 @@ SRE 本轮交付以[集成验证记录](docs/sre-delivery-verification.md)和[�
 | 本地规范路径（迁移后） | `/Users/loganyang/project_idea/aiops-sre` |
 | 历史工作区路径（保留副本） | `/Users/loganyang/WorkBuddy/AI员工` |
 | 线上演示地址 | https://ops-monitor-platform.app.workbuddy.host/?sharecode=L3SKLFBDOB （API 必须带 `?sharecode=L3SKLFBDOB`，否则 403） |
-| 部署包交付物 | `dist/ops-platform-deploy-1.0.0.tar.gz` |
-| 当前阶段 | 已交付 M2–M7；菜单与图表收拢后已发布；一键部署包 + Docker 镜像包已完成 |
-| 当前版本 | 部署包 `VERSION = 1.0.0` |
+| 部署包交付物 | `dist/ops-platform-deploy-1.1.0.tar.gz` |
+| 当前阶段 | 已交付 M2–M7 与 SRE 可靠性 40 阶段（30 主线 + 10 扩展）；一键部署包 + Docker 镜像包已完成 |
+| 当前版本 | 部署包 `VERSION = 1.1.0` |
 
 > 注意：本地目录是**从历史工作区完整迁移过来的文件副本，不是 Git 工作树**（无 `.git`）。要接入远端仓库，推荐 `git clone https://github.com/falongYang/aiops-sre.git` 后把本目录文件复制进克隆目录再提交；不要在旧目录直接 `git init` 后强推，以免产生无关历史。
 
@@ -56,7 +56,7 @@ SRE 本轮交付以[集成验证记录](docs/sre-delivery-verification.md)和[�
 | 引擎 | 告警规则引擎每 20s 求值；工单状态机受控流转；静默维护真实抑制；Medallion 数据湖落盘 |
 | 汇报 | 月度告警报告由真实引擎/工单/底座数据生成，支持自包含 HTML 一键导出（企业绿主题，可打印/转 Word） |
 | 持久化 | SQLite（默认、零依赖）与 MySQL 8（可选）双后端；用户/租户/角色/会话/审计/规则/工单/通知配置/变更记录全落库 |
-| 交付 | 主机直装、systemd、Docker 三种方式；已打 `ops-platform-deploy-1.0.0.tar.gz` 交付包 |
+| 交付 | 主机直装、systemd、Docker 三种方式；已打 `ops-platform-deploy-1.1.0.tar.gz` 交付包（含 SRE 可靠性 40 阶段） |
 | 线上 | 已发布至 WorkBuddy 托管地址（见 §1），分享码访问 |
 
 历史快照见 `项目进度状态报告.md`（记录 M2–M7 各阶段验收细节，其中"9 模块 / 33 子菜单"为**合并前**口径，最新口径以本文和代码为准）。
@@ -345,7 +345,7 @@ cd ops-deploy && docker compose -f docker-compose.yml config >/dev/null \
 
 ```bash
 cd ops-deploy && ./pack.sh
-# 产出 ../dist/ops-platform-deploy-1.0.0.tar.gz
+# 产出 ../dist/ops-platform-deploy-1.1.0.tar.gz
 # pack.sh 把 ../code 干净复制进 app/（剔除 data/、__pycache__、容器文件等）
 ```
 
@@ -353,8 +353,9 @@ cd ops-deploy && ./pack.sh
 
 1. 在 `code/` 完成开发与验收；`./deploy.sh build` 同步到 `ops_publish/`。
 2. 清理 `ops_publish/**/__pycache__` 与 pyc。
-3. 通过 WorkBuddy 的「发布」动作发布 `ops_publish/`；链接沿用 `https://ops-monitor-platform.app.workbuddy.host/?sharecode=L3SKLFBDOB`。
-4. 线上复验：带 sharecode 访问首页与 `/api/me`、`/api/view?module=report&sub=charts`。
+3. 把 `ops_publish/` 的代码同步到 WorkBuddy 应用发布目录 `/Users/loganyang/WorkBuddy/AI员工/ops_publish/`（按 deploy.sh 排除规则排除 `data/`、`logs/`、`start.sh`、容器文件，保留 `.wbapp_*.genie` 平台标记）。
+4. 在 WorkBuddy 桌面应用打开「智能运维监控平台」，点「发布」动作；链接沿用 `https://ops-monitor-platform.app.workbuddy.host/?sharecode=L3SKLFBDOB`。
+5. 线上复验：带 sharecode 访问首页与 `/api/me`、`/api/view?module=report&sub=charts`、`/api/health`。
 
 ### 10.3 发布到自己的服务器/容器
 
@@ -367,7 +368,7 @@ cd ops-deploy && ./pack.sh
 ### 11.1 方式 A：主机直装（默认）
 
 ```bash
-tar -xzf dist/ops-platform-deploy-1.0.0.tar.gz
+tar -xzf dist/ops-platform-deploy-1.1.0.tar.gz
 cd ops-platform-deploy-*/ops-deploy
 cp deploy.conf.example deploy.conf && vi deploy.conf
 sudo ./install.sh install --config deploy.conf

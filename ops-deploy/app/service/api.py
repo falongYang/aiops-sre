@@ -2,6 +2,7 @@
 """HTTP API 层：路由分发、会话鉴权、RBAC 拦截、静态资源、兼容旧指标接口。"""
 import json
 import os
+import re
 import time
 import urllib.parse
 import http.cookies
@@ -209,7 +210,298 @@ def _cmdb_dispatch(handler, method, path, qs, payload):
 
 # AI 助手的「对话 / 自检」属于读性质的推理请求，只读账号也应可用；
 # 模板管理与用量清空仍是写操作，保持 ext:admin。
-_AI_READ_LIKE = ("/api/ext/ai/chat", "/api/ext/ai/selftest")
+_AI_READ_LIKE = ("/api/ext/ai/chat", "/api/ext/ai/selftest", "/api/ext/sre/pilot/sli_preview",
+                 "/api/ext/sre/pilot/slo_policy_preview", "/api/ext/sre/pilot/burn_policy_simulate",
+                 "/api/ext/sre/pilot/burn_policy_diff", "/api/ext/sre/pilot/alert_noise_preview",
+                 "/api/ext/sre/pilot/diagnostic_package",
+                 "/api/ext/sre/pilot/runbook_precheck", "/api/ext/sre/pilot/runbook_dry_run",
+                 "/api/ext/sre/pilot/approval_plan", "/api/ext/sre/pilot/capacity_analysis",
+                 "/api/ext/sre/pilot/release_gate_policy", "/api/ext/sre/pilot/release_gate_policies",
+                 "/api/ext/sre/pilot/release_gate_evaluate", "/api/ext/sre/pilot/release_permit_check",
+                 "/api/ext/sre/pilot/release_exemption", "/api/ext/sre/pilot/release_audit",
+                 "/api/ext/sre/pilot/audit_chain", "/api/ext/sre/pilot/credential_check",
+                 "/api/ext/sre/pilot/archive_restore",
+                 "/api/ext/sre/pilot/toil_entry_list", "/api/ext/sre/pilot/toil_automation_list",
+                 "/api/ext/sre/pilot/toil_summary", "/api/ext/sre/pilot/toil_snapshot",
+                 "/api/ext/sre/pilot/report_generate", "/api/ext/sre/pilot/report_snapshot_get",
+                 "/api/ext/sre/pilot/report_snapshots_list",
+                 "/api/ext/sre/pilot/drill_report", "/api/ext/sre/pilot/drill_plan_get",
+                 "/api/ext/sre/pilot/fault_report", "/api/ext/sre/pilot/perf_index_plan",
+                 "/api/ext/sre/pilot/perf_measure", "/api/ext/sre/pilot/perf_report",
+                 "/api/ext/sre/pilot/risk_explain", "/api/ext/sre/pilot/risk_report",
+                 # Stage 31/32/34/36 — read/analysis actions (POST or GET stay read).
+                 "/api/ext/sre/pilot/quota_policy_get", "/api/ext/sre/pilot/quota_policy_list",
+                 "/api/ext/sre/pilot/quota_usage", "/api/ext/sre/pilot/anomaly_report",
+                 "/api/ext/sre/pilot/knowledge_recommend", "/api/ext/sre/pilot/knowledge_sources",
+                 "/api/ext/sre/pilot/chaos_report",
+                 # Stage 35 — capacity/cost reads.
+                 "/api/ext/sre/pilot/capacity_cost_view", "/api/ext/sre/pilot/capacity_cost_explain",
+                 "/api/ext/sre/pilot/capacity_cost_report",
+                 # Stage 37/38/39 — read/verify actions.
+                 "/api/ext/sre/pilot/federation_members", "/api/ext/sre/pilot/federation_view",
+                 "/api/ext/sre/pilot/compliance_report",
+                 "/api/ext/sre/pilot/openapi_catalog", "/api/ext/sre/pilot/openapi_explain",
+                 "/api/ext/sre/pilot/openapi_receipt_check", "/api/ext/sre/pilot/openapi_credential_check",
+                 "/api/ext/sre/pilot/openapi_authorized_write",
+                 "/api/ext/sre/pilot/assistant_ask", "/api/ext/sre/pilot/assistant_sources",
+                 "/api/ext/sre/pilot/selfcheck_report")
+
+
+def _collector_dispatch(handler,method,path,qs,payload):
+    """A machine credential is an exclusive principal, never a Cookie fallback.
+
+    Only requests carrying a *real* collector credential (Bearer srec.<id>.<secret>)
+    are handled here.  Generic Authorization headers (e.g. injected by a reverse
+    proxy / share gateway) and ordinary session cookies must fall through to the
+    regular auth path, so the portal and health checks keep working behind such
+    gateways and session-based RBAC still yields its usual 401/403 responses.
+    """
+    authorization=handler.headers.get("Authorization", "")
+    # Pages and static assets are public; a gateway-injected Authorization header
+    # must never block the portal, its HTML pages or /static/* resources.
+    if not path.startswith("/api/"):
+        return False
+    if not re.match(r'^Bearer\s+srec\.', authorization, re.I):
+        # Reverse proxies / share gateways (e.g. CloudStudio) inject a JWT
+        # `Authorization: Bearer eyJ...` header on every forwarded request.
+        # That is transport-level identity, not an application principal, so it
+        # must be ignored here and fall through to the ordinary session auth.
+        if re.match(r'^Bearer\s+eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.', authorization, re.I):
+            return False
+        # Otherwise a Bearer is an exclusive principal: it must not silently
+        # fall back to a session Cookie.  An unrecognised Bearer is rejected
+        # outright (collector credentials are the only accepted Bearer kind).
+        if authorization:
+            _send_json(handler,401,{"error":"无效或已撤销的采集凭证"})
+            return True
+        return False
+    from service.sre_collectors import CollectorError
+    from service.sre_catalog import CatalogError
+    service=APP.get("ext")
+    if service is None:
+        _send_json(handler,503,{"error":"采集服务未启用"})
+        return True
+    try:
+        collectors=service.sre_pilot.collectors
+        context=collectors.authenticate(authorization)
+        if method == "GET":
+            values={}
+            for key,items in qs.items():
+                if len(items) != 1:
+                    raise ValueError("采集查询参数不能重复")
+                values[key]=items[0]
+        else:
+            values=payload
+        result=collectors.perform(context,method,path,values)
+        if method == "POST":
+            APP["iam"].audit(context["actor"],"collector:"+path.rsplit("/",1)[-1],
+                             "采集接口",tenant=context["tenant"],module="sre")
+        _send_json(handler,200,result)
+    except CollectorError as exc:
+        _send_json(handler,exc.status,{"error":str(exc)})
+    except CatalogError as exc:
+        _send_json(handler,exc.status,{"error":str(exc),"code":exc.code,"details":exc.details})
+    except ValueError as exc:
+        _send_json(handler,400,{"error":str(exc)})
+    except Exception:
+        # Neither the Authorization value nor underlying payload is logged.
+        __import__("logging").getLogger(__name__).warning("采集请求处理失败")
+        _send_json(handler,500,{"error":"采集服务处理失败"})
+    return True
+
+
+_SRE_ACCESS = {
+    ("GET","slo_policies"):"sre_health:read",
+    ("GET","slo_policy_history"):"sre_health:read",
+    ("GET","slo_policy_preview"):"sre_health:read",
+    ("POST","slo_policy"):"sre_source:configure",
+    ("POST","slo_policy_preview"):"sre_health:read",
+    ("GET","services"):"sre_catalog:read",
+    ("GET","service_catalog"):"sre_catalog:read",
+    ("GET","service_detail"):"sre_catalog:read",
+    ("GET","service_revisions"):"sre_catalog:read",
+    ("POST","service_update"):"sre_catalog:manage",
+    ("POST","observation_control"):"sre_source:configure",
+    ("POST","observation_backfill"):"sre_source:configure",
+    ("GET","observation_tasks"):"sre_health:read",
+    ("POST","observation_sources"):"sre_source:configure",
+    ("GET","observation_sources"):"sre_source:configure",
+    ("POST","observation_collect"):"sre_source:collect",
+    ("POST","sample"):"sre_sample:write",
+    ("GET","observation_health"):"sre_health:read",
+    ("POST","diagnostic_package"):"sre_health:read",
+    # Stage 19/20 — runbooks are inert data; precheck/dry-run are side-effect free.
+    ("POST","runbook_register"):"sre_source:configure",
+    ("GET","runbook_list"):"sre_health:read",
+    ("GET","runbook_get"):"sre_health:read",
+    ("POST","runbook_precheck"):"sre_health:read",
+    ("POST","runbook_dry_run"):"sre_health:read",
+    ("POST","approval_plan"):"sre_health:read",
+    ("POST","automation_execute"):"sre_source:configure",
+    ("GET","automation_run"):"sre_health:read",
+    ("POST","capacity_analysis"):"sre_health:read",
+    # Stage 15 — postmortem & remediation: reads health, writes need configure.
+    ("POST","postmortem_template_save"):"sre_source:configure",
+    ("GET","postmortem_template_get"):"sre_health:read",
+    ("GET","postmortem_template_list"):"sre_health:read",
+    ("POST","postmortem_create"):"sre_source:configure",
+    ("GET","postmortem_get"):"sre_health:read",
+    ("POST","postmortem_update"):"sre_source:configure",
+    ("POST","postmortem_submit"):"sre_source:configure",
+    ("POST","action_add"):"sre_source:configure",
+    ("GET","action_get"):"sre_health:read",
+    ("GET","action_list"):"sre_health:read",
+    ("POST","action_update"):"sre_source:configure",
+    ("POST","action_complete"):"sre_source:configure",
+    ("POST","action_followup"):"sre_source:configure",
+    ("GET","overdue_actions"):"sre_health:read",
+    ("POST","duplicate_link"):"sre_source:configure",
+    ("GET","duplicates"):"sre_health:read",
+    ("GET","review_summary"):"sre_health:read",
+    # Stage 17 — delivery: fine-grained perm is enforced inside DeliveryService;
+    # ext gate here is the coarse outer layer.
+    ("POST","delivery_ingest"):"sre_source:configure",
+    ("GET","delivery_metrics"):"sre_health:read",
+    # Stage 16 — release gate: evaluation reads, publication/permit/exemption writes.
+    ("POST","release_gate_policy"):"sre_source:configure",
+    ("GET","release_gate_policy"):"sre_health:read",
+    ("GET","release_gate_policies"):"sre_health:read",
+    ("POST","release_gate_evaluate"):"sre_health:read",
+    ("POST","release_permit"):"sre_source:configure",
+    ("POST","release_permit_check"):"sre_health:read",
+    ("POST","release_exemption"):"sre_source:configure",
+    ("GET","release_exemption"):"sre_health:read",
+    ("GET","release_audit"):"sre_health:read",
+    # Stage 25 — lifecycle: audit/archive/credential reads, mutations write.
+    ("GET","audit_chain"):"sre_health:read",
+    ("POST","archive"):"sre_source:configure",
+    ("POST","archive_restore"):"sre_health:read",
+    ("POST","deletion_request"):"sre_source:configure",
+    ("POST","credential_register"):"sre_source:configure",
+    ("POST","credential_rotate"):"sre_source:configure",
+    ("POST","credential_check"):"sre_health:read",
+    ("GET","credential_check"):"sre_health:read",
+    # Stage 22 — toil: writes need sre_source:configure; reads health.
+    ("POST","toil_entry_add"):"sre_source:configure",
+    ("GET","toil_entry_list"):"sre_health:read",
+    ("POST","toil_automation_add"):"sre_source:configure",
+    ("GET","toil_automation_list"):"sre_health:read",
+    ("GET","toil_summary"):"sre_health:read",
+    ("POST","toil_snapshot"):"sre_source:configure",
+    # Stage 24 — report snapshots.
+    ("POST","report_generate"):"sre_health:read",
+    ("POST","report_snapshot_save"):"sre_source:configure",
+    ("GET","report_snapshot_get"):"sre_health:read",
+    ("POST","report_export"):"sre_health:read",
+    ("GET","report_snapshots_list"):"sre_health:read",
+    # Stage 27 — deployment-recovery drill: plan/record/snapshot/verify writes,
+    # plan_get/report are reads. All are local recorders; no real host I/O.
+    ("POST","drill_plan"):"sre_source:configure",
+    ("GET","drill_plan_get"):"sre_health:read",
+    ("POST","drill_record"):"sre_source:configure",
+    ("POST","drill_snapshot"):"sre_source:configure",
+    ("POST","drill_verify"):"sre_source:configure",
+    ("GET","drill_report"):"sre_health:read",
+    ("POST","drill_report"):"sre_health:read",
+    # Stage 29 — fault injection/rollback recorder + deterministic simulator.
+    # Writes need configure; report is a read. Production targets need explicit
+    # OPS_SRE_FAULT_TARGETS config, otherwise status=external_blocker (no fake success).
+    ("POST","fault_inject"):"sre_source:configure",
+    ("POST","fault_simulate"):"sre_source:configure",
+    ("POST","fault_compare"):"sre_source:configure",
+    ("POST","fault_rollback"):"sre_source:configure",
+    ("GET","fault_report"):"sre_health:read",
+    ("POST","fault_report"):"sre_health:read",
+    # Stage 26 — performance & concurrency: index_plan/report are reads;
+    # indexes_apply/cas_probe mutate local state (need configure). perf_measure
+    # is evaluation-only over caller samples (no real load test).
+    ("GET","perf_index_plan"):"sre_health:read",
+    ("POST","perf_indexes_apply"):"sre_source:configure",
+    ("POST","perf_measure"):"sre_health:read",
+    ("POST","perf_report"):"sre_health:read",
+    ("POST","perf_cas_probe"):"sre_source:configure",
+    # Stage 33 — change-risk scoring: score is evaluation-only compute over
+    # existing pilot data (no writes/external I/O), read actions are observations.
+    ("POST","risk_score"):"sre_source:configure",
+    ("GET","risk_explain"):"sre_health:read",
+    ("GET","risk_report"):"sre_health:read",
+    # Stage 31 — quota & rate limit.
+    ("POST","quota_policy_set"):"sre_source:configure",
+    ("POST","quota_check"):"sre_source:configure",
+    ("GET","quota_policy_get"):"sre_health:read",
+    ("GET","quota_policy_list"):"sre_health:read",
+    ("GET","quota_usage"):"sre_health:read",
+    # Stage 32 — anomaly detection (detect/trend are evaluate-only reads).
+    ("POST","anomaly_detect"):"sre_health:read",
+    ("POST","anomaly_trend"):"sre_health:read",
+    ("GET","anomaly_report"):"sre_health:read",
+    ("POST","anomaly_report"):"sre_health:read",
+    # Stage 34 — knowledge recommendation.
+    ("POST","knowledge_recommend"):"sre_health:read",
+    ("GET","knowledge_recommend"):"sre_health:read",
+    ("GET","knowledge_sources"):"sre_health:read",
+    ("POST","knowledge_feedback"):"sre_source:configure",
+    # Stage 36 — chaos engineering.
+    ("POST","chaos_template"):"sre_source:configure",
+    ("POST","chaos_approve"):"sre_source:configure",
+    ("POST","chaos_execute"):"sre_source:configure",
+    ("GET","chaos_report"):"sre_health:read",
+    # Stage 35 — capacity/cost view (read-only what-if).
+    ("GET","capacity_cost_view"):"sre_health:read",
+    ("GET","capacity_cost_explain"):"sre_health:read",
+    ("GET","capacity_cost_report"):"sre_health:read",
+    ("POST","capacity_cost_scenario"):"sre_source:configure",
+    # Stage 37 — federation view (register/revoke write, members/view read).
+    ("POST","federation_register"):"sre_source:configure",
+    ("POST","federation_revoke"):"sre_source:configure",
+    ("GET","federation_members"):"sre_health:read",
+    ("GET","federation_view"):"sre_health:read",
+    # Stage 38 — compliance verify (write/audit) & report (read).
+    ("POST","compliance_verify"):"sre_source:configure",
+    ("GET","compliance_report"):"sre_health:read",
+    # Stage 39 — open API registry; reads default, writes require explicit grant.
+    ("POST","openapi_endpoint_register"):"sre_source:configure",
+    ("GET","openapi_catalog"):"sre_health:read",
+    ("GET","openapi_explain"):"sre_health:read",
+    ("POST","openapi_webhook_subscribe"):"sre_source:configure",
+    ("GET","openapi_receipt_check"):"sre_health:read",
+    ("POST","openapi_credential_rotate"):"sre_source:configure",
+    ("GET","openapi_credential_check"):"sre_health:read",
+    ("POST","openapi_credential_revoke"):"sre_source:configure",
+    ("GET","openapi_authorized_write"):"sre_health:read",
+    # Stage 40-B — assistant is read-only, evaluation over registered facts.
+    ("POST","assistant_ask"):"sre_health:read",
+    ("GET","assistant_ask"):"sre_health:read",
+    ("GET","assistant_sources"):"sre_health:read",
+    # Stage 40-A — selfcheck_run writes an audit record; report is read-only.
+    ("POST","selfcheck_run"):"sre_source:configure",
+    ("GET","selfcheck_report"):"sre_health:read",
+}
+
+
+def _notification_receipt(handler,parsed):
+    """A signature is the only principal on this bounded, strictly parsed route."""
+    from service.sre_catalog import CatalogError
+    service=APP.get('ext')
+    if not service:return _send_json(handler,503,{'error':'通知服务未启用'})
+    try:
+        if handler.headers.get('Transfer-Encoding') or parsed.query:raise CatalogError('receipt_schema_invalid','回执请求无效',400)
+        length=int(handler.headers.get('Content-Length','0'))
+        if not 0<length<=4096:
+            handler.close_connection=True
+            raise CatalogError('receipt_size_invalid','回执大小无效',413 if length>4096 else 400)
+        raw=handler.rfile.read(length)
+        if handler.headers.get('Authorization'):raise CatalogError('receipt_signature_required','回执必须签名',401)
+        result=service.sre_pilot.notifications.receive(raw,handler.headers.get('X-SRE-Signature',''),service.sre_pilot.clock())
+        if not result['replayed'] and APP.get('iam'):
+            APP['iam'].audit('provider:'+result['provider_id'],'sre_notification_receipt','签名回执已验证',
+                             tenant=result['tenant'],module='sre',target=result['receipt_id'])
+        return _send_json(handler,200,result)
+    except CatalogError as exc:return _send_json(handler,exc.status,{'error':str(exc),'code':exc.code})
+    except (ValueError,TypeError):return _send_json(handler,400,{'error':'回执请求无效','code':'receipt_schema_invalid'})
+    except Exception:
+        __import__('logging').getLogger(__name__).warning('通知回执处理失败')
+        return _send_json(handler,500,{'error':'通知回执处理失败'})
 
 
 def _ext_dispatch(handler, method, path, qs, payload):
@@ -221,7 +513,17 @@ def _ext_dispatch(handler, method, path, qs, payload):
     if not svc:
         return _send_json(handler, 503, {"error": "扩展服务未启用"})
     need = "ext:read" if (method == "GET" or path in _AI_READ_LIKE) else "ext:admin"
-    if not APP["iam"].check(s["user"], need):
+    action=path[len("/api/ext/sre/pilot/"):] if path.startswith("/api/ext/sre/pilot/") else None
+    fine=_SRE_ACCESS.get((method,action))
+    from service.sre_catalog import CatalogError
+    identity_action=action in ("collector_identities","collector_activate","collector_revoke")
+    notification_key_action=action in ('notification_key_activate','notification_key_rotate','notification_key_revoke')
+    exclusive=("sre_identity:manage" if identity_action else 'sre_notify:manage' if notification_key_action else
+               "sre_catalog:manage" if action=="service_archive" else None)
+    permitted=(APP["iam"].check(s["user"],exclusive) if exclusive else
+               APP["iam"].check(s["user"],need) or bool(fine and APP["iam"].check(s["user"],fine)))
+    if not permitted:
+        if exclusive:need=exclusive
         return _send_json(handler, 403, {"error": "无权限：%s" % need})
     # 系统管理接口单独校验，避免值班员因拥有 ext:admin 而越权改用户/角色/租户
     if path.startswith("/api/ext/sys/") and not APP["iam"].check(s["user"], "sys:user:view"):
@@ -229,15 +531,28 @@ def _ext_dispatch(handler, method, path, qs, payload):
     try:
         if method == "GET":
             code, obj = svc.api_get(path, qs, s)
+            if fine == "sre_health:read" and not APP["iam"].check(s["user"],"ext:read"):
+                obj=svc.sre_pilot.collectors.health_projection(obj)
         else:
             code, obj = svc.api_post(path, payload, s)
-            APP["iam"].audit(s["user"], "ext:" + path.rsplit("/", 1)[-1],
-                             path[:120], module="ext",
-                             target=str(payload.get("id") or payload.get("name") or "")[:80])
+            if action not in ("sli_preview","slo_policy_preview","burn_policy_simulate","burn_policy_diff","alert_noise_preview","diagnostic_package","runbook_precheck","runbook_dry_run","approval_plan","capacity_analysis","risk_score","anomaly_detect","anomaly_trend","anomaly_report","knowledge_recommend","knowledge_sources","capacity_cost_view","capacity_cost_explain","capacity_cost_report","federation_members","federation_view","compliance_report","openapi_catalog","openapi_explain","openapi_receipt_check","openapi_credential_check","openapi_authorized_write","assistant_ask","assistant_sources","selfcheck_run") and not (
+                    action in ("service_archive","sli_target","slo_policy","burn_policy","burn_evaluate",
+                               "alert_event","maintenance_window","maintenance_cancel","notification_provider",
+                               "notification_key_activate","notification_key_rotate","notification_key_revoke",
+                               "release_gate_policy","release_permit","release_exemption",
+                               "archive","credential_rotate","deletion_request") and obj.get('replayed')):
+                APP["iam"].audit(s["user"], "ext:" + path.rsplit("/", 1)[-1],
+                                 path[:120], module="ext",
+                                 target=str(payload.get("id") or payload.get("name") or "")[:80])
         return _send_json(handler, code, obj)
+    except CatalogError as exc:
+        return _send_json(handler,exc.status,{"error":str(exc),"code":exc.code,"details":exc.details})
     except ValueError as e:
         return _send_json(handler, 400, {"error": str(e)})
     except Exception as e:
+        if action and action.startswith('notification_'):
+            __import__('logging').getLogger(__name__).warning('通知管理处理失败')
+            return _send_json(handler,500,{'error':'通知服务处理失败'})
         __import__("logging").getLogger(__name__).warning(
             "扩展 API 异常 %s: %s", path, e)
         return _send_json(handler, 500, {"error": "扩展服务处理失败: %s" % str(e)[:200]})
@@ -353,6 +668,10 @@ class Handler(BaseHTTPRequestHandler):
         parsed = urllib.parse.urlparse(self.path)
         path = parsed.path
         qs = urllib.parse.parse_qs(parsed.query)
+        if path == "/api/health":
+            return _send_json(self, 200, {"status": "ok"})
+        if _collector_dispatch(self,"GET",path,qs,{}):
+            return
 
         # 静态资源
         if path in ("/", "/index.html"):
@@ -744,11 +1063,14 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         parsed = urllib.parse.urlparse(self.path)
         path = parsed.path
+        if path=='/api/ext/sre/notifications/receipt':return _notification_receipt(self,parsed)
         body = self._read_body()
         try:
             payload = json.loads(body.decode("utf-8")) if body else {}
         except Exception:
             payload = {}
+        if _collector_dispatch(self,"POST",path,{},payload):
+            return
 
         if path == "/api/login":
             uname = payload.get("username", "")

@@ -2,6 +2,14 @@
 <html lang="zh-CN">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SRE 可靠性工作台</title><link rel="stylesheet" href="/static/sre-pilot.css">
+<script defer src="/static/sre-observation.js"></script>
+<script defer src="/static/sre-source-editor.js"></script>
+<link rel="stylesheet" href="/static/sre-oncall.css">
+<script defer src="/static/sre-oncall.js"></script>
+<link rel="stylesheet" href="/static/sre-incidents.css">
+<script defer src="/static/sre-incidents.js"></script>
+<link rel="stylesheet" href="/static/sre-topology.css">
+<script defer src="/static/sre-topology.js"></script>
 <script defer src="/static/sre-pilot.js"></script></head>
 <body><main>
 <header><a href="/">统一门户</a><h1>SRE 可靠性工作台</h1></header>
@@ -33,6 +41,19 @@
 </form>
 </details>
 <p class="muted">记录时间统一筛选事故、发布事件、准入历史、诊断证据和执行记录；仅筛选接口已返回的数据。SLO按服务统计天数计算，发布效能固定近30天，月报按所选月份独立计算。</p><p id="message" role="status" aria-live="polite"></p>
+<section id="source-config-workspace" aria-busy="false"><h2>观测源配置</h2><button id="source-config-refresh" type="button">刷新来源配置</button><p id="source-config-message" role="status" aria-live="polite"></p><div id="source-config-list"></div>
+<details id="source-config-editor" hidden><summary>登记或维护来源</summary><p id="source-frozen"></p><p id="source-environment"></p><form id="source-config-form">
+<label>来源 ID<input name="source" required maxlength="80" pattern="[A-Za-z0-9_.:-]+"></label>
+<label>可用性计数查询<input name="availability" maxlength="2000"></label><label>延迟计数查询<input name="latency" maxlength="2000"></label>
+<label>可用性闭桶结束查询<input name="end_availability" maxlength="2000"></label><label>延迟闭桶结束查询<input name="end_latency" maxlength="2000"></label>
+<label>桶宽（秒）<input name="step_seconds" type="number" min="60" max="3600" value="60" required></label><label>结算延迟（秒）<input name="settle_seconds" type="number" min="0" max="3600" value="0" required></label>
+<label>请求超时（秒）<input name="timeout_seconds" type="number" min="0.05" max="5" step="any" value="3" required></label><label>最多尝试次数<input name="max_attempts" type="number" min="1" max="3" value="2" required></label>
+<label><input name="enabled" type="checkbox" checked>启用来源</label><label><input name="token_required" type="checkbox" checked>需要服务端凭证</label><button>保存并重读</button><button id="source-config-new" type="button">填写新来源</button></form></details></section>
+<section aria-labelledby="observation-title"><h2 id="observation-title">观测数据质量</h2>
+<form id="observation-form"><label>来源 ID（留空查询全部）<input id="observation-source" maxlength="80"></label>
+<label>开始时间（本地时区）<input id="observation-from" type="datetime-local" required></label>
+<label>结束时间（本地时区）<input id="observation-to" type="datetime-local" required></label><button id="observation-refresh">查询观测数据</button></form>
+<p id="observation-state" role="status" aria-live="polite">请先选择服务。</p><div id="observation-results" aria-busy="false"></div></section>
 <section><h2>错误预算</h2><div id="slos"></div><p id="release"></p></section>
 <section><h2>可靠性月度复盘</h2>
 <details id="review-panel">
@@ -41,6 +62,11 @@
 <div id="review-summary" aria-live="polite"></div>
 <ul id="review-actions"></ul>
 </details></section>
+<section id="oncall-plan"><h2>值班日历与升级预览</h2><p>按当前每日配置本地投影，不代表按星期轮换或历史事实；升级投影不决定实际发送资格。</p><button id="oncall-plan-refresh" type="button">刷新值班配置</button><p id="oncall-plan-state" role="status" aria-live="polite"></p><p id="oncall-plan-current"></p>
+<div id="oncall-plan-editor" hidden><form id="oncall-plan-form"><label>IANA时区<input name="timezone" required></label><label>默认主值班<input name="primary" required></label><label>默认备值班<input name="backup" required></label><label>升级间隔（秒）<input name="escalate_seconds" type="number" min="60" max="3600" required></label><div id="oncall-shifts"></div><button id="oncall-add-shifts" type="button">添加每日班次</button><div id="oncall-overrides"></div><button id="oncall-add-overrides" type="button">添加临时替班</button><button type="submit">保存排班并重读</button></form>
+<label>预览UTC瞬间（带偏移）<input id="oncall-at" type="text"></label><button id="oncall-preview" type="button">预览七日及升级</button></div><div id="oncall-calendar"></div><div id="oncall-upgrades"></div></section>
+<section id="topology-panel"><h2>依赖拓扑与配置影响候选</h2><p>A→B仅表示A登记依赖B；不是故障因果或实际影响。</p><button id="topology-refresh" type="button">刷新可见目录</button><label>分析服务<select id="topology-service"></select></label><p id="topology-state" role="status" aria-live="polite"></p><div id="topology-graph"></div><div id="topology-detail"></div><div id="topology-paths"></div><details><summary>选中服务事故关联</summary><div id="topology-incidents"></div></details><details><summary>选中服务外部发布事件</summary><div id="topology-delivery"></div></details></section>
+<section id="incident-desk"><h2>事故响应工作台</h2><button id="incident-desk-refresh" type="button">刷新并核对事故版本</button><label>选择事故<select id="incident-desk-select"></select></label><p id="incident-desk-state" role="status" aria-live="polite"></p><div id="incident-desk-detail"></div><details><summary>可访问配置依赖</summary><div id="incident-desk-dependencies"></div></details><details><summary>服务级诊断证据</summary><div id="incident-desk-service-evidence"></div></details></section>
 <section><h2>值班与事故</h2><div id="oncall"></div><div id="incidents"></div></section>
 <section><h2>发布预算准入</h2><p>仅评估，不执行部署；许可绑定服务、输入版本和策略，过期需重新评估。</p>
 <details id="gate-editor" hidden><summary>评估发布预算</summary><form id="gate-form">

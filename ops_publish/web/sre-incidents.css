@@ -1,0 +1,7 @@
+#incident-desk-detail, #incident-desk-dependencies { overflow-wrap: anywhere; }
+#incident-desk-select { max-width: 100%; }
+#incident-desk :focus-visible { outline: 3px solid #126047; outline-offset: 3px; }
+@media (max-width: 600px) {
+  #incident-desk form { flex-direction: column; align-items: stretch; }
+  #incident-desk input { box-sizing: border-box; width: 100%; }
+}
