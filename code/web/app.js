@@ -112,6 +112,17 @@ function renderTopbar(){
     b.onclick=()=>shareCurrent();
     bar.insertBefore(b, bar.firstChild);
   }
+  // 暗色主题切换（第二轮 Q6）：持久化 + 向 iframe 子页传播 ops:theme
+  if(bar && !document.getElementById("themeBtn")){
+    const tb=document.createElement("button");
+    tb.id="themeBtn"; tb.className="btn-ghost"; tb.title="切换亮色 / 暗色主题";
+    tb.innerHTML='🌙 主题';
+    tb.onclick=()=>{
+      const next=document.documentElement.dataset.theme==="dark"?"light":"dark";
+      applyTheme(next);
+    };
+    bar.appendChild(tb);
+  }
   // 站内信铃铛（V4）
   if(bar && !document.getElementById("bellBtn")){
     const b=document.createElement("button");
@@ -292,7 +303,40 @@ document.getElementById("logoutBtn").addEventListener("click", async ()=>{
   ME=null; showLogin();
 });
 
+// ---------- 主题（第二轮 Q6）----------
+function applyTheme(theme){
+  theme = theme === "dark" ? "dark" : "light";
+  document.documentElement.dataset.theme = theme;
+  try{ localStorage.setItem("opsui.theme", theme); }catch(e){}
+  const btn = document.getElementById("themeBtn");
+  if(btn) btn.innerHTML = theme === "dark" ? '☀️ 主题' : '🌙 主题';
+  // 向所有 iframe 子页传播，复用既有 ops:theme 协议
+  document.querySelectorAll("iframe").forEach(fr=>{
+    try{ fr.contentWindow && fr.contentWindow.postMessage({type:"ops:theme", theme:theme}, "*"); }catch(e){}
+  });
+}
+(function initTheme(){
+  let saved = "light";
+  try{ saved = localStorage.getItem("opsui.theme") || "light"; }catch(e){}
+  // 支持 ?theme=dark 深链（便于视觉验收与分享）；显式查询参数优先于本地偏好
+  try{
+    const q = new URLSearchParams(location.search).get("theme");
+    if(q === "dark" || q === "light") saved = q;
+  }catch(e){}
+  document.documentElement.dataset.theme = saved === "dark" ? "dark" : "light";
+})();
+
 // ---------- 登录 ----------
+// 演示账号一键填入（只填表单，不自动提交；真实登录流程不变）
+document.querySelectorAll(".demo-acct").forEach(function (btn) {
+  btn.addEventListener("click", function () {
+    document.getElementById("username").value = btn.dataset.u || "";
+    document.getElementById("password").value = btn.dataset.p || "";
+    document.getElementById("loginErr").textContent = "";
+    document.querySelectorAll(".demo-acct").forEach(function (b) { b.classList.remove("picked"); });
+    btn.classList.add("picked");
+  });
+});
 document.getElementById("loginForm").addEventListener("submit", async (e)=>{
   e.preventDefault();
   const u=document.getElementById("username").value;

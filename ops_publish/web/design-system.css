@@ -337,3 +337,202 @@ h1, h2, h3, h4 { color: var(--ds-ink); font-weight: 700; line-height: 1.3; }
   .charts { grid-template-columns: 1fr; }
   .sidebar { width: 210px; }
 }
+
+/* ==========================================================================
+ * 第二轮纵深优化（Q2–Q6）：登录/顶栏/侧栏/KPI/暗色主题
+ * 全部叠加式，依赖真实截图证据（docs/.../2026-12-09-ui-optimization-round2.md）
+ * ========================================================================== */
+
+/* ---- Q2 登录页：演示账号结构化 ---- */
+.login-hint { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--ds-line-2); }
+.login-hint-head { font-size: 11px; font-weight: 700; color: var(--ds-muted); letter-spacing: .3px; margin-bottom: 8px; }
+.demo-accounts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.login-form .demo-acct {
+  display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto;
+  column-gap: 8px; align-items: center; text-align: left; cursor: pointer;
+  background: #fff; border: 1px solid var(--ds-line); border-radius: 8px;
+  padding: 6px 9px; font-size: 11px; color: var(--ds-ink-2); transition: border-color .15s, background .15s;
+}
+.login-form .demo-acct:last-child { grid-column: 1 / -1; }
+.login-form .demo-acct:hover, .login-form .demo-acct.picked { border-color: var(--ds-brand); background: var(--ds-brand-50); }
+.demo-role {
+  grid-row: 1 / 3; align-self: center; font-size: 10px; font-weight: 700; color: #fff;
+  background: var(--ds-brand); border-radius: 5px; padding: 3px 6px; white-space: nowrap;
+}
+.demo-uid { font-weight: 600; color: var(--ds-ink); }
+.demo-pwd { font-size: 10.5px; color: var(--ds-muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+
+/* ---- Q3 顶栏：分组与响应式密度治理 ---- */
+.topbar { gap: 10px; padding: 0 14px; }
+.topbar .brand { flex: 0 0 auto; }
+.topbar-right { gap: 6px; }
+.topbar-right .btn-ghost { padding: 7px 9px; }
+/* 租户/范围/用户/同步/退出做视觉分组 */
+.topbar-right #tenantSel { min-width: 132px; }
+.topbar-right #scopeBox { margin-right: 2px; }
+.topbar-right #userBox {
+  font-size: 12px; padding: 6px 9px; border-radius: 7px;
+  background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.32);
+}
+.topbar-right #syncBtn { margin-left: auto; }
+/* 窄屏：次要按钮只保留图标，文案移到 title（功能不删，仅降密度） */
+@media (max-width: 1400px) {
+  .topbar-right #cmdkBtn, .topbar-right #shareBtn, .topbar-right #aiBtn, .topbar-right #ptToolsBtn {
+    font-size: 0; gap: 0;
+  }
+  .topbar-right #cmdkBtn kbd, .topbar-right #shareBtn span, .topbar-right #aiBtn span, .topbar-right #ptToolsBtn span { display: none; }
+  .topbar-right #cmdkBtn::before { content: "🔎"; font-size: 14px; }
+  .topbar-right #shareBtn::before { content: "🔗"; font-size: 14px; }
+  .topbar-right #aiBtn::before { content: "✦"; font-size: 14px; }
+  .topbar-right #ptToolsBtn::before { content: "◈"; font-size: 14px; }
+}
+@media (max-width: 1120px) {
+  .topbar-right #userBox { font-size: 0; padding: 6px 8px; }
+  .topbar-right #userBox::before { content: "👤"; font-size: 14px; }
+  .topbar-right #syncBtn { font-size: 0; padding: 7px 9px; }
+  .topbar-right #syncBtn::before { content: "⟳"; font-size: 14px; }
+  .topbar-right #logoutBtn { font-size: 0; padding: 7px 9px; }
+  .topbar-right #logoutBtn::before { content: "⏻"; font-size: 14px; }
+}
+
+/* ---- Q4 侧栏：常用入口空态修复 ---- */
+.sb-extras:empty { display: none; }
+.sb-extras:not(:empty) {
+  background: var(--ds-surface-2); border: 1px solid var(--ds-line-2);
+  border-radius: 8px; padding: 6px; margin: 0 0 8px;
+}
+.sb-extras .sb-sec:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+.sb-sec-t { color: var(--ds-brand-600); opacity: .85; }
+
+/* ---- Q5 KPI 卡片：语义化趋势 chip + 压缩留白 ---- */
+.wb-kpi { display: flex; flex-direction: column; }
+.wb-kpi .kpi-main { margin-top: auto; }
+.wb-kpi .kpi-foot { margin-top: 6px; }
+.kpi-delta[title] { cursor: help; }
+.kpi-delta.flat { background: var(--ds-line-2); color: var(--ds-muted); }
+.kpi-delta.none { background: transparent; color: var(--ds-muted); font-weight: 500; padding: 2px 0; }
+
+/* ---- Q6 暗色主题：语义令牌覆盖 + iframe 传播兼容 ---- */
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --ds-brand: #34C77B;
+  --ds-brand-600: #2BA968;
+  --ds-brand-700: #228C56;
+  --ds-brand-50: #123A28;
+  --ds-ok: #34C77B;
+  --ds-warn: #F0A647;
+  --ds-danger: #F0736A;
+  --ds-info: #6AA6F0;
+  --ds-ink: #E6EFE9;
+  --ds-ink-2: #B9C9C0;
+  --ds-muted: #8FA398;
+  --ds-line: #2C3A32;
+  --ds-line-2: #223029;
+  --ds-bg: #121A15;
+  --ds-surface: #1A241E;
+  --ds-surface-2: #1F2B24;
+  --green: var(--ds-brand); --green-d: var(--ds-brand-600); --green-l: var(--ds-brand-50);
+  --g: var(--ds-brand); --gd: var(--ds-brand-600); --gl: var(--ds-brand-50);
+  --ink: var(--ds-ink); --muted: var(--ds-muted); --line: var(--ds-line);
+  --card: var(--ds-surface); --bg: var(--ds-bg);
+  --red: var(--ds-danger); --amber: var(--ds-warn); --blue: var(--ds-info);
+}
+html[data-theme="dark"] body { background: var(--ds-bg); color: var(--ds-ink); }
+html[data-theme="dark"] .topbar { background: linear-gradient(90deg, #14663B 0%, #0E4E2D 100%); }
+html[data-theme="dark"] .card, html[data-theme="dark"] .panel,
+html[data-theme="dark"] .wb-kpi, html[data-theme="dark"] .wb-card,
+html[data-theme="dark"] .sb-extras { background: var(--ds-surface); border-color: var(--ds-line); }
+html[data-theme="dark"] .panel table thead th,
+html[data-theme="dark"] .panel table td { border-color: var(--ds-line); }
+html[data-theme="dark"] .kpi-val,
+html[data-theme="dark"] .card .cv,
+html[data-theme="dark"] .panel-title { color: var(--ds-ink); }
+html[data-theme="dark"] .login-card { background: var(--ds-surface); }
+html[data-theme="dark"] .login-form .demo-acct { background: var(--ds-surface-2); border-color: var(--ds-line); color: var(--ds-ink-2); }
+html[data-theme="dark"] .tenant-sel { background: var(--ds-surface); color: var(--ds-ink); border: 1px solid var(--ds-line); }
+
+/* ---- Q6b 暗色主题：覆盖历史硬编码 #fff 的门户/仪表盘组件 ---- */
+html[data-theme="dark"] .sidebar,
+html[data-theme="dark"] .sb-tools,
+html[data-theme="dark"] .mod-head,
+html[data-theme="dark"] .mod,
+html[data-theme="dark"] .sb-list,
+html[data-theme="dark"] .quick-item,
+html[data-theme="dark"] .pt-btn,
+html[data-theme="dark"] .pt-tools,
+html[data-theme="dark"] .pt-tools-bar,
+html[data-theme="dark"] #ptToolsMenu,
+html[data-theme="dark"] .pt-table-wrap,
+html[data-theme="dark"] .wb-btn,
+html[data-theme="dark"] .wb-seg,
+html[data-theme="dark"] .wb-seg button,
+html[data-theme="dark"] .wb-chip,
+html[data-theme="dark"] .wb-an,
+html[data-theme="dark"] .wb-ins,
+html[data-theme="dark"] .wb-date-input,
+html[data-theme="dark"] .wb-select,
+html[data-theme="dark"] .section-bar button,
+html[data-theme="dark"] .sb-tools-row button,
+html[data-theme="dark"] .sb-rail-expand,
+html[data-theme="dark"] .crumb-fav {
+  background: var(--ds-surface-2) !important;
+  color: var(--ds-ink) !important;
+  border-color: var(--ds-line) !important;
+}
+html[data-theme="dark"] .mod.open,
+html[data-theme="dark"] .mod.open > .mod-head { background: var(--ds-brand-50) !important; }
+html[data-theme="dark"] .sidebar .sub-item:hover,
+html[data-theme="dark"] .mod-head:hover { background: var(--ds-brand-50) !important; }
+html[data-theme="dark"] .quick-item:hover,
+html[data-theme="dark"] .pt-btn:hover { background: var(--ds-brand-50) !important; }
+html[data-theme="dark"] .quick-item.on { background: var(--ds-brand) !important; color: #fff !important; }
+html[data-theme="dark"] .panel table,
+html[data-theme="dark"] .pt-table-wrap table,
+html[data-theme="dark"] .wb-tbl,
+html[data-theme="dark"] table { background: var(--ds-surface) !important; color: var(--ds-ink) !important; }
+html[data-theme="dark"] table th,
+html[data-theme="dark"] table thead th,
+html[data-theme="dark"] table td { background: var(--ds-surface) !important; color: var(--ds-ink) !important; border-color: var(--ds-line) !important; }
+html[data-theme="dark"] table thead th { background: var(--ds-surface-2) !important; }
+html[data-theme="dark"] tr:hover td,
+html[data-theme="dark"] table tr.on td { background: var(--ds-brand-50) !important; }
+html[data-theme="dark"] input,
+html[data-theme="dark"] select,
+html[data-theme="dark"] textarea {
+  background: var(--ds-surface-2) !important;
+  color: var(--ds-ink) !important;
+  border-color: var(--ds-line) !important;
+}
+html[data-theme="dark"] input::placeholder { color: var(--ds-muted) !important; }
+html[data-theme="dark"] .kpi-val,
+html[data-theme="dark"] .cv,
+html[data-theme="dark"] .wb-kpi .kpi-val { color: var(--ds-ink) !important; }
+html[data-theme="dark"] .wb-btn.ghost,
+html[data-theme="dark"] .btn-ghost { background: rgba(255,255,255,.08) !important; border-color: rgba(255,255,255,.28) !important; color: var(--ds-ink) !important; }
+html[data-theme="dark"] .portal-section-sub,
+html[data-theme="dark"] .quick-meta,
+html[data-theme="dark"] .kpi-sub,
+html[data-theme="dark"] .ct,
+html[data-theme="dark"] .cs { color: var(--ds-ink-2) !important; }
+html[data-theme="dark"] h1,
+html[data-theme="dark"] h2,
+html[data-theme="dark"] h3,
+html[data-theme="dark"] h4,
+html[data-theme="dark"] .wb h2,
+html[data-theme="dark"] .wb h3,
+html[data-theme="dark"] .wb h4,
+html[data-theme="dark"] .view-title,
+html[data-theme="dark"] .panel-title,
+html[data-theme="dark"] .wb-title,
+html[data-theme="dark"] .portal-section-sub,
+html[data-theme="dark"] .ds-sub,
+html[data-theme="dark"] .wb-sub { color: var(--ds-ink-2) !important; }
+html[data-theme="dark"] .wb-title .wb-dot { background: var(--ds-brand); box-shadow: 0 0 0 4px var(--ds-brand-50); }
+/* 局部作用域变量（.wb/.an/.rc/.hp/.cx）在暗色下重绑，避免内联色覆盖全局令牌 */
+html[data-theme="dark"] .wb,
+html[data-theme="dark"] .an,
+html[data-theme="dark"] .rc {
+  --g: var(--ds-brand); --gd: var(--ds-brand-600); --gl: var(--ds-brand-50);
+  --ink: var(--ds-ink); --mut: var(--ds-ink-2); --line: var(--ds-line);
+  --bg: var(--ds-bg); --amber: var(--ds-warn); --red: var(--ds-danger); --blue: var(--ds-info);
+}

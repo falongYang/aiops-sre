@@ -35,8 +35,14 @@
       <button type="submit">登 录</button>
       <div id="loginErr" class="login-err"></div>
       <div class="login-hint">
-        演示账号：admin / Admin@123（超管）· ops_admin / OpsAdmin@123（租户管理员）·
-        dev_zhang / Dev@123（数据开发）· operator_li / Ops@123（运维）· viewer_wang / View@123（只读）
+        <div class="login-hint-head">演示账号（点击填入）</div>
+        <div class="demo-accounts">
+          <button type="button" class="demo-acct" data-u="admin" data-p="Admin@123"><span class="demo-role">超管</span><span class="demo-uid">admin</span><span class="demo-pwd">Admin@123</span></button>
+          <button type="button" class="demo-acct" data-u="ops_admin" data-p="OpsAdmin@123"><span class="demo-role">租户管理员</span><span class="demo-uid">ops_admin</span><span class="demo-pwd">OpsAdmin@123</span></button>
+          <button type="button" class="demo-acct" data-u="dev_zhang" data-p="Dev@123"><span class="demo-role">数据开发</span><span class="demo-uid">dev_zhang</span><span class="demo-pwd">Dev@123</span></button>
+          <button type="button" class="demo-acct" data-u="operator_li" data-p="Ops@123"><span class="demo-role">运维</span><span class="demo-uid">operator_li</span><span class="demo-pwd">Ops@123</span></button>
+          <button type="button" class="demo-acct" data-u="viewer_wang" data-p="View@123"><span class="demo-role">只读</span><span class="demo-uid">viewer_wang</span><span class="demo-pwd">View@123</span></button>
+        </div>
       </div>
     </form>
   </div>
