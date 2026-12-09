@@ -1,0 +1,339 @@
+/* ==========================================================================
+ * design-system.css —— 全局统一设计系统（P1 底座 / P2–P6 逐阶段增强）
+ * --------------------------------------------------------------------------
+ * 加载顺序：必须最后加载，以便作为权威 token 覆盖各历史样式表的 :root 定义。
+ * 兼容策略：--ds-* 为唯一权威语义 token；所有历史 :root token 在此统一重绑
+ * 到 --ds-*，使既有组件（var(--green)/var(--g)/var(--ou-green)…）自动一致。
+ * 不删除任何历史类名；所有增强均为叠加式，避免 !important 军备竞赛。
+ * ========================================================================== */
+
+:root {
+  /* ---- 品牌与状态语义 ---- */
+  --ds-brand:      #009B4D;
+  --ds-brand-600:  #007A3C;
+  --ds-brand-700:  #05632F;
+  --ds-brand-50:   #E6F6EE;
+  --ds-ok:         #009B4D;
+  --ds-warn:       #E9871A;
+  --ds-danger:     #D94B3D;
+  --ds-info:       #3B7FD4;
+
+  /* ---- 中性色 ---- */
+  --ds-ink:        #16241C;
+  --ds-ink-2:      #33453A;
+  --ds-muted:      #6B7A72;
+  --ds-line:       #E2E9E5;
+  --ds-line-2:     #EDF2EF;
+  --ds-bg:         #F4F7F5;
+  --ds-surface:    #FFFFFF;
+  --ds-surface-2:  #FBFDFC;
+
+  /* ---- 字阶（4px 栅格） ---- */
+  --ds-fs-caption: 12px;
+  --ds-fs-sm:      13px;
+  --ds-fs-body:    14px;
+  --ds-fs-h4:      16px;
+  --ds-fs-h2:      20px;
+  --ds-fs-h1:      26px;
+  --ds-lh:         1.5;
+
+  /* ---- 间距 ---- */
+  --ds-sp-1: 4px;
+  --ds-sp-2: 8px;
+  --ds-sp-3: 12px;
+  --ds-sp-4: 16px;
+  --ds-sp-6: 24px;
+  --ds-sp-8: 32px;
+
+  /* ---- 圆角 / 阴影 / 层级 / 动效 ---- */
+  --ds-r-ctrl: 8px;
+  --ds-r-card: 12px;
+  --ds-r-pop:  14px;
+  --ds-shadow-card: 0 1px 3px rgba(20, 50, 35, .07);
+  --ds-shadow-pop:  0 12px 32px rgba(20, 50, 35, .16);
+  --ds-z-sidebar: 10;
+  --ds-z-topbar:  20;
+  --ds-z-drop:    100;
+  --ds-z-modal:   1000;
+  --ds-z-toast:   2000;
+  --ds-ease:      160ms cubic-bezier(.2, .7, .2, 1);
+}
+
+/* ---- 历史 :root token 统一重绑（门户内全部样式表共享 html 根） ---- */
+:root {
+  --green: var(--ds-brand);   --green-d: var(--ds-brand-600);
+  --green-l: var(--ds-brand-50);
+  --ink: var(--ds-ink);       --muted: var(--ds-muted);
+  --line: var(--ds-line);     --bg: var(--ds-bg);
+  --card: var(--ds-surface);
+  --amber: var(--ds-warn);    --red: var(--ds-danger);
+  --blue: var(--ds-info);     --gray: #95A5A6;
+
+  --g: var(--ds-brand);       --g2: #2EB872;
+  --gl: var(--ds-brand-50);   --gd: var(--ds-brand-600);
+  --shadow: var(--ds-shadow-card);
+
+  --ou-green: var(--ds-brand);  --ou-green-d: var(--ds-brand-600);
+  --ou-green-l: var(--ds-brand-50); --ou-ink: var(--ds-ink);
+  --ou-muted: var(--ds-muted);  --ou-line: var(--ds-line);
+  --ou-card: var(--ds-surface); --ou-bg: var(--ds-bg);
+  --ou-bar-bg: var(--ds-surface); --ou-radius: var(--ds-r-ctrl);
+
+  --pt-green: var(--ds-brand); --pt-green-d: var(--ds-brand-600);
+  --pt-green-l: var(--ds-brand-50); --pt-line: var(--ds-line);
+  --pt-muted: var(--ds-muted); --pt-ink: var(--ds-ink);
+
+  --cx-green: var(--ds-brand); --cx-green2: #2EB872;
+  --cx-green-l: var(--ds-brand-50); --cx-line: var(--ds-line);
+  --cx-muted: var(--ds-muted); --cx-text: var(--ds-ink);
+  --cx-amber: var(--ds-warn); --cx-red: var(--ds-danger);
+  --cx-blue: var(--ds-info);  --cx-card: var(--ds-surface);
+
+  --ai-green: var(--ds-brand); --ai-green-d: var(--ds-brand-600);
+  --ai-green-l: var(--ds-brand-50); --ai-line: var(--ds-line);
+  --ai-muted: var(--ds-muted); --ai-ink: var(--ds-ink);
+  --ai-bg: #F7FBF8; --ai-amber: var(--ds-warn); --ai-red: var(--ds-danger);
+}
+
+/* ==========================================================================
+ * 基础层：统一的字体、焦点、滚动条、可访问性
+ * ========================================================================== */
+html { font-size: var(--ds-fs-body); }
+body {
+  color: var(--ds-ink);
+  font-size: var(--ds-fs-body);
+  line-height: var(--ds-lh);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+h1, h2, h3, h4 { color: var(--ds-ink); font-weight: 700; line-height: 1.3; }
+
+/* 键盘可达：仅键盘聚焦时显示描边，不干扰鼠标点击 */
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--ds-brand);
+  outline-offset: 2px;
+  border-radius: var(--ds-r-ctrl);
+}
+
+/* 统一细滚动条 */
+:where(.sidebar, .content, .modal-body, .sb-list, .v2-wrap)::-webkit-scrollbar { width: 8px; height: 8px; }
+:where(.sidebar, .content, .modal-body, .sb-list, .v2-wrap)::-webkit-scrollbar-thumb {
+  background: #CFDDD4; border-radius: 8px;
+}
+:where(.sidebar, .content, .modal-body, .sb-list, .v2-wrap)::-webkit-scrollbar-thumb:hover { background: #B6CBBE; }
+
+/* 尊重减少动效偏好 */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ==========================================================================
+ * 主框架精细化（P2）
+ * ========================================================================== */
+
+/* 登录页：品牌质感 + 卡片层次 */
+.login-wrap {
+  background:
+    radial-gradient(circle at 18% 22%, rgba(255, 255, 255, .14) 0, transparent 42%),
+    radial-gradient(circle at 82% 78%, rgba(255, 255, 255, .10) 0, transparent 38%),
+    linear-gradient(135deg, #009B4D 0%, #007A3C 55%, #05632F 100%);
+}
+.login-card {
+  border-radius: 18px;
+  box-shadow: 0 24px 70px rgba(0, 40, 20, .30);
+  border: 1px solid rgba(255, 255, 255, .5);
+  padding: 40px 42px;
+}
+.login-brand h1 { font-size: var(--ds-fs-h1); letter-spacing: -.02em; }
+.login-brand p { letter-spacing: .04em; }
+.login-form input {
+  border-radius: var(--ds-r-ctrl);
+  transition: border-color var(--ds-ease), box-shadow var(--ds-ease);
+}
+.login-form input:focus {
+  outline: none;
+  border-color: var(--ds-brand);
+  box-shadow: 0 0 0 3px rgba(0, 155, 77, .14);
+}
+.login-form button {
+  border-radius: var(--ds-r-ctrl);
+  box-shadow: 0 4px 12px rgba(0, 122, 60, .26);
+  transition: background var(--ds-ease), transform var(--ds-ease), box-shadow var(--ds-ease);
+}
+.login-form button:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(0, 122, 60, .32); }
+.login-form button:active { transform: translateY(0); }
+.login-err {
+  background: #FDECEA; border: 1px solid #F3C9C3; border-radius: var(--ds-r-ctrl);
+  padding: 6px 10px; margin-top: 10px;
+}
+
+/* 顶栏：品牌区更稳重，租户/用户控件统一高度 */
+.topbar { background: linear-gradient(90deg, var(--ds-brand) 0%, var(--ds-brand-600) 100%); }
+.brand-name { letter-spacing: .02em; }
+.tenant-sel, .btn-ghost { height: 34px; }
+.btn-ghost { border-radius: var(--ds-r-ctrl); }
+.btn-ghost:hover { box-shadow: 0 1px 4px rgba(0, 0, 0, .12); }
+
+/* 侧栏：分组卡片与选中态的精细层级 */
+.sidebar { background: var(--ds-surface-2); }
+.sb-tools { border-bottom: 1px solid var(--ds-line); }
+.sb-brand-txt { letter-spacing: 1px; }
+.mod { border-radius: var(--ds-r-card); box-shadow: var(--ds-shadow-card); }
+.mod-head { border-radius: var(--ds-r-card); }
+.mod-head .ico {
+  background: var(--ds-brand-50); color: var(--ds-brand-600); font-size: 15px;
+}
+.mod.open .mod-head .ico { background: var(--ds-brand); color: #fff; }
+.sub-item {
+  border-radius: 6px;
+  transition: background var(--ds-ease), color var(--ds-ease);
+}
+.sub-item .sub-bullet {
+  width: 5px; height: 5px; border-radius: 50%; background: #B6CBBE; flex: 0 0 5px;
+  transition: background var(--ds-ease), box-shadow var(--ds-ease);
+}
+.sub-item.active .sub-bullet { background: var(--ds-brand); box-shadow: 0 0 0 3px rgba(0, 155, 77, .14); }
+
+/* 内容区标题节奏 */
+.view-title { font-size: var(--ds-fs-h2); color: var(--ds-ink); letter-spacing: -.02em; }
+.view-desc { color: var(--ds-muted); font-size: var(--ds-fs-sm); }
+.panel-title { font-size: var(--ds-fs-h4); }
+
+/* ==========================================================================
+ * 通用组件增强（P2 续）
+ * ========================================================================== */
+
+/* 按钮：统一最小高度、过渡与禁用态 */
+.vact, .export-btn, .btn-ghost, .v2-btn, .quick-item {
+  transition: background var(--ds-ease), border-color var(--ds-ease),
+              color var(--ds-ease), transform var(--ds-ease), box-shadow var(--ds-ease);
+}
+.vact:active:not(:disabled), .export-btn:active, .btn-ghost:active { transform: translateY(1px); }
+.vact.primary { box-shadow: 0 1px 2px rgba(0, 122, 60, .22); }
+.vact.ghost:hover { box-shadow: 0 1px 2px rgba(0, 122, 60, .12); }
+
+/* 指标卡：更清晰的层级与可点击反馈 */
+.ov-cards .card, .cards .card {
+  border-radius: var(--ds-r-card);
+  box-shadow: var(--ds-shadow-card);
+  transition: border-color var(--ds-ease), box-shadow var(--ds-ease), transform var(--ds-ease);
+}
+.ov-cards .card[data-drill]:hover, .cards .card[data-drill]:hover {
+  border-color: var(--ds-brand);
+  box-shadow: 0 6px 18px rgba(20, 50, 35, .10);
+  transform: translateY(-2px);
+}
+.card .cv { color: var(--ds-ink); letter-spacing: -.02em; }
+.card .ct { color: var(--ds-brand-600); font-weight: 600; }
+
+/* 面板 / 图表：统一圆角、阴影与标题 */
+.panel, .chart-box { border-radius: var(--ds-r-card); box-shadow: var(--ds-shadow-card); }
+.panel-title { color: var(--ds-ink); border-left-color: var(--ds-brand); }
+
+/* 表格：表头底色、行 hover、状态色对齐 */
+.panel table thead th, .v2-tb thead th {
+  background: var(--ds-surface-2);
+  color: var(--ds-ink-2);
+  font-weight: 700;
+  position: sticky; top: 0; z-index: 1;
+}
+.panel table tbody tr:hover td, .v2-tb tbody tr:hover td { background: #F6FAF7; }
+.panel table td, .v2-tb td { transition: background var(--ds-ease); }
+
+/* 状态徽标：语义色统一 */
+.badge, [class*="badge"], [class*="status-"] { border-radius: 20px; }
+.b-normal, .b-ok { background: var(--ds-brand-50); color: var(--ds-brand-600); }
+.b-warn { background: #FFF3E6; color: #B96A0A; }
+.b-alarm { background: #FDECEA; color: var(--ds-danger); }
+.b-off { background: #EEF0F1; color: #7F8C8D; }
+
+/* 弹窗：统一层级、遮罩与焦点环 */
+.modal-overlay { z-index: var(--ds-z-modal); backdrop-filter: blur(1.5px); }
+.modal-box { border-radius: var(--ds-r-pop); box-shadow: var(--ds-shadow-pop); }
+.modal-head { color: var(--ds-ink); }
+.modal-body .fld input:focus,
+.modal-body .fld select:focus,
+.modal-body .fld textarea:focus {
+  border-color: var(--ds-brand);
+  box-shadow: 0 0 0 3px rgba(0, 155, 77, .12);
+}
+
+/* 顶部导航 / 侧栏：层级与选中态 */
+.topbar { z-index: var(--ds-z-topbar); box-shadow: 0 1px 0 rgba(0, 0, 0, .06); }
+.sidebar { z-index: var(--ds-z-sidebar); }
+.sidebar .mod.open > .mod-head { background: var(--ds-brand-50); }
+.sidebar .sub-item:hover { background: var(--ds-brand-50); color: var(--ds-brand-600); }
+.sidebar .sub-item.active { background: var(--ds-brand-50); color: var(--ds-brand-600); font-weight: 700; }
+
+/* 面包屑 / 快捷栏：留白与分隔 */
+.crumb { color: var(--ds-muted); }
+.quick-item { box-shadow: var(--ds-shadow-card); }
+.chart-moved-tip {
+  background: var(--ds-brand-50);
+  border: 1px solid #CFE9DB;
+  border-radius: var(--ds-r-ctrl);
+  color: var(--ds-ink-2);
+  padding: var(--ds-sp-3) var(--ds-sp-4);
+  margin-bottom: var(--ds-sp-4);
+  font-size: var(--ds-fs-sm);
+}
+
+/* 错误态：可操作的提示条 */
+.err-box {
+  background: #FDECEA;
+  border: 1px solid #F3C9C3;
+  border-radius: var(--ds-r-ctrl);
+  padding: var(--ds-sp-3) var(--ds-sp-4);
+}
+
+/* ==========================================================================
+ * 通用三态组件（P6 交互阶段使用，供 JS 注入）
+ * ========================================================================== */
+.ds-state {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  min-height: 180px; gap: var(--ds-sp-3); padding: var(--ds-sp-6);
+  color: var(--ds-muted); text-align: center;
+}
+.ds-state .ds-state-ico { font-size: 30px; line-height: 1; opacity: .7; }
+.ds-state .ds-state-title { font-size: var(--ds-fs-h4); font-weight: 700; color: var(--ds-ink); }
+.ds-state .ds-state-desc { font-size: var(--ds-fs-sm); max-width: 420px; }
+.ds-state .ds-state-act {
+  margin-top: var(--ds-sp-2); background: var(--ds-brand); color: #fff;
+  border: none; border-radius: var(--ds-r-ctrl); padding: 7px 16px;
+  font-size: var(--ds-fs-sm); font-weight: 600; cursor: pointer;
+}
+.ds-state .ds-state-act:hover { background: var(--ds-brand-600); }
+.ds-skeleton-line {
+  height: 12px; border-radius: 6px; margin-bottom: var(--ds-sp-3);
+  background: linear-gradient(90deg, #EDF2EF 25%, #F7FAF8 50%, #EDF2EF 75%);
+  background-size: 200% 100%; animation: dsShimmer 1.3s linear infinite;
+}
+@keyframes dsShimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+/* 图表标题语义色圆点（ui-enhance.js 注入） */
+.ds-dot {
+  display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+  background: var(--ds-brand); margin-right: var(--ds-sp-2); vertical-align: middle;
+}
+/* 空态面板 */
+.ds-empty { min-height: 140px; }
+
+/* 趋势归一化：上/下/平视觉提示（纯附加，不改数值文本） */
+.ds-trend-up { color: var(--ds-brand-600); }
+.ds-trend-down { color: var(--ds-danger); }
+.ds-trend-flat { color: var(--ds-muted); }
+
+/* ==========================================================================
+ * 响应式：窄屏收紧留白，避免横向溢出
+ * ========================================================================== */
+@media (max-width: 900px) {
+  .content { padding: var(--ds-sp-3) var(--ds-sp-4); }
+  .cards { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: var(--ds-sp-2); }
+  .charts { grid-template-columns: 1fr; }
+  .sidebar { width: 210px; }
+}

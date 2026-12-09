@@ -1,0 +1,60 @@
+/* ==========================================================================
+ * design-tokens.css —— 独立能力页的轻量设计令牌层
+ * --------------------------------------------------------------------------
+ * 只统一色彩/字阶/圆角/阴影 token 与可访问性基础，不含任何组件几何规则，
+ * 因此不会改变各独立页（告警台/日志检索/CMDB/SRE/大屏等）的精细布局。
+ * 加载顺序：放在各页 </head> 前（最后一个样式表）以统一历史变量。
+ * ========================================================================== */
+
+:root {
+  --ds-brand: #009B4D; --ds-brand-600: #007A3C; --ds-brand-700: #05632F;
+  --ds-brand-50: #E6F6EE;
+  --ds-ok: #009B4D; --ds-warn: #E9871A; --ds-danger: #D94B3D; --ds-info: #3B7FD4;
+  --ds-ink: #16241C; --ds-ink-2: #33453A; --ds-muted: #6B7A72;
+  --ds-line: #E2E9E5; --ds-line-2: #EDF2EF; --ds-bg: #F4F7F5;
+  --ds-surface: #FFFFFF; --ds-surface-2: #FBFDFC;
+  --ds-fs-caption: 12px; --ds-fs-sm: 13px; --ds-fs-body: 14px;
+  --ds-fs-h4: 16px; --ds-fs-h2: 20px; --ds-fs-h1: 26px; --ds-lh: 1.5;
+  --ds-sp-1: 4px; --ds-sp-2: 8px; --ds-sp-3: 12px; --ds-sp-4: 16px;
+  --ds-sp-6: 24px; --ds-sp-8: 32px;
+  --ds-r-ctrl: 8px; --ds-r-card: 12px; --ds-r-pop: 14px;
+  --ds-shadow-card: 0 1px 3px rgba(20, 50, 35, .07);
+  --ds-shadow-pop: 0 12px 32px rgba(20, 50, 35, .16);
+  --ds-ease: 160ms cubic-bezier(.2, .7, .2, 1);
+
+  /* 历史变量统一重绑 */
+  --green: var(--ds-brand); --green-d: var(--ds-brand-600);
+  --green2: #2EB872; --green-l: var(--ds-brand-50);
+  --g: var(--ds-brand); --g2: #2EB872; --gl: var(--ds-brand-50); --gd: var(--ds-brand-600);
+  --ou-green: var(--ds-brand); --ou-green-d: var(--ds-brand-600); --ou-green-l: var(--ds-brand-50);
+  --pt-green: var(--ds-brand); --pt-green-d: var(--ds-brand-600); --pt-green-l: var(--ds-brand-50);
+  --cx-green: var(--ds-brand); --cx-green2: #2EB872; --cx-green-l: var(--ds-brand-50);
+  --ai-green: var(--ds-brand); --ai-green-d: var(--ds-brand-600); --ai-green-l: var(--ds-brand-50);
+  --ink: var(--ds-ink); --text: var(--ds-ink); --muted: var(--ds-muted);
+  --line: var(--ds-line); --bg: var(--ds-bg); --panel: var(--ds-surface);
+  --card: var(--ds-surface); --surface: var(--ds-surface);
+  --amber: var(--ds-warn); --red: var(--ds-danger); --blue: var(--ds-info); --gray: #95A5A6;
+  --shadow: var(--ds-shadow-card);
+}
+
+/* 键盘可达：仅键盘聚焦时显示描边 */
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--ds-brand);
+  outline-offset: 2px;
+}
+
+/* 统一细滚动条 */
+:where(body, .v2-wrap, .modal-body, [data-scroll])::-webkit-scrollbar { width: 8px; height: 8px; }
+:where(body, .v2-wrap, .modal-body, [data-scroll])::-webkit-scrollbar-thumb {
+  background: #CFDDD4; border-radius: 8px;
+}
+
+/* 尊重减少动效偏好 */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
