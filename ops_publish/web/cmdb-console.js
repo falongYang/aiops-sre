@@ -29,8 +29,17 @@ function toast(msg, bad) {
   d.className = "toast"; d.textContent = msg;
   d.style.background = bad ? "#a2372b" : "#173d29";
   document.body.appendChild(d);
-  setTimeout(() => d.remove(), 3200);
+  /* P1 交互件收敛：Toast 时长统一 2600ms（与 OpsUI.toast 一致） */
+  setTimeout(() => d.remove(), 2600);
 }
+/* P3 暗色闭环：接收门户 ops:theme 广播，跟随主题切换令牌（design-tokens.css 暗色块） */
+window.addEventListener("message", (e) => {
+  const d = e.data || {};
+  if (d.type === "ops:theme") {
+    document.documentElement.setAttribute("data-theme", d.theme === "dark" ? "dark" : "light");
+    if (window.DS && DS.emit) { try { DS.emit(); } catch (err) { /* 通知失败不阻断 */ } }
+  }
+});
 function ok(fn) { return async (...a) => { try { await fn(...a); } catch (e) { toast(e.message, true); } }; }
 
 /* ---------------- 通用弹窗 ---------------- */

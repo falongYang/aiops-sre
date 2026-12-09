@@ -3,9 +3,10 @@
    输入为 /api/view 返回的 type=analysis 富视图；渲染完全在前端，不依赖第三方库。 */
 (function () {
   "use strict";
-  var G = "#009B4D", AMBER = "#FF9F40", RED = "#E84C3D", BLUE = "#4A90D9";
-  var PAL = ["#009B4D", "#2EB872", "#7FD1A6", "#4A90D9", "#FF9F40",
-             "#E84C3D", "#F2C94C", "#9B59B6", "#1ABC9C", "#34495E"];
+  /* P2：色彩经 ds-tokens.js 统一消费 --ds-* 令牌（缺脚本时回退原固定值） */
+  var G = (window.DS ? DS.get("brand") : "#009B4D"), AMBER = "#FF9F40", RED = "#E84C3D", BLUE = "#4A90D9";
+  var PAL = (window.DS ? DS.palette() : ["#009B4D", "#2EB872", "#7FD1A6", "#4A90D9", "#FF9F40",
+             "#E84C3D", "#F2C94C", "#9B59B6", "#1ABC9C", "#34495E"]);
 
   function esc(s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {

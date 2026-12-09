@@ -24,29 +24,48 @@
     t.className = err ? "err" : "";
     t.style.display = "block";
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { t.style.display = "none"; }, 4200);
+    /* P1 交互件收敛：Toast 时长统一 2600ms（与 OpsUI.toast 一致） */
+    toastTimer = setTimeout(function () { t.style.display = "none"; }, 2600);
   }
+  /* P3 暗色闭环：接收门户 ops:theme 广播，跟随主题切换令牌（design-tokens.css 暗色块） */
+  window.addEventListener("message", function (e) {
+    var d = e.data || {};
+    if (d.type === "ops:theme") {
+      document.documentElement.setAttribute("data-theme", d.theme === "dark" ? "dark" : "light");
+      if (window.DS && DS.emit) { try { DS.emit(); } catch (err) { /* 通知失败不阻断 */ } }
+    }
+  });
   // 算法小问号：光标悬停弹出逻辑解释框
+  // P6 a11y 纵深：qm 同时支持键盘聚焦（tabindex + focusin），提示内容挂 aria-label
   function qm(text) {
-    return '<span class="qm" data-tip="' + esc(text) + '">?</span>';
+    return '<span class="qm" tabindex="0" role="note" aria-label="解释：' + esc(text) + '" data-tip="' + esc(text) + '">?</span>';
+  }
+  function showQmTip(q) {
+    var tip = $("glosstip");
+    tip.textContent = q.getAttribute("data-tip");
+    tip.style.display = "block";
+    // 提示框为 position:fixed，坐标须用视口坐标（getBoundingClientRect），
+    // 不可叠加 scrollX/scrollY，否则页面滚动后弹框会偏移。
+    var r = q.getBoundingClientRect();
+    var x = r.left, y = r.bottom + 6;
+    var vw = document.documentElement.clientWidth;
+    if (x + 360 > vw) x = Math.max(8, vw - 372);
+    // 底部空间不足时上翻到图标上方（此时已 display:block，可读取实际高度）
+    var th = tip.offsetHeight || 120;
+    if (y + th > window.innerHeight - 8) y = Math.max(8, r.top - th - 6);
+    tip.style.left = x + "px";
+    tip.style.top = y + "px";
   }
   document.addEventListener("mouseover", function (e) {
     var q = e.target.closest ? e.target.closest(".qm") : null;
     if (q && q.dataset.tip !== undefined) {
-      var tip = $("glosstip");
-      tip.textContent = q.getAttribute("data-tip");
-      tip.style.display = "block";
-      // 提示框为 position:fixed，坐标须用视口坐标（getBoundingClientRect），
-      // 不可叠加 scrollX/scrollY，否则页面滚动后弹框会偏移。
-      var r = q.getBoundingClientRect();
-      var x = r.left, y = r.bottom + 6;
-      var vw = document.documentElement.clientWidth;
-      if (x + 360 > vw) x = Math.max(8, vw - 372);
-      // 底部空间不足时上翻到图标上方（此时已 display:block，可读取实际高度）
-      var th = tip.offsetHeight || 120;
-      if (y + th > window.innerHeight - 8) y = Math.max(8, r.top - th - 6);
-      tip.style.left = x + "px";
-      tip.style.top = y + "px";
+      showQmTip(q);
+    }
+  });
+  document.addEventListener("focusin", function (e) {
+    var q = e.target.closest ? e.target.closest(".qm") : null;
+    if (q && q.dataset.tip !== undefined) {
+      showQmTip(q);
     }
   });
   document.addEventListener("mouseout", function (e) {

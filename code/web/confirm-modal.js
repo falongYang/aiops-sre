@@ -10,25 +10,29 @@
 
   var CSS_ID = "cx-modal-style";
   if (typeof document !== "undefined" && !document.getElementById(CSS_ID)) {
+    /* P1 弹窗收敛：全站唯一确认/提示/输入弹窗。样式消费 --ds-* 令牌（缺省时回退固定值），
+       使门户与能力页的弹窗圆角/阴影/焦点环与 design-system 保持一致。 */
     var css = [
       ".cx-mask{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;",
       "background:rgba(12,26,19,.45);animation:cxFade .12s ease-out;}",
       "@keyframes cxFade{from{opacity:0}to{opacity:1}}",
-      ".cx-box{width:min(440px,94vw);max-height:86vh;overflow:auto;background:#fff;border-radius:10px;",
-      "box-shadow:0 18px 50px rgba(0,0,0,.28);font-family:inherit;}",
-      ".cx-box header{font-size:15px;font-weight:600;color:#0c1a13;padding:16px 18px 0;",
+      ".cx-box{width:min(440px,94vw);max-height:86vh;overflow:auto;background:var(--ds-surface,#fff);",
+      "border-radius:var(--ds-r-pop,12px);box-shadow:var(--ds-shadow-pop,0 12px 32px rgba(20,50,35,.16));",
+      "font-family:inherit;border:1px solid var(--ds-line,#E2E9E5);}",
+      ".cx-box header{font-size:15px;font-weight:600;color:var(--ds-ink,#0c1a13);padding:16px 18px 0;",
       "display:flex;justify-content:space-between;align-items:center;}",
       ".cx-box .cx-x{cursor:pointer;color:#9bb3a8;font-size:20px;line-height:1;padding:0 2px;}",
-      ".cx-box .cx-x:hover{color:#d94b3d;}",
-      ".cx-box .cx-body{padding:12px 18px 18px;color:#17211c;font-size:13px;line-height:1.75;white-space:pre-wrap;}",
+      ".cx-box .cx-x:hover{color:var(--ds-danger,#d94b3d);}",
+      ".cx-box .cx-body{padding:12px 18px 18px;color:var(--ds-ink-2,#17211c);font-size:13px;line-height:1.75;white-space:pre-wrap;}",
       ".cx-box .cx-input{width:100%;box-sizing:border-box;margin-top:10px;padding:8px 10px;",
-      "border:1px solid #cfd9d2;border-radius:7px;font-size:13px;color:#17211c;font-family:inherit;}",
-      ".cx-box .cx-input:focus{outline:none;border-color:#009B4D;box-shadow:0 0 0 2px rgba(0,155,77,.15);}",
+      "border:1px solid var(--ds-line,#cfd9d2);border-radius:var(--ds-r-ctrl,8px);font-size:13px;",
+      "color:var(--ds-ink,#17211c);font-family:inherit;}",
+      ".cx-box .cx-input:focus{outline:none;border-color:var(--ds-brand,#009B4D);box-shadow:0 0 0 2px rgba(0,155,77,.15);}",
       ".cx-box footer{padding:0 18px 16px;display:flex;justify-content:flex-end;gap:10px;}",
-      ".cx-box button{font-size:13px;padding:7px 16px;border-radius:7px;cursor:pointer;border:1px solid #009B4D;",
-      "background:#009B4D;color:#fff;font-family:inherit;}",
-      ".cx-box button.cx-gray{background:#fff;color:#3a4a42;border-color:#cdd6d0;}",
-      ".cx-box button.cx-danger{background:#d94b3d;border-color:#d94b3d;}"
+      ".cx-box button{font-size:13px;padding:7px 16px;border-radius:var(--ds-r-ctrl,8px);cursor:pointer;",
+      "border:1px solid var(--ds-brand,#009B4D);background:var(--ds-brand,#009B4D);color:#fff;font-family:inherit;}",
+      ".cx-box button.cx-gray{background:var(--ds-surface,#fff);color:#3a4a42;border-color:#cdd6d0;}",
+      ".cx-box button.cx-danger{background:var(--ds-danger,#d94b3d);border-color:var(--ds-danger,#d94b3d);}"
     ].join("");
     var style = document.createElement("style");
     style.id = CSS_ID;
@@ -52,6 +56,18 @@
     ov.setAttribute("aria-modal", "true");
     ov.innerHTML = '<div class="cx-box">' + boxHtml + "</div>";
     document.body.appendChild(ov);
+    // P6 a11y 纵深：弹窗内 Tab 焦点循环（focus trap），不让焦点逃逸到底层页面
+    ov.addEventListener("keydown", function (e) {
+      if (e.key !== "Tab") return;
+      var f = ov.querySelectorAll("button, input, select, textarea, [href], [tabindex]:not([tabindex='-1'])");
+      if (!f.length) return;
+      var first = f[0], last = f[f.length - 1];
+      if (e.shiftKey && (document.activeElement === first || document.activeElement === ov)) {
+        e.preventDefault(); last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault(); first.focus();
+      }
+    });
     return ov;
   }
 

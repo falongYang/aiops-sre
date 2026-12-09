@@ -156,10 +156,15 @@
     var ths = t.querySelectorAll("thead tr th");
     for (var j = 0; j < ths.length; j++) {
       var old = ths[j].querySelector(".pt-arrow"); if (old) old.remove();
+      // P6 a11y 纵深：表头排序状态同步 aria-sort（无序时移除属性）
       if (j === idx && st.dir) {
         var ar = document.createElement("span");
         ar.className = "pt-arrow"; ar.textContent = st.dir === 1 ? "▲" : "▼";
+        ar.setAttribute("aria-hidden", "true");
         ths[j].appendChild(ar);
+        ths[j].setAttribute("aria-sort", st.dir === 1 ? "ascending" : "descending");
+      } else {
+        ths[j].removeAttribute("aria-sort");
       }
     }
     applyFilter(t);

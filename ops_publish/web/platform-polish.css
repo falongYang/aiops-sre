@@ -51,10 +51,11 @@ th .pt-arrow{margin-left:5px;color:var(--pt-green);font-size:11px;font-weight:70
 body.pt-locked{overflow:hidden}
 
 /* ---------- 加载骨架屏 ---------- */
+/* P1 收敛：动画参数与 design-system.css 的 ds-skeleton-line/dsShimmer 完全一致（1.3s） */
 .pt-skeleton{padding:8px 2px}
 .pt-sk-line{height:14px;border-radius:6px;margin-bottom:12px;
   background:linear-gradient(90deg,#edf3ef 25%,#f8fbf9 50%,#edf3ef 75%);
-  background-size:200% 100%;animation:ptShine 1.35s ease-in-out infinite}
+  background-size:200% 100%;animation:ptShine 1.3s linear infinite}
 @keyframes ptShine{0%{background-position:200% 0}100%{background-position:-200% 0}}
 
 /* ---------- 顶栏工具菜单 ---------- */

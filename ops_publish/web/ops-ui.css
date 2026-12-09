@@ -155,6 +155,11 @@
   transition:opacity .18s,transform .18s;
 }
 .ou-toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+/* 错误态（P1 收敛：与门户 toast 错误色一致） */
+.ou-toast.err{
+  background:#fdecec;color:#c0392b;border-color:#f3c1c1;
+  box-shadow:0 10px 30px rgba(180,40,30,.22);
+}
 
 /* ---------- 炫酷驾驶舱组件（screen-common 复用） ---------- */
 .cp-gauge{position:relative;display:flex;align-items:center;justify-content:center;flex-direction:column;

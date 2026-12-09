@@ -1,7 +1,10 @@
 /* 业务系统健康度：多层聚合加权模型（总览 / 逐系统下钻 / 权重配置 / 健康分析） */
 (function () {
   "use strict";
-  var G = "#009B4D", G2 = "#2EB872", AM = "#e9871a", RD = "#d94b3d", BL = "#3b7fd4";
+  /* P2：色彩经 ds-tokens.js 统一消费 --ds-* 令牌（缺脚本时回退原固定值） */
+  var G = (window.DS ? DS.get("brand") : "#009B4D"), G2 = (window.DS ? DS.get("brand-2") : "#2EB872"),
+      AM = (window.DS ? DS.get("warn") : "#e9871a"), RD = (window.DS ? DS.get("danger") : "#d94b3d"),
+      BL = (window.DS ? DS.get("info") : "#3b7fd4");
   var esc = function (s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];

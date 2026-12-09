@@ -141,6 +141,8 @@
   function closeDialog() { if (mask) mask.classList.remove("show"); }
 
   function toast(msg) {
+    /* P1 交互件收敛：统一委托 OpsUI.toast（单一 DOM / 2600ms / 错误态支持） */
+    if (global.OpsUI && global.OpsUI.toast) { global.OpsUI.toast(msg, false); return; }
     var d = document.getElementById("uiToast");
     if (!d) {
       d = document.createElement("div");
@@ -150,7 +152,7 @@
     d.textContent = msg;
     d.classList.add("show");
     clearTimeout(d._t);
-    d._t = setTimeout(function () { d.classList.remove("show"); }, 1900);
+    d._t = setTimeout(function () { d.classList.remove("show"); }, 2600);
   }
 
   /* -------------------------------------------------- 截断文本全文提示 */
@@ -346,7 +348,7 @@
     if (document.querySelector(".ui-dock")) return;
     var d = document.createElement("div");
     d.className = "ui-dock";
-    d.innerHTML = '<button type="button" id="uiPrefsBtn" title="显示偏好设置">⚙ 显示</button>' +
+    d.innerHTML = '<button type="button" id="uiPrefsBtn" title="显示偏好设置" aria-label="显示偏好设置"><span aria-hidden="true">⚙</span> 显示</button>' +
       '<button type="button" id="uiHelpBtn" title="快捷键说明（?）">? 快捷键</button>' +
       '<button type="button" id="uiTop" title="回到顶部（Alt+↑）">↑ 回顶</button>';
     document.body.appendChild(d);

@@ -4,8 +4,10 @@
  * ========================================================================== */
 (function (global) {
   "use strict";
-  var COLORS = ["#009B4D", "#3b7fd4", "#e9871a", "#9b59b6", "#d94b3d",
-    "#00a8a8", "#c9740b", "#6c7bd4"];
+  /* P2：色彩经 ds-tokens.js 统一消费 --ds-* 令牌（缺脚本时回退原固定值） */
+  var COLORS = (global.DS ? DS.palette(8) :
+    ["#009B4D", "#3b7fd4", "#e9871a", "#9b59b6", "#d94b3d",
+     "#00a8a8", "#c9740b", "#6c7bd4"]);
 
   function esc(s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
@@ -50,7 +52,8 @@
     }
     el.textContent = msg; el.style.opacity = "1";
     clearTimeout(el._t);
-    el._t = setTimeout(function () { el.style.opacity = "0"; }, 2400);
+    /* P1 交互件收敛：时长统一 2600ms（与 OpsUI.toast 一致） */
+    el._t = setTimeout(function () { el.style.opacity = "0"; }, 2600);
   }
   async function api(path, opts) {
     var o = Object.assign({ credentials: "same-origin" }, opts || {});

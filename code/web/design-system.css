@@ -5,11 +5,22 @@
  * 兼容策略：--ds-* 为唯一权威语义 token；所有历史 :root token 在此统一重绑
  * 到 --ds-*，使既有组件（var(--green)/var(--g)/var(--ou-green)…）自动一致。
  * 不删除任何历史类名；所有增强均为叠加式，避免 !important 军备竞赛。
+ * --------------------------------------------------------------------------
+ * 全站断点表（P6 整理；六值并存为历史事实，新增规则优先复用）：
+ *   ┌────────────┬──────────────────────────────────────────────┐
+ *   │ 900px      │ 门户侧栏折叠（最窄断点，勿再新增更小值）      │
+ *   │ 980px      │ 能力页平板适配（v2 系单列）                   │
+ *   │ 1000px     │ 门户主框架收窄（KPI 卡两列）                  │
+ *   │ 1120px     │ 仪表盘双列（wb 系）                           │
+ *   │ 1400px     │ 大屏扩展（图表区加宽）                        │
+ *   │ print      │ 打印样式（隐藏侧栏/顶栏，仅正文）             │
+ *   └────────────┴──────────────────────────────────────────────┘
  * ========================================================================== */
 
 :root {
   /* ---- 品牌与状态语义 ---- */
   --ds-brand:      #009B4D;
+  --ds-brand-2:    #2EB872;   /* P2：全站图表/序列次色统一令牌（JS 经 ds-tokens.js 消费） */
   --ds-brand-600:  #007A3C;
   --ds-brand-700:  #05632F;
   --ds-brand-50:   #E6F6EE;
@@ -49,6 +60,8 @@
   --ds-r-ctrl: 8px;
   --ds-r-card: 12px;
   --ds-r-pop:  14px;
+  /* P4：控件统一高度令牌（顶栏租户选择 / 幽灵按钮 / 顶部工具控件） */
+  --ds-h-ctrl:  34px;
   --ds-shadow-card: 0 1px 3px rgba(20, 50, 35, .07);
   --ds-shadow-pop:  0 12px 32px rgba(20, 50, 35, .16);
   --ds-z-sidebar: 10;
@@ -536,3 +549,28 @@ html[data-theme="dark"] .rc {
   --ink: var(--ds-ink); --mut: var(--ds-ink-2); --line: var(--ds-line);
   --bg: var(--ds-bg); --amber: var(--ds-warn); --red: var(--ds-danger); --blue: var(--ds-info);
 }
+
+/* ==========================================================================
+ * P4 组件库统一：按钮 / 表格 / KPI / badge 视觉参数对齐 token
+ * --------------------------------------------------------------------------
+ * 只统一「参数」（圆角 / 高度 / 字号 / 焦点环），不改变任何布局结构
+ * （width / margin / 定位），历史类名全部保留。
+ * ========================================================================== */
+
+/* 按钮：统一控件高度与圆角（顶栏 / 工具条 / 行内操作） */
+.tenant-sel, .btn-ghost { height: var(--ds-h-ctrl); }
+.vact, .export-btn { min-height: 30px; border-radius: var(--ds-r-ctrl); }
+.vact.primary { box-shadow: 0 1px 3px rgba(0, 122, 60, .26); }
+
+/* KPI / 指标卡：数值字阶与趋势色 */
+.card .cv, .wb-kpi .kpi-val { font-size: 20px; font-weight: 700; letter-spacing: -.01em; }
+.kpi-delta.up   { color: var(--ds-brand-600); }
+.kpi-delta.down { color: var(--ds-danger); }
+
+/* 表格：行内字号与单元格节奏统一 */
+.panel table td, .v2-tb td { font-size: var(--ds-fs-sm); }
+.panel table thead th, .v2-tb thead th { font-size: var(--ds-fs-caption); }
+
+/* badge：语义色族（叠加在既有 20px 胶囊圆角上） */
+.b-info { background: #EAF2FC; color: #2B6CB0; }
+.b-neutral { background: #EEF0F1; color: #57606A; }

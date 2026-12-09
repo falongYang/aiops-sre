@@ -58,3 +58,73 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* ==========================================================================
+ * P4 组件参数对齐层：按钮 / 表格 / KPI / badge（能力页）
+ * --------------------------------------------------------------------------
+ * 仅统一视觉参数（圆角 / 高度 / 字号 / 胶囊圆角），不写任何布局规则
+ * （width / margin / 定位），与门户 design-system.css P4 同参数。
+ * ========================================================================== */
+
+/* 按钮 / 分段控件：圆角与最小高度对齐 --ds-r-ctrl */
+.v2-btn, .ou-seg button, .v2-seg button { border-radius: var(--ds-r-ctrl); }
+.v2-btn { min-height: 32px; }
+.v2-btn.sm { min-height: 26px; }
+.v2-in, .v2-sel, .cx-input { border-radius: var(--ds-r-ctrl); }
+
+/* KPI / 面板卡片：圆角对齐 --ds-r-card（.panel 由门户 design-system.css 统一，
+   此处仅覆盖能力页专有类，保持令牌层「无组件几何规则」安全约束） */
+.v2-panel, .v2-kpi { border-radius: var(--ds-r-card); }
+
+/* 表格：字号节奏（表头 caption / 单元格 small） */
+.v2-tb thead th, table thead th { font-size: var(--ds-fs-caption); }
+.v2-tb td, table td { font-size: var(--ds-fs-sm); }
+
+/* badge：胶囊圆角（叠加在各页既有语义色上） */
+.badge, .v2-badge, [class*="tag-"] { border-radius: 20px; }
+
+/* ==========================================================================
+ * 暗色主题（P3 暗色闭环）：令牌覆盖，值与门户 design-system.css Q6 完全一致
+ * 能力页经 ops:theme 消息接收门户主题（v2.js / ops-console.js /
+ * cmdb-console.js 设置 html[data-theme]），所有已消费 var(--ds-*) /
+ * 历史重绑变量的组件自动跟随，无需逐组件写暗色规则。
+ * ========================================================================== */
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --ds-brand: #34C77B; --ds-brand-600: #2BA968; --ds-brand-700: #228C56;
+  --ds-brand-50: #123A28;
+  --ds-ok: #34C77B; --ds-warn: #F0A647; --ds-danger: #F0736A; --ds-info: #6AA6F0;
+  --ds-ink: #E6EFE9; --ds-ink-2: #B9C9C0; --ds-muted: #8FA398;
+  --ds-line: #2C3A32; --ds-line-2: #223029;
+  --ds-bg: #121A15; --ds-surface: #1A241E; --ds-surface-2: #1F2B24;
+  --ds-shadow-card: 0 1px 3px rgba(0, 0, 0, .35);
+  --ds-shadow-pop: 0 12px 32px rgba(0, 0, 0, .5);
+}
+html[data-theme="dark"] body { background: var(--ds-bg); color: var(--ds-ink); }
+/* 历史硬编码浅色的关键容器：最小兜底（不改变几何布局） */
+html[data-theme="dark"] .v2-wrap,
+html[data-theme="dark"] .v2-page,
+html[data-theme="dark"] main,
+html[data-theme="dark"] #content,
+html[data-theme="dark"] .content {
+  background: var(--ds-bg); color: var(--ds-ink);
+}
+html[data-theme="dark"] .modal-box,
+html[data-theme="dark"] .cx-box,
+html[data-theme="dark"] .panel,
+html[data-theme="dark"] .modal,
+html[data-theme="dark"] .mbox {
+  background: var(--ds-surface); color: var(--ds-ink); border-color: var(--ds-line);
+}
+/* .card 未列入：令牌层安全约束禁止单列组件选择器；
+   能力页卡片背景均消费 var(--card)→var(--ds-surface)，令牌覆盖已生效 */
+html[data-theme="dark"] table,
+html[data-theme="dark"] .v2-tb,
+html[data-theme="dark"] .v2-tb th,
+html[data-theme="dark"] .v2-tb td { border-color: var(--ds-line); }
+html[data-theme="dark"] input,
+html[data-theme="dark"] select,
+html[data-theme="dark"] textarea {
+  background: var(--ds-surface-2); color: var(--ds-ink); border-color: var(--ds-line);
+}
+html[data-theme="dark"] .ou-toast { background: #1F2B24; border-color: #2C3A32; }

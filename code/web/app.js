@@ -1,5 +1,8 @@
 // 智能运维监控平台 - 前端 SPA（原生 JS，无框架）
-const PALETTE = ["#009B4D","#2EB872","#7FD1A6","#4A90D9","#FF9F40","#E84C3D","#F2C94C","#9B59B6","#1ABC9C","#34495E"];
+/* P2：图表色板经 ds-tokens.js 统一消费 --ds-* 令牌（缺脚本时回退原固定值）
+ * P3：改为惰性求值（函数），主题切换后重新读取令牌，图表可跟随暗色重绘 */
+const getPalette = () => (window.DS ? DS.palette() :
+  ["#009B4D","#2EB872","#7FD1A6","#4A90D9","#FF9F40","#E84C3D","#F2C94C","#9B59B6","#1ABC9C","#34495E"]);
 const GREEN = "#009B4D";
 
 let ME = null;
@@ -108,7 +111,8 @@ function renderTopbar(){
   if(bar && isAdmin && !document.getElementById("shareBtn")){
     const b=document.createElement("button");
     b.id="shareBtn"; b.className="btn-ghost"; b.title="为当前视图生成免登录只读分享链接";
-    b.innerHTML="🔗 分享";
+    b.setAttribute("aria-label","生成只读分享链接");
+    b.innerHTML='<span aria-hidden="true">🔗</span> 分享';
     b.onclick=()=>shareCurrent();
     bar.insertBefore(b, bar.firstChild);
   }
@@ -116,7 +120,8 @@ function renderTopbar(){
   if(bar && !document.getElementById("themeBtn")){
     const tb=document.createElement("button");
     tb.id="themeBtn"; tb.className="btn-ghost"; tb.title="切换亮色 / 暗色主题";
-    tb.innerHTML='🌙 主题';
+    tb.setAttribute("aria-label","切换亮色 / 暗色主题");
+    tb.innerHTML='<span aria-hidden="true">🌙</span> 主题';
     tb.onclick=()=>{
       const next=document.documentElement.dataset.theme==="dark"?"light":"dark";
       applyTheme(next);
@@ -127,8 +132,9 @@ function renderTopbar(){
   if(bar && !document.getElementById("bellBtn")){
     const b=document.createElement("button");
     b.id="bellBtn"; b.className="btn-ghost"; b.title="站内信";
+    b.setAttribute("aria-label","站内信");
     b.style.position="relative";
-    b.innerHTML='🔔<span id="bellBadge" style="display:none;position:absolute;top:-4px;right:-6px;'+
+    b.innerHTML='<span aria-hidden="true">🔔</span><span id="bellBadge" style="display:none;position:absolute;top:-4px;right:-6px;'+
       'background:#e64545;color:#fff;font-size:10px;line-height:14px;min-width:16px;'+
       'border-radius:8px;padding:0 3px;text-align:center"></span>';
     b.onclick=()=>bellToggle();
@@ -228,8 +234,10 @@ async function bellSubDialog(panel){
 }
 function esc(s){ const d=document.createElement("div"); d.textContent=s==null?"":String(s); return d.innerHTML; }
 // 全局轻量操作反馈：替代散落的 alert，不阻塞操作
+// P1 交互件收敛：统一委托 OpsUI.toast（ops-ui.js 先于本文件加载），本地实现仅作兜底
 let __toastEl = null;
 function toast(msg, isError){
+  if (window.OpsUI && OpsUI.toast) { OpsUI.toast(msg, isError); return; }
   let el = __toastEl;
   if(!el || !el.parentNode){
     el = document.createElement("div");
@@ -309,7 +317,11 @@ function applyTheme(theme){
   document.documentElement.dataset.theme = theme;
   try{ localStorage.setItem("opsui.theme", theme); }catch(e){}
   const btn = document.getElementById("themeBtn");
-  if(btn) btn.innerHTML = theme === "dark" ? '☀️ 主题' : '🌙 主题';
+  if(btn) btn.innerHTML = theme === "dark"
+    ? '<span aria-hidden="true">☀️</span> 主题'
+    : '<span aria-hidden="true">🌙</span> 主题';
+  // P3 暗色闭环：令牌变化通知 JS 侧（图表色板订阅 DS.onChange 后可跟随重绘）
+  if(window.DS && DS.emit){ try{ DS.emit(); }catch(e){} }
   // 向所有 iframe 子页传播，复用既有 ops:theme 协议
   document.querySelectorAll("iframe").forEach(fr=>{
     try{ fr.contentWindow && fr.contentWindow.postMessage({type:"ops:theme", theme:theme}, "*"); }catch(e){}
@@ -1231,10 +1243,12 @@ function openForm(title, fields, onSubmit){
 }
 
 // 应用内确认 / 提示弹窗：替代原生 confirm/alert，避免整页被浏览器原生对话框压暗成黑底
+// P1 弹窗收敛：portal.html 已在本文件前加载 confirm-modal.js（全局 confirmModal/alertModal/
+// promptModal 单源实现），此处优先委托；本地实现保留为无该脚本环境下的兜底。
 function __escModal(s){
   return String(s == null ? "" : s).replace(/[&<>"]/g, function(c){ return ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]); });
 }
-function confirmModal(title, message, danger){
+function __confirmModalLocal(title, message, danger){
   return new Promise(function(resolve){
     var root = document.getElementById("modalRoot");
     if(root) root.innerHTML = "";
@@ -1263,7 +1277,7 @@ function confirmModal(title, message, danger){
     var box = ov.querySelector(".modal-box"); if(box){ box.tabIndex = -1; box.focus(); }
   });
 }
-function alertModal(title, message){
+function __alertModalLocal(title, message){
   return new Promise(function(resolve){
     var root = document.getElementById("modalRoot");
     if(root) root.innerHTML = "";
@@ -1282,6 +1296,9 @@ function alertModal(title, message){
     var box = ov.querySelector(".modal-box"); if(box){ box.tabIndex = -1; box.focus(); }
   });
 }
+// 委托出口：优先 confirm-modal.js 单源实现（P1 收敛），缺脚本时用本地兜底
+var confirmModal = window.confirmModal || __confirmModalLocal;
+var alertModal = window.alertModal || __alertModalLocal;
 
 // ---------- Canvas 图表 ----------
 function drawChart(canvas, ch){
@@ -1323,6 +1340,7 @@ function drawPie(ctx,W,H,ch){
   const vals=ch.values, labels=ch.labels;
   const total=vals.reduce((a,b)=>a+b,0)||1;
   const cx=W/2, cy=H/2, r=Math.min(W,H)/2-20;
+  const PAL=getPalette();
   let ang=-Math.PI/2;
   vals.forEach((v,i)=>{
     const a2=ang + v/total*Math.PI*2;
@@ -1330,7 +1348,7 @@ function drawPie(ctx,W,H,ch){
     ctx.moveTo(cx,cy);
     ctx.arc(cx,cy,r,ang,a2);
     ctx.closePath();
-    ctx.fillStyle=ch.colors&&ch.colors[i]?ch.colors[i]:PALETTE[i%PALETTE.length];
+    ctx.fillStyle=ch.colors&&ch.colors[i]?ch.colors[i]:PAL[i%PAL.length];
     ctx.fill();
     ang=a2;
   });
@@ -1338,7 +1356,7 @@ function drawPie(ctx,W,H,ch){
   ctx.font="10px sans-serif"; ctx.textAlign="left";
   let ly=10;
   labels.forEach((l,i)=>{
-    ctx.fillStyle=ch.colors&&ch.colors[i]?ch.colors[i]:PALETTE[i%PALETTE.length];
+    ctx.fillStyle=ch.colors&&ch.colors[i]?ch.colors[i]:PAL[i%PAL.length];
     ctx.fillRect(W-92, ly-8, 10,10);
     ctx.fillStyle="#333";
     ctx.fillText(l+" "+(vals[i]||0), W-78, ly);
@@ -1447,7 +1465,7 @@ function cmdkEnsure(){
   if(document.getElementById("cmdkMask")) return;
   const m=document.createElement("div");
   m.id="cmdkMask"; m.className="cmdk-mask";
-  m.innerHTML='<div class="cmdk"><div class="cmdk-in"><span>🔍</span>'+
+  m.innerHTML='<div class="cmdk"><div class="cmdk-in"><span aria-hidden="true">🔍</span>'+
     '<input id="cmdkInput" autocomplete="off" placeholder="搜索菜单、业务系统、指标、术语、日志语句、接入配置…">'+
     '<kbd>Esc</kbd></div><div id="cmdkList" class="cmdk-list"></div>'+
     '<div class="cmdk-foot"><span>↑↓ 选择 · Enter 打开 · Esc 关闭</span>'+

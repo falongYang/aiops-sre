@@ -30,18 +30,23 @@
     try { LS.removeItem(PREFIX + key); } catch (e) { }
   }
 
-  /* ---------------- 轻提示 ---------------- */
+  /* ---------------- 轻提示（全站唯一 Toast 实现，P1 收敛） ----------------
+   * 所有页面/脚本的 toast 反馈统一委托到此处，保证视觉与时长一致：
+   *   时长 2600ms；isError=true 时红底提示错误态。 */
   var _toastEl = null, _toastTimer = null;
-  function toast(msg) {
+  function toast(msg, isError) {
     if (!_toastEl) {
       _toastEl = document.createElement("div");
       _toastEl.className = "ou-toast";
+      _toastEl.setAttribute("role", "status");
+      _toastEl.setAttribute("aria-live", "polite");
       document.body.appendChild(_toastEl);
     }
     _toastEl.textContent = msg;
+    _toastEl.classList.toggle("err", !!isError);
     _toastEl.classList.add("show");
     clearTimeout(_toastTimer);
-    _toastTimer = setTimeout(function () { _toastEl.classList.remove("show"); }, 2200);
+    _toastTimer = setTimeout(function () { _toastEl.classList.remove("show"); }, 2600);
   }
 
   /* ---------------- 权限 ---------------- */

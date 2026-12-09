@@ -23,6 +23,8 @@
   function lsSet(k, v) { try { localStorage.setItem(K + k, JSON.stringify(v)); } catch (e) {} }
   function esc(s) { var d = document.createElement("div"); d.textContent = s == null ? "" : String(s); return d.innerHTML; }
   function notify(msg, bad) {
+    /* P1 交互件收敛：优先委托 OpsUI.toast（单一 DOM），本地 aiToast 仅兜底 */
+    if (window.OpsUI && OpsUI.toast) { OpsUI.toast(msg, !!bad); return; }
     var el = document.getElementById("aiToast");
     if (!el) {
       el = document.createElement("div"); el.id = "aiToast";
