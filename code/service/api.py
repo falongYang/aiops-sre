@@ -709,6 +709,23 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/health":
             return _send_json(self, 200, {"status": "ok"})
 
+        # ---- 用户界面偏好（登录即可读写本人，主题色 / 明暗 / 布局个性化）----
+        if path == "/api/prefs":
+            s = _require_auth(self)
+            if not s:
+                return _send_json(self, 401, {"error": "未登录"})
+            try:
+                rows = APP["repo"].list_user_prefs(s["user"])
+            except Exception:
+                rows = []
+            prefs = {}
+            for r in rows:
+                try:
+                    prefs[r["key"]] = json.loads(r["value"])
+                except Exception:
+                    prefs[r["key"]] = r["value"]
+            return _send_json(self, 200, {"prefs": prefs})
+
         # ---- V4 站内信（登录即可，无需 ext:read/admin）----
         svc4 = APP.get("ext")
         if path == "/api/inbox/bell" and svc4:
@@ -1140,6 +1157,32 @@ class Handler(BaseHTTPRequestHandler):
             APP["iam"].sessions.set_tenant(sid, tid)
             APP["iam"].audit(s["user"], "tenant_switch", tid)
             return _send_json(self, 200, {"ok": True, "tenant": tid})
+
+        # ---- 用户界面偏好保存（登录即可，只允许写本人）----
+        if path == "/api/prefs":
+            s = _require_auth(self)
+            if not s:
+                return _send_json(self, 401, {"error": "未登录"})
+            items = payload.get("prefs")
+            if not isinstance(items, dict):
+                return _send_json(self, 400, {"error": "prefs 必须是键值对象"})
+            if len(items) > 64:
+                return _send_json(self, 400, {"error": "一次最多保存 64 个偏好项"})
+            try:
+                for k, v in items.items():
+                    k = str(k)[:64]
+                    if not re.match(r"^[A-Za-z0-9_\-]{1,64}$", k):
+                        raise ValueError("非法偏好键: %s" % k[:32])
+                    raw = json.dumps(v, ensure_ascii=False)
+                    if len(raw) > 4096:
+                        raise ValueError("偏好值过大（上限 4KB）")
+                    APP["repo"].save_user_pref(s["user"], k, raw)
+            except ValueError as e:
+                return _send_json(self, 400, {"error": str(e)})
+            except Exception as e:
+                return _send_json(self, 500, {"error": "偏好保存失败: %s" % str(e)[:120]})
+            APP["iam"].audit(s["user"], "prefs_save", "保存 %d 项界面偏好" % len(items))
+            return _send_json(self, 200, {"ok": True, "count": len(items)})
 
         # ---- 规则引擎 ----
         if path == "/api/engine/rule":

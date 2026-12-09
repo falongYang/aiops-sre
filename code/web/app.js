@@ -70,6 +70,7 @@ function showApp(){
   renderSidebar();
   renderQuick();
   if(!window.__sbInit){ sbInit(); window.__sbInit=true; }
+  loadRemotePrefs();
   // 支持 #模块/子菜单 深链接（便于分享与直接打开指定视图）
   const hash = (location.hash || "").replace(/^#/, "").split("/");
   const hm = hash[0], hs = hash[1];
@@ -116,17 +117,26 @@ function renderTopbar(){
     b.onclick=()=>shareCurrent();
     bar.insertBefore(b, bar.firstChild);
   }
-  // 暗色主题切换（第二轮 Q6）：持久化 + 向 iframe 子页传播 ops:theme
+  // 暗色主题切换（快捷明暗；完整外观设置见「外观」面板）
   if(bar && !document.getElementById("themeBtn")){
     const tb=document.createElement("button");
     tb.id="themeBtn"; tb.className="btn-ghost"; tb.title="切换亮色 / 暗色主题";
     tb.setAttribute("aria-label","切换亮色 / 暗色主题");
     tb.innerHTML='<span aria-hidden="true">🌙</span> 主题';
     tb.onclick=()=>{
-      const next=document.documentElement.dataset.theme==="dark"?"light":"dark";
-      applyTheme(next);
+      const cur=document.documentElement.dataset.theme==="dark"?"dark":"light";
+      applyThemeMode(cur==="dark"?"light":"dark");
     };
     bar.appendChild(tb);
+  }
+  // 外观设置面板（T1：多主题色 + RGB 自由调节 + 明暗模式）
+  if(bar && !document.getElementById("settingsBtn") && window.ThemePanel){
+    const sb=document.createElement("button");
+    sb.id="settingsBtn"; sb.className="btn-ghost"; sb.title="主题与外观设置（主题色 / 明暗 / 显示偏好）";
+    sb.setAttribute("aria-label","打开主题与外观设置");
+    sb.innerHTML='<span aria-hidden="true">🎨</span> 外观';
+    sb.onclick=()=>ThemePanel.open();
+    bar.appendChild(sb);
   }
   // 站内信铃铛（V4）
   if(bar && !document.getElementById("bellBtn")){
@@ -311,32 +321,99 @@ document.getElementById("logoutBtn").addEventListener("click", async ()=>{
   ME=null; showLogin();
 });
 
-// ---------- 主题（第二轮 Q6）----------
-function applyTheme(theme){
+// ---------- 主题（T1：明暗 × 品牌色双维，模式持久化 + 账号漫游）----------
+// mode：light / dark / auto（跟随系统）；实际生效值经 resolveTheme 折算为 light/dark
+function themeMode(){
+  try{ return localStorage.getItem("ops.theme.mode") || localStorage.getItem("opsui.theme") || "light"; }catch(e){ return "light"; }
+}
+function resolveTheme(m){
+  m = m || themeMode();
+  if(m === "auto"){
+    try{ return matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; }catch(e){ return "light"; }
+  }
+  return m === "dark" ? "dark" : "light";
+}
+function applyTheme(theme, opts){
+  opts = opts || {};
   theme = theme === "dark" ? "dark" : "light";
   document.documentElement.dataset.theme = theme;
-  try{ localStorage.setItem("opsui.theme", theme); }catch(e){}
+  try{ localStorage.setItem("ops.theme", theme); localStorage.setItem("opsui.theme", theme); }catch(e){}
+  // 品牌色按当前明暗重新派生：内联 CSS 变量优先级高于暗色选择器，须重算注入
+  if(window.DS && DS.brand()){ try{ DS.setBrand(DS.brand(), {dark: theme==="dark", persist:false}); }catch(e){} }
+  if(window.DS && DS.emit){ try{ DS.emit(); }catch(e){} }
   const btn = document.getElementById("themeBtn");
   if(btn) btn.innerHTML = theme === "dark"
     ? '<span aria-hidden="true">☀️</span> 主题'
     : '<span aria-hidden="true">🌙</span> 主题';
-  // P3 暗色闭环：令牌变化通知 JS 侧（图表色板订阅 DS.onChange 后可跟随重绘）
-  if(window.DS && DS.emit){ try{ DS.emit(); }catch(e){} }
-  // 向所有 iframe 子页传播，复用既有 ops:theme 协议
+  broadcastTheme();
+  if(opts.savePrefs !== false) saveThemePrefs();
+}
+function applyThemeMode(modeSel, opts){
+  try{ localStorage.setItem("ops.theme.mode", modeSel); }catch(e){}
+  applyTheme(resolveTheme(modeSel), opts);
+}
+// 门户统一主题出口：ThemePanel / 顶栏按钮 / 深链共用（theme-panel.js 优先委托此函数）
+window.applyThemeUI = function(theme, hex){
+  if(hex !== undefined && hex !== null && window.DS){ try{ DS.setBrand(hex, {dark: theme==="dark"}); }catch(e){} }
+  applyTheme(theme);
+};
+function broadcastTheme(){
+  const theme = document.documentElement.dataset.theme || "light";
+  const brand = (window.DS && DS.brand()) || null;
   document.querySelectorAll("iframe").forEach(fr=>{
-    try{ fr.contentWindow && fr.contentWindow.postMessage({type:"ops:theme", theme:theme}, "*"); }catch(e){}
+    try{ fr.contentWindow && fr.contentWindow.postMessage({type:"ops:theme", theme, brand}, "*"); }catch(e){}
   });
 }
+// 明暗 / 品牌色变化合并保存到账号偏好（/api/prefs，跨设备漫游；离线时静默）
+let __prefsTimer = null;
+function saveThemePrefs(){
+  clearTimeout(__prefsTimer);
+  __prefsTimer = setTimeout(async ()=>{
+    try{
+      await api("/api/prefs", {method:"POST", headers:{"Content-Type":"application/json"},
+        body: JSON.stringify({prefs:{theme: themeMode(), brand: (window.DS && DS.brand()) || null}})});
+      if(window.ThemePanel && ThemePanel.syncStatus) ThemePanel.syncStatus();
+    }catch(e){ /* 未登录 / 离线：沿用本地存储 */ }
+  }, 800);
+}
+// auto 模式：跟随系统明暗偏好即时切换
+try{
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", ()=>{
+    if(themeMode() === "auto") applyTheme(resolveTheme("auto"));
+  });
+}catch(e){}
 (function initTheme(){
   let saved = "light";
-  try{ saved = localStorage.getItem("opsui.theme") || "light"; }catch(e){}
+  try{ saved = localStorage.getItem("ops.theme") || localStorage.getItem("opsui.theme") || "light"; }catch(e){}
   // 支持 ?theme=dark 深链（便于视觉验收与分享）；显式查询参数优先于本地偏好
   try{
     const q = new URLSearchParams(location.search).get("theme");
     if(q === "dark" || q === "light") saved = q;
   }catch(e){}
   document.documentElement.dataset.theme = saved === "dark" ? "dark" : "light";
+  // 首屏应用本地品牌色（避免登录后闪色；账号漫游值在登录成功后再合并）
+  if(window.DS && DS.initBrand){ try{ DS.initBrand(); }catch(e){} }
 })();
+// 登录后合并账号偏好：后端为准（多设备一致的来源），?theme= 深链仍最优先
+async function loadRemotePrefs(){
+  let deepLink = false;
+  try{ deepLink = ["dark","light"].includes(new URLSearchParams(location.search).get("theme")); }catch(e){}
+  try{
+    const r = await api("/api/prefs");
+    const p = r.prefs || {};
+    if(p.theme && typeof p.theme === "string"){ try{ localStorage.setItem("ops.theme.mode", p.theme); }catch(e){} }
+    if(window.DS && DS.colorKit){
+      if(p.brand && DS.colorKit.isValidHex(p.brand)){
+        try{ localStorage.setItem("ops.brand.v1", p.brand); }catch(e){}
+        DS.setBrand(p.brand, {dark: resolveTheme(p.theme) === "dark"});
+      }else if(p.brand === null){
+        try{ localStorage.removeItem("ops.brand.v1"); }catch(e){}
+        DS.setBrand(null, {dark: resolveTheme(p.theme) === "dark"});
+      }
+    }
+    if(!deepLink) applyTheme(resolveTheme(p.theme || themeMode()), {savePrefs:false});
+  }catch(e){ /* 会话失效由 api() 统一处理；离线沿用本地 */ }
+}
 
 // ---------- 登录 ----------
 // 演示账号一键填入（只填表单，不自动提交；真实登录流程不变）
@@ -764,6 +841,12 @@ function attachUI(container, v, opts){
 // ---------- 渲染视图 ----------
 // 渲染序号：快速切换菜单时，先发起的请求可能后返回，用序号丢弃过期响应，避免视图被旧数据覆盖
 let RENDER_SEQ = 0;
+// T1.4：当前视图的 Canvas 图表引用；主题/品牌色变化时整体重绘（视图切换时被覆盖）
+let __liveCharts = [];
+if(window.DS && DS.onChange && !window.__dsChartBound){
+  window.__dsChartBound = true;
+  DS.onChange(()=>{ __liveCharts.forEach(it=>{ if(it.canvas && it.canvas.isConnected) drawChart(it.canvas, it.ch); }); });
+}
 async function renderView(module, sub, params){
   const seq = ++RENDER_SEQ;
   const viewEl=document.getElementById("view");
@@ -975,9 +1058,10 @@ async function renderView(module, sub, params){
   const _cmBtn=document.getElementById("chartsMovedBtn");
   if(_cmBtn) _cmBtn.onclick=()=>openSub("report","charts");
 
-  // 画图
+  // 画图（T1.4：记录 canvas 引用，品牌色 / 明暗切换时经 DS.onChange 全量重绘）
   if(v.charts && v.charts.length){
     const box=document.getElementById("charts");
+    __liveCharts=[];
     v.charts.forEach((ch,i)=>{
       const cb=document.createElement("div");
       cb.className="chart-box";
@@ -987,6 +1071,7 @@ async function renderView(module, sub, params){
       cb.appendChild(cv);
       box.appendChild(cb);
       drawChart(cv, ch);
+      __liveCharts.push({canvas:cv, ch});
     });
   }
   // 挂载：自动/自由排版切换、字段升降级排序、卡片点击下钻、操作按钮权限
@@ -1411,7 +1496,8 @@ function bindFrameBar(box){
       if(st){ st.textContent="已就绪"; st.classList.add("ok"); }
       try{
         fr.contentWindow.postMessage({type:"ops:theme",
-          theme:document.documentElement.dataset.theme||"light"},"*");
+          theme:document.documentElement.dataset.theme||"light",
+          brand:(window.DS && DS.brand())||null},"*");
       }catch(e){}
     });
   }

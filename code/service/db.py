@@ -132,6 +132,11 @@ SCHEMA_SQLITE = [
         model VARCHAR(128), status VARCHAR(24), elapsed DOUBLE,
         prompt_chars INT, answer_chars INT, total_tokens INT, error TEXT)""",
     """CREATE INDEX IF NOT EXISTS idx_ai_call ON ai_call_log(tenant,ts)""",
+    # ---- 用户界面偏好（主题色 / 明暗 / 布局个性化，按用户隔离） ----
+    """CREATE TABLE IF NOT EXISTS user_prefs(
+        id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT, key TEXT,
+        value TEXT, updated REAL)""",
+    """CREATE UNIQUE INDEX IF NOT EXISTS idx_user_prefs ON user_prefs(username, key)""",
 ]
 
 SCHEMA_MYSQL = [
@@ -258,6 +263,9 @@ SCHEMA_MYSQL = [
         model VARCHAR(128), status VARCHAR(24), elapsed DOUBLE,
         prompt_chars INT, answer_chars INT, total_tokens INT, error TEXT,
         KEY idx_ai_call(tenant,ts))""",
+    """CREATE TABLE IF NOT EXISTS user_prefs(
+        id BIGINT AUTO_INCREMENT PRIMARY KEY, username VARCHAR(64), `key` VARCHAR(64),
+        value TEXT, updated DOUBLE, UNIQUE KEY uq_user_prefs(username, `key`))""",
 ]
 
 
@@ -529,6 +537,25 @@ class Repo:
 
     def purge_expired_sessions(self, now):
         self._exec("DELETE FROM sessions WHERE exp<?", (now,))
+
+    # ------------------------- 用户界面偏好 -------------------------
+    def list_user_prefs(self, username):
+        return self._q("SELECT `key`,value,updated FROM user_prefs WHERE username=? "
+                       "ORDER BY updated DESC", (username,))
+
+    def save_user_pref(self, username, key, value):
+        """按 (username,key) upsert；value 为已序列化的字符串。"""
+        if self._is_sqlite:
+            self._exec("INSERT INTO user_prefs(username,`key`,value,updated) VALUES(?,?,?,?) "
+                       "ON CONFLICT(username,`key`) DO UPDATE SET value=excluded.value,"
+                       "updated=excluded.updated", (username, key, value, time.time()))
+        else:
+            self._exec("INSERT INTO user_prefs(username,`key`,value,updated) VALUES(%s,%s,%s,%s) "
+                       "ON DUPLICATE KEY UPDATE value=VALUES(value), updated=VALUES(updated)",
+                       (username, key, value, time.time()))
+
+    def delete_user_pref(self, username, key):
+        self._exec("DELETE FROM user_prefs WHERE username=? AND `key`=?", (username, key))
 
     # ------------------------- 规则 -------------------------
     def list_rules(self):

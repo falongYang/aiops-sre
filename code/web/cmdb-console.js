@@ -32,8 +32,9 @@ function toast(msg, bad) {
   /* P1 交互件收敛：Toast 时长统一 2600ms（与 OpsUI.toast 一致） */
   setTimeout(() => d.remove(), 2600);
 }
-/* P3 暗色闭环：接收门户 ops:theme 广播，跟随主题切换令牌（design-tokens.css 暗色块） */
-window.addEventListener("message", (e) => {
+/* P3 暗色闭环 + T1 品牌色：统一走 DS.bindThemeBridge 接收门户 ops:theme 广播 */
+if (window.DS && DS.bindThemeBridge) DS.bindThemeBridge();
+else window.addEventListener("message", (e) => {
   const d = e.data || {};
   if (d.type === "ops:theme") {
     document.documentElement.setAttribute("data-theme", d.theme === "dark" ? "dark" : "light");
