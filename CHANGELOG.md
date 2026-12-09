@@ -1,5 +1,38 @@
 # 变更日志
 
+## 1.2.0 (2026-12-09)
+
+### 新增：全站 UI 设计系统
+
+在 M2–M7 与 SRE 40 阶段能力之上，完成一轮全站视觉与交互统一，**零功能回归、零后端改动**。
+
+- 设计系统底座：`design-system.css`（339 行）定义 `--ds-*` 权威 token（色彩／字阶／圆角／阴影／间距／层叠），并把历史 9+ 套变量（`--green`/`--g`/`--ou-green`/`--pt-green`/`--cx-green`/`--ai-green` 等）重绑到新 token，既有组件自动获得一致视觉
+- 轻量令牌层：`design-tokens.css`（60 行）注入 15 个独立能力页（告警台／日志检索／CMDB／SRE／大屏／帮助等），因这些页面各有内联精细样式，只统色彩字阶与 a11y，不改组件几何
+- 交互增强：`ui-enhance.js`（63 行）提供空态、状态圆点、幂等装饰；用 WeakSet 标记已处理元素 + MutationObserver 适配动态渲染，重复调用不重复注入
+- 覆盖范围：门户 SPA 主框架（登录／顶栏／侧栏／内容区／按钮／卡片／表格／弹窗）+ 14 模块 55 子菜单下的 16 个页面
+
+### 兼容性
+
+- **纯叠加式**：新增样式最后加载，不删除任何历史类名与内联样式，回退只需移除三处 `<link>`/`<script>`
+- 后端零改动：`server.py` 与 `service/` 全部未触碰，API 契约不变
+
+### 交付证据
+
+- 前端专项：10/10 通过（既有 7 个 + 新增 `ui-p1-design-system` / `ui-p2-framework` / `ui-p3-p6-components` 3 个，合计 130 断言）
+- Python 全量回归：`584 tests OK`
+- 验收报告：`docs/ui-optimization-acceptance.md`；规划：`docs/superpowers/plans/2026-12-09-ui-optimization-plan.md`
+
+### 发布
+
+- 部署包版本：`1.2.0`
+- 同步链路：`code/` → `ops_publish/` → WorkBuddy 应用发布目录 → 平台托管
+- 线上：`https://ops-monitor-platform.app.workbuddy.host/?sharecode=L3SKLFBDOB`
+
+### 限制
+
+- 15 个独立页仅接入令牌层，未做组件级重排；如需统一组件几何，需逐页改造内联样式
+- 大屏（`bizops-ops-bigscreen.html`）保留原有深色主题，仅色彩 token 对齐，不套用亮色设计系统
+
 ## 1.1.0 (2026-12-08)
 
 ### 新增：SRE 可靠性 40 阶段能力

@@ -51,10 +51,14 @@ COPYFILE_DISABLE=1 tar -czf "$OUT/$NAME.tar.gz" -C "$PARENT" \
   --exclude='._*' \
   --exclude='.ops.*' \
   --exclude='.genie' \
+  --exclude='.DS_Store' \
   "$PKG_NAME"
 
 echo "[pack] 已生成交付包: $OUT/$NAME.tar.gz ($(du -sh "$OUT/$NAME.tar.gz" 2>/dev/null | cut -f1))"
 echo "[pack] 归档内容预览:"
-tar -tzf "$OUT/$NAME.tar.gz" | sed 's/^/        /' | head -50
+LIST="$OUT/.listing.$$"
+tar -tzf "$OUT/$NAME.tar.gz" > "$LIST"
+sed 's/^/        /' "$LIST" | head -50 || true
+rm -f "$LIST" 2>/dev/null || true
 echo "[pack] 完成。交付时请将此 tar.gz 拷贝到目标服务器，解包后执行:"
 echo "        tar -xzf $NAME.tar.gz && cd $NAME/ops-deploy && ./install.sh install"

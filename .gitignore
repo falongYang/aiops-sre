@@ -12,3 +12,12 @@ __pycache__/
 .agentsroom/handoff-context-*.txt
 .agentsroom/
 .claude/settings.local.json
+
+# macOS
+.DS_Store
+
+# 运行时锁与本地进程文件
+*.runtime.lock
+.ops.pid
+.ops.port
+.ops.log
