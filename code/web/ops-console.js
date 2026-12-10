@@ -884,9 +884,10 @@
           '" data-to="' + esc(n) + '">→' + esc(n) + "</button>";
       }).join(" ");
       // T4.1：来源告警回链 —— 告警派生工单一键回到告警处置台（保留上下文）
+      var bellIco = (window.DS && DS.icon) ? DS.icon("alert", 12) : "🔔 ";
       var srcBtn = t.alert_id
         ? '<button class="mini" data-act="gotoAlert" data-aid="' + esc(t.alert_id) +
-          '" title="打开来源告警 360 详情">🔔 ' + esc(short(t.alert_id, 16)) + "</button>"
+          '" title="打开来源告警 360 详情">' + bellIco + " " + esc(short(t.alert_id, 16)) + "</button>"
         : '<span class="muted">—</span>';
       return "<tr><td>" + esc(t.id) + "</td><td>" + esc(t.title) + "</td><td>" + esc(t.system) +
         "</td><td>" + badge(t.level) + "</td><td>" + esc(t.owner) +

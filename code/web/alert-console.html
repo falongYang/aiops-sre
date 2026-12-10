@@ -99,6 +99,7 @@
 <script src="/static/v2.js"></script>
 <script src="/static/ui-kit.js"></script>
 <script src="/static/wz-steps.js"></script>
+<script src="/static/icons.js"></script>
 <script>
 var E = V2.esc;
 var S = { rows:[], total:0, page:1, limit:50, id:"", detail:null,
@@ -227,7 +228,8 @@ function renderDetail(d){
     h+='<div class="v2-empty" style="padding:8px">当前为只读账号，可查看与导出，不可执行处置动作</div>';
   }else{
     h+='<div class="v2-bar" style="flex-wrap:wrap">'+
-      '<button type="button" class="v2-btn sm pri" data-act="wizard">🧭 处置向导</button>'+
+      '<button type="button" class="v2-btn sm pri" data-act="wizard">'+
+        (window.DS&&DS.icon?DS.icon("check-circle",13):"✓")+' 处置向导</button>'+
       '<button type="button" class="v2-btn sm" data-act="claim">认领</button>'+
       '<button type="button" class="v2-btn sm" data-act="assign">指派</button>'+
       '<button type="button" class="v2-btn sm" data-act="resolve">标记恢复</button>'+
@@ -610,11 +612,15 @@ $("exportBtn").onclick=function(){
   V2.download("/api/export?kind=alert&fmt=csv&hours="+$("fHours").value,"告警明细.csv")
     .then(function(){V2.toast("已导出告警 CSV");}).catch(function(e){V2.toast("导出失败："+e.message);});
 };
+var batchIcon=function(on){
+  return (window.DS&&DS.icon&&!on)?DS.icon("list",13)+" 批量":(on?"✕ 退出批量":"☑ 批量");
+};
 $("batchBtn").onclick=function(){
   batchOn=!batchOn;
-  $("batchBtn").textContent=batchOn?"✕ 退出批量":"☑ 批量";
+  $("batchBtn").innerHTML=batchIcon(batchOn);
   renderBatchUI();
 };
+if(window.DS&&DS.icon) $("batchBtn").innerHTML=batchIcon(false);
 $("batchGo").onclick=function(){ batchGo("claim"); };
 $("batchSilence").onclick=function(){ batchGo("silence"); };
 $("alertList").addEventListener("change",function(e){
