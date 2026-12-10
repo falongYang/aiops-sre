@@ -2,9 +2,9 @@
    原生对话框触发时整页会被浏览器压暗成黑底遮罩，关闭即“黑底闪一下”，
    故统一改用自带深绿半透明遮罩（rgba(12,26,19,.45)，与平台 .modal 一致）的
    应用内弹窗。本文件零依赖、自带样式，可直接 <script src="/static/confirm-modal.js"></script> 引入任意页面。
-   暴露全局：confirmModal(title, message, danger) -> Promise<boolean>
-            alertModal(title, message)            -> Promise<void>
-            promptModal(title, message, value)    -> Promise<string|null> */
+   暴露全局：confirmModal(title, message, danger, okLabel) -> Promise<boolean>
+             alertModal(title, message)            -> Promise<void>
+             promptModal(title, message, value)    -> Promise<string|null> */
 (function () {
   "use strict";
 
@@ -71,14 +71,16 @@
     return ov;
   }
 
-  function confirmModal(title, message, danger) {
+  /* P1（审计安全项）：message 统一 esc 转义；danger 增加第四参 okLabel，
+     回滚 / 归档 / 踢出等非删除场景不再误显示「确认删除」。 */
+  function confirmModal(title, message, danger, okLabel) {
     return new Promise(function (resolve) {
       var ov = mount(
         '<header>' + esc(title || "确认操作") + '<span class="cx-x" data-r="0" aria-label="关闭">×</span></header>' +
-        '<div class="cx-body">' + (message || "") + "</div>" +
+        '<div class="cx-body">' + esc(message || "") + "</div>" +
         '<footer>' +
           '<button class="cx-gray" data-r="0">取消</button>' +
-          '<button class="' + (danger ? "cx-danger" : "") + '" data-r="1">' + (danger ? "确认删除" : "确认") + "</button>" +
+          '<button class="' + (danger ? "cx-danger" : "") + '" data-r="1">' + esc(danger ? (okLabel || "确认删除") : "确认") + "</button>" +
         "</footer>"
       );
       var settled = false;
@@ -100,7 +102,7 @@
     return new Promise(function (resolve) {
       var ov = mount(
         '<header>' + esc(title || "提示") + '<span class="cx-x" data-r="ok" aria-label="关闭">×</span></header>' +
-        '<div class="cx-body">' + (message || "") + "</div>" +
+        '<div class="cx-body">' + esc(message || "") + "</div>" +
         '<footer><button data-r="ok">确定</button></footer>'
       );
       var settled = false;
@@ -115,7 +117,7 @@
     return new Promise(function (resolve) {
       var ov = mount(
         '<header>' + esc(title || "输入") + '<span class="cx-x" data-r="cancel" aria-label="关闭">×</span></header>' +
-        '<div class="cx-body">' + (message || "") +
+        '<div class="cx-body">' + esc(message || "") +
           '<input class="cx-input" type="text" value="' + esc(def == null ? "" : def) + '">' +
         "</div>" +
         '<footer>' +

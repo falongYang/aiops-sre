@@ -1,0 +1,982 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>aiops-sre 架构优化详细设计</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+    background: #f4f7f5; color: #1a2b24; padding: 32px 16px 64px;
+  }
+  .wrap { max-width: 1320px; margin: 0 auto; }
+  header { text-align: center; margin-bottom: 24px; }
+  header h1 { font-size: 26px; color: #0b3d2e; letter-spacing: 1px; }
+  header p { color: #5a6b63; font-size: 14px; margin-top: 8px; }
+  nav.toc {
+    position: sticky; top: 0; z-index: 50; background: #ffffffee; backdrop-filter: blur(6px);
+    border: 1px solid #e2ebe5; border-radius: 12px; padding: 10px 18px; margin-bottom: 28px;
+    display: flex; gap: 6px 20px; flex-wrap: wrap; font-size: 13.5px;
+    box-shadow: 0 2px 10px rgba(14,122,95,.06);
+  }
+  nav.toc a { color: #0e7a5f; text-decoration: none; padding: 3px 8px; border-radius: 6px; }
+  nav.toc a:hover { background: #e6f4ec; }
+  nav.toc a.p0 { color: #dc2626; } nav.toc a.p1 { color: #d97706; }
+  nav.toc a.p2 { color: #0e7a5f; } nav.toc a.p3 { color: #476054; }
+  section.card {
+    background: #fff; border-radius: 14px; box-shadow: 0 2px 12px rgba(14,122,95,.08);
+    padding: 28px 30px 26px; margin-bottom: 34px; border: 1px solid #e2ebe5;
+  }
+  section.card > h2 {
+    font-size: 20px; color: #0b3d2e; padding-left: 14px; border-left: 5px solid #0e7a5f; margin-bottom: 4px;
+  }
+  section.card > .sub { color: #6b7c73; font-size: 13px; margin: 6px 0 18px 19px; }
+  .design {
+    border: 1px solid #e4ece7; border-radius: 12px; margin: 0 0 22px; overflow: hidden;
+  }
+  .design-head {
+    display: flex; align-items: center; gap: 12px; padding: 13px 18px;
+    background: #f5faf7; border-bottom: 1px solid #e4ece7;
+  }
+  .tag { flex: none; font-size: 12px; font-weight: 700; color: #fff; border-radius: 6px; padding: 3px 9px; letter-spacing: .5px; }
+  .tag.p0 { background: #dc2626; } .tag.p1 { background: #d97706; }
+  .tag.p2 { background: #0e7a5f; } .tag.p3 { background: #64748b; }
+  .design-head b { font-size: 15.5px; color: #0b3d2e; }
+  .design-head .from { margin-left: auto; font-size: 12px; color: #8aa396; }
+  .design-body { padding: 16px 18px 4px; }
+  .design-body h4 { font-size: 13px; color: #476054; margin: 10px 0 8px; letter-spacing: 1px; }
+  .design-body p { font-size: 13.5px; line-height: 1.7; color: #33443b; margin-bottom: 8px; }
+  .design-body ul, .design-body ol { margin: 4px 0 10px 22px; font-size: 13.5px; line-height: 1.75; color: #33443b; }
+  pre.code {
+    background: #0b2e24; color: #d7efe5; border-radius: 10px; padding: 14px 16px;
+    font: 12.5px/1.65 "SF Mono", Menlo, Consolas, monospace; overflow-x: auto; margin: 8px 0 14px;
+  }
+  pre.code .c { color: #7fb9a4; }   /* 注释 */
+  pre.code .k { color: #ffd166; }   /* 关键词 */
+  pre.code .s { color: #9be89b; }   /* 字符串 */
+  pre.tree { background: #f2f7f4; border: 1px solid #dcebe2; border-radius: 10px; padding: 14px 16px;
+    font: 12.5px/1.7 Menlo, Consolas, monospace; color: #2c4a3d; overflow-x: auto; margin: 8px 0 14px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 1080px) { .grid2 { grid-template-columns: 1fr; } }
+  .mig { background: #fffdf5; border: 1px solid #f0e3c2; border-radius: 10px; padding: 12px 16px; margin: 4px 0 14px; }
+  .mig h5 { font-size: 12.5px; color: #8a6d1f; letter-spacing: 1px; margin-bottom: 6px; }
+  .mig ol { margin: 0 0 0 20px; font-size: 13px; line-height: 1.75; color: #6b5a30; }
+  .acc { background: #f0faf5; border: 1px solid #cde9d8; border-radius: 10px; padding: 12px 16px; margin: 0 0 16px; }
+  .acc h5 { font-size: 12.5px; color: #0e7a5f; letter-spacing: 1px; margin-bottom: 6px; }
+  .acc ul { margin: 0 0 0 20px; font-size: 13px; line-height: 1.75; color: #2c4a3d; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { padding: 9px 12px; text-align: left; border-bottom: 1px solid #e8f0ea; vertical-align: top; }
+  th { background: #f0f7f3; color: #0b3d2e; font-weight: 600; white-space: nowrap; }
+  .svg-box { width: 100%; overflow-x: auto; margin: 6px 0 14px; }
+  svg { width: 100%; height: auto; display: block; min-width: 960px; }
+  .lane { fill: #f5faf7; stroke: #dcebe2; }
+  .proc { fill: #fbfdfc; stroke-width: 2; rx: 12; }
+  .box { fill: #ffffff; stroke: #9cc9b6; stroke-width: 1.4; }
+  .box-o { fill: #fff7ed; stroke: #e5b063; stroke-width: 1.4; }
+  .box-new { fill: #effdf4; stroke: #2f9e6e; stroke-width: 1.6; }
+  .t-title { font-size: 14px; font-weight: 700; fill: #0b3d2e; }
+  .t-sub { font-size: 11.5px; fill: #5f7369; }
+  .t-lbl { font-size: 11px; fill: #6b7c73; }
+  .layer-lbl { font-size: 12px; font-weight: 700; fill: #7b948a; letter-spacing: 2px; }
+  .flow { stroke: #0e7a5f; stroke-width: 2; fill: none; }
+  .flow-o { stroke: #d97706; stroke-width: 2; fill: none; stroke-dasharray: 7 5; }
+  .badge { font-size: 10.5px; font-weight: 700; fill: #fff; }
+  footer { text-align: center; color: #8aa396; font-size: 12px; margin-top: 10px; }
+  @media print { body { background: #fff; padding: 0; } section.card { box-shadow: none; page-break-after: always; } nav.toc { display: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>aiops-sre 架构优化详细设计</h1>
+  <p>承接《架构分析图》19 个优化点 → 15 项设计（D01–D15），含目标架构图、接口与表结构设计、迁移步骤与验收标准</p>
+</header>
+
+<nav class="toc">
+  <a href="#ch0">0 目标架构</a>
+  <a class="p0" href="#ch1">P0 数据可靠性（D01–D04）</a>
+  <a class="p1" href="#ch2">P1 代码结构（D05–D08）</a>
+  <a class="p2" href="#ch3">P2 引擎与口径（D09–D12）</a>
+  <a class="p3" href="#ch4">P3 规模化（D13–D15）</a>
+  <a href="#ch5">5 实施排期</a>
+</nav>
+
+<!-- ==================== 第 0 章 ==================== -->
+<section class="card" id="ch0">
+  <h2>0. 目标架构总览</h2>
+  <div class="sub">终态：web / worker 双进程 + 可靠数据管道 + 注册表式代码结构。改造分四个优先级批次推进，每批可独立上线、独立回滚。</div>
+  <div class="svg-box">
+  <svg viewBox="0 0 1240 900" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="da" markerWidth="11" markerHeight="11" refX="8.5" refY="3.2" orient="auto" markerUnits="userSpaceOnUse">
+        <path d="M0,0 L9,3.2 L0,6.4 Z" fill="#0e7a5f"/>
+      </marker>
+      <marker id="dao" markerWidth="11" markerHeight="11" refX="8.5" refY="3.2" orient="auto" markerUnits="userSpaceOnUse">
+        <path d="M0,0 L9,3.2 L0,6.4 Z" fill="#d97706"/>
+      </marker>
+    </defs>
+
+    <!-- ops-web 进程 -->
+    <rect class="proc" x="40" y="40" width="560" height="440" rx="12" fill="#fbfdfc" stroke="#0e7a5f"/>
+    <text class="t-title" x="62" y="72">ops-web（server.py --role=web）</text>
+    <rect class="box" x="70" y="92" width="500" height="64" rx="8"/>
+    <text class="t-title" x="320" y="118" text-anchor="middle" font-size="13">HTTP 线程池（BoundedSemaphore 限流 · 429）</text>
+    <text class="t-sub" x="320" y="140" text-anchor="middle">D13：并发上限 64，超出快速拒绝</text>
+    <rect class="box" x="70" y="170" width="240" height="78" rx="8"/>
+    <text class="t-title" x="190" y="197" text-anchor="middle" font-size="13">api.py 路由表</text>
+    <text class="t-sub" x="190" y="217" text-anchor="middle">@route 装饰器 → ROUTES 注册表</text>
+    <text class="t-sub" x="190" y="235" text-anchor="middle">D06：替代 63 个 if-elif</text>
+    <rect class="box" x="330" y="170" width="240" height="78" rx="8"/>
+    <text class="t-title" x="450" y="197" text-anchor="middle" font-size="13">AppContext（dataclass）</text>
+    <text class="t-sub" x="450" y="217" text-anchor="middle">D07：显式依赖注入</text>
+    <text class="t-sub" x="450" y="235" text-anchor="middle">替代 api.APP 全局字典</text>
+    <rect class="box" x="70" y="264" width="240" height="78" rx="8"/>
+    <text class="t-title" x="190" y="291" text-anchor="middle" font-size="13">service/views/ 包</text>
+    <text class="t-sub" x="190" y="311" text-anchor="middle">REGISTRY 注册表路由</text>
+    <text class="t-sub" x="190" y="329" text-anchor="middle">D05：builders/ 按 module 拆分</text>
+    <rect class="box" x="330" y="264" width="240" height="78" rx="8"/>
+    <text class="t-title" x="450" y="291" text-anchor="middle" font-size="13">菜单单一声明源</text>
+    <text class="t-sub" x="450" y="311" text-anchor="middle">MENU_DEF → 自动派生四表</text>
+    <text class="t-sub" x="450" y="329" text-anchor="middle">D08</text>
+    <rect class="box" x="70" y="358" width="500" height="64" rx="8"/>
+    <text class="t-title" x="320" y="384" text-anchor="middle" font-size="13">FeatureGate 功能开关拦截（D15）</text>
+    <text class="t-sub" x="320" y="406" text-anchor="middle">views.build 与路由匹配前统一检查 enable_* 配置</text>
+    <text class="t-sub" x="62" y="462">只承载 HTTP 请求处理；不运行任何后台周期任务</text>
+
+    <!-- ops-worker 进程 -->
+    <rect class="proc" x="640" y="40" width="560" height="440" rx="12" fill="#fbfdfc" stroke="#2563eb"/>
+    <text class="t-title" x="662" y="72" fill="#1e40af">ops-worker（server.py --role=worker）</text>
+    <rect class="box" x="670" y="92" width="500" height="92" rx="8"/>
+    <text class="t-title" x="920" y="118" text-anchor="middle" font-size="13">BackgroundScheduler（20s tick）</text>
+    <text class="t-sub" x="920" y="138" text-anchor="middle">D02：逐任务捕获异常 → errors 计数 + last_error 落日志</text>
+    <text class="t-sub" x="920" y="156" text-anchor="middle">jobs：engine.evaluate_all / lake.snapshot_all / cmdb.auto_discover / ext.tick</text>
+    <rect class="box" x="670" y="200" width="240" height="78" rx="8"/>
+    <text class="t-title" x="790" y="227" text-anchor="middle" font-size="13">df-collector / consumer / iceberg</text>
+    <text class="t-sub" x="790" y="247" text-anchor="middle">D03：手动位点提交 + 重试 + DLQ</text>
+    <text class="t-sub" x="790" y="265" text-anchor="middle">D04：CH 幂等写 + 缓冲上限</text>
+    <rect class="box" x="930" y="200" width="240" height="78" rx="8"/>
+    <text class="t-title" x="1050" y="227" text-anchor="middle" font-size="13">WriteBuffer（writer 线程）</text>
+    <text class="t-sub" x="1050" y="247" text-anchor="middle">D10：高频小写合并 batch commit</text>
+    <text class="t-sub" x="1050" y="265" text-anchor="middle">满 200 条或每 2s 提交</text>
+    <rect class="box" x="670" y="294" width="240" height="64" rx="8"/>
+    <text class="t-title" x="790" y="320" text-anchor="middle" font-size="13">EngineAlertAdapter</text>
+    <text class="t-sub" x="790" y="342" text-anchor="middle">D11：firing/resolved 增量写事件表</text>
+    <rect class="box" x="930" y="294" width="240" height="64" rx="8"/>
+    <text class="t-title" x="1050" y="320" text-anchor="middle" font-size="13">IngestRouter（真实采集）</text>
+    <text class="t-sub" x="1050" y="342" text-anchor="middle">D14：/api/ingest/* · realtime 覆盖层</text>
+    <rect class="box" x="670" y="374" width="500" height="64" rx="8"/>
+    <text class="t-title" x="920" y="400" text-anchor="middle" font-size="13">引擎锁外通知（D09）</text>
+    <text class="t-sub" x="920" y="422" text-anchor="middle">evaluate 两阶段：锁内求值收集 → 锁外 notify 分发</text>
+    <text class="t-sub" x="662" y="462" fill="#37536e">通过 runtime_topology 角色化拓扑守护（web 锁 + worker 锁并存）</text>
+
+    <!-- 共享持久层 -->
+    <rect class="lane" x="40" y="530" width="1160" height="150" rx="12"/>
+    <text class="layer-lbl" x="62" y="556">共享持久层（web 读写 / worker 写为主）</text>
+    <rect class="box" x="70" y="572" width="250" height="86" rx="8"/>
+    <text class="t-title" x="195" y="600" text-anchor="middle" font-size="13">SQLite WAL / MySQL 8</text>
+    <text class="t-sub" x="195" y="620" text-anchor="middle">PRAGMA journal_mode=WAL（D10）</text>
+    <text class="t-sub" x="195" y="638" text-anchor="middle">busy_timeout=5000 · 双进程安全</text>
+    <rect class="box-new" x="350" y="572" width="250" height="86" rx="8"/>
+    <text class="t-title" x="475" y="600" text-anchor="middle" font-size="13">alert_events 事件总线表</text>
+    <text class="t-sub" x="475" y="620" text-anchor="middle">D11：统一告警口径（engine/ext/collector）</text>
+    <text class="t-sub" x="475" y="638" text-anchor="middle">处置台 / 分析 / 月报统一读此表</text>
+    <rect class="box-new" x="630" y="572" width="250" height="86" rx="8"/>
+    <text class="t-title" x="755" y="600" text-anchor="middle" font-size="13">lake_bronze / silver / gold 表</text>
+    <text class="t-sub" x="755" y="620" text-anchor="middle">D01：替代 JSON 全量读改写</text>
+    <text class="t-sub" x="755" y="638" text-anchor="middle">retention_days 保留策略 · D12 月报真实历史</text>
+    <rect class="box" x="910" y="572" width="250" height="86" rx="8"/>
+    <text class="t-title" x="1035" y="600" text-anchor="middle" font-size="13">ClickHouse / Kafka / Iceberg</text>
+    <text class="t-sub" x="1035" y="620" text-anchor="middle">ReplacingMergeTree 幂等（D04）</text>
+    <text class="t-sub" x="1035" y="638" text-anchor="middle">dlq_dataflow 死信表（D03）</text>
+
+    <!-- 连线 -->
+    <path class="flow" d="M 320 480 L 320 530" marker-end="url(#da)"/>
+    <text class="t-lbl" x="330" y="510">读写</text>
+    <path class="flow" d="M 920 480 L 920 530" marker-end="url(#da)"/>
+    <text class="t-lbl" x="930" y="510">批量写 / 读</text>
+    <path class="flow-o" d="M 600 130 L 640 130" marker-end="url(#dao)"/>
+    <text class="t-lbl" x="620" y="120" text-anchor="middle">仅 D14 推送入口在 web 侧</text>
+
+    <!-- 前端 -->
+    <rect class="lane" x="40" y="716" width="1160" height="90" rx="12"/>
+    <rect class="box" x="70" y="736" width="500" height="50" rx="8"/>
+    <text class="t-title" x="320" y="766" text-anchor="middle" font-size="13">前端 SPA（不变）+ Ctrl+K 全局命令面板（D15）</text>
+    <rect class="box" x="630" y="736" width="530" height="50" rx="8"/>
+    <text class="t-title" x="895" y="766" text-anchor="middle" font-size="13">CI 流水线：test → pack.sh → dist 产物 → systemd ×2 / compose ×2（D13）</text>
+    <path class="flow" d="M 320 690 L 320 716" marker-end="url(#da)"/>
+    <path class="flow" d="M 895 690 L 895 716" marker-end="url(#da)"/>
+  </svg>
+  </div>
+  <table>
+    <thead><tr><th>批次</th><th>设计</th><th>解决</th><th>改动面</th></tr></thead>
+    <tbody>
+      <tr><td class="p0" style="color:#dc2626;font-weight:700">P0</td><td>D01 Lake 落库 · D02 后台可观测 · D03 Kafka 可靠消费 · D04 CH 幂等写</td><td>数据丢失 / 静默故障（图一 2/3/5/7）</td><td>service/ 内 3 个文件 + DDL</td></tr>
+      <tr><td class="p1" style="color:#d97706;font-weight:700">P1</td><td>D05 views 拆包 · D06 api 路由表 · D07 AppContext · D08 菜单声明源</td><td>维护性热点（图二 5 / 图三 3/4）</td><td>结构重组，行为不变</td></tr>
+      <tr><td class="p2" style="color:#0e7a5f;font-weight:700">P2</td><td>D09 锁外通知 · D10 WAL+写队列 · D11 告警事件总线 · D12 月报真实历史</td><td>吞吐与口径（图一 4/6 / 图二 2/6）</td><td>engine/db + 2 张新表</td></tr>
+      <tr><td class="p3" style="color:#476054;font-weight:700">P3</td><td>D13 双进程+限流+CI · D14 真实采集接入 · D15 命令面板+功能开关+stats 持久化</td><td>规模化前置（图一 1 / 图二 1/3/4 / 图三 1/2/7/8）</td><td>部署形态 + 入口扩展</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ==================== 第 1 章 P0 ==================== -->
+<section class="card" id="ch1">
+  <h2>1. P0 — 数据可靠性（D01–D04）</h2>
+  <div class="sub">原则：先消除"数据丢失不可见、故障不可见"两类风险；全部改动兼容现有 SQLite/MySQL 双后端，失败可回退。</div>
+
+  <!-- D01 -->
+  <div class="design">
+    <div class="design-head"><span class="tag p0">D01</span><b>Lake 存储落库改造（Bronze/Silver/Gold）</b><span class="from">图一问题 5 · 图二问题 6</span></div>
+    <div class="design-body">
+      <h4>问题</h4>
+      <p>lake.py FileRepository._append 每次"读全 JSON → 追加 → [-200:] 截断 → 写回"：IO 随历史线性增长（O(n²) 总量），静默丢历史，且 20s 一次 × 3 租户无文件锁保护并发。</p>
+      <h4>设计：Repository 接口不变，新增 SQLite 为主存储</h4>
+      <pre class="code"><span class="c">-- db/init/01_schema.sql 追加（SQLite/MySQL 双后端同构）</span>
+<span class="k">CREATE TABLE IF NOT EXISTS</span> lake_bronze (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  tenant TEXT NOT NULL,
+  ts TEXT NOT NULL,                 <span class="c">-- 快照时间 YYYY-MM-DD HH:MM:SS</span>
+  payload TEXT NOT NULL,            <span class="c">-- systems JSON（一次快照一行，纯追加）</span>
+  created_at REAL NOT NULL
+);
+<span class="k">CREATE INDEX IF NOT EXISTS</span> idx_bronze_tenant <span class="k">ON</span> lake_bronze(tenant, id);
+
+<span class="k">CREATE TABLE IF NOT EXISTS</span> lake_gold_history (   <span class="c">-- 每日 00:00 归档一行，供月报取历史</span>
+  tenant TEXT NOT NULL, day TEXT NOT NULL,
+  metrics INTEGER, systems INTEGER, alerts INTEGER, abnormal INTEGER,
+  active_alerts INTEGER, avg_health REAL,
+  <span class="k">PRIMARY KEY</span>(tenant, day)
+);</pre>
+      <pre class="code"><span class="c"># service/lake_store.py（新增，复用 db.Repo 连接与锁，不新建连接池）</span>
+<span class="k">class</span> <span class="s">SqliteLakeRepository</span>(Repository):      <span class="c"># 与 FileRepository 同接口，可互换</span>
+    <span class="k">def</span> write_bronze(self, tenant, payload):
+        self.repo._exec(
+            <span class="s">"INSERT INTO lake_bronze(tenant, ts, payload, created_at) VALUES(?,?,?,?)"</span>,
+            (tenant, payload[<span class="s">"ts"</span>], json.dumps(payload, ensure_ascii=False), time.time()))
+
+    <span class="k">def</span> bronze_count(self, tenant):
+        <span class="k">return</span> self.repo._q(<span class="s">"SELECT COUNT(*) c FROM lake_bronze WHERE tenant=?"</span>,
+                                 (tenant,))[0][<span class="s">"c"</span>]
+
+    <span class="k">def</span> purge_expired(self, retention_days=90):   <span class="c"># BackgroundScheduler 每日执行</span>
+        cut = time.time() - retention_days * 86400
+        <span class="k">return</span> self.repo._exec(<span class="s">"DELETE FROM lake_bronze WHERE created_at &lt; ?"</span>, (cut,))</pre>
+      <p><b>Gold 双写</b>：latest 覆盖行（现状 repo.save_gold 保留）+ 每日归档行 lake_gold_history；Silver 并入 bronze 聚合查询（SELECT 后内存聚合），减少一张表。旧 data/lake/*.json 保留为冷备，不再写入。</p>
+      <div class="mig"><h5>迁移步骤</h5><ol>
+        <li>建表（init_schema 幂等补齐，旧库自动加列不迁移数据）；</li>
+        <li>Lake.__init__ 注入 SqliteLakeRepository，首启检测 data/lake/bronze/*.json 存在 → 一次性导入后重命名 .imported；</li>
+        <li>观察一周后删除 FileRepository 写路径（读路径保留用于 .imported 回查）。</li>
+      </ol></div>
+      <div class="acc"><h5>验收</h5><ul>
+        <li>单测：写入 1000 次快照后 bronze_count 精确 1000，单次写入耗时 &lt; 2ms（现状 200 条时约 15ms 且随量增长）；</li>
+        <li>retention 清理后磁盘占用恒定；月报历史月份可从 lake_gold_history 取到真实值（联动 D12）。</li>
+      </ul></div>
+    </div>
+  </div>
+
+  <!-- D02 -->
+  <div class="design">
+    <div class="design-head"><span class="tag p0">D02</span><b>后台任务可观测（BackgroundScheduler）</b><span class="from">图一问题 7 · 图二问题 3</span></div>
+    <div class="design-body">
+      <h4>问题</h4>
+      <p>server.py _background 中 <code>except Exception: pass</code> 吞掉引擎求值、湖快照、CMDB、ext tick 全部异常——任一任务死循环失败都不可见。</p>
+      <h4>设计：具名任务 + 逐任务异常捕获 + 心跳暴露</h4>
+      <pre class="code"><span class="c"># service/scheduler.py（新增）</span>
+<span class="k">class</span> <span class="s">BackgroundScheduler</span>:
+    <span class="k">def</span> __init__(self, jobs, interval=20):
+        self.jobs = jobs                        <span class="c"># [(name, callable), ...] 具名注册</span>
+        self.interval = interval
+        self.stats = {<span class="s">"ticks"</span>: 0, <span class="s">"errors"</span>: 0, <span class="s">"last_error"</span>: <span class="s">""</span>,
+                      <span class="s">"last_tick_ts"</span>: 0.0, <span class="s">"job_errors"</span>: {}, <span class="s">"job_last_ms"</span>: {}}
+
+    <span class="k">def</span> tick(self):
+        <span class="k">for</span> name, fn <span class="k">in</span> self.jobs:
+            t0 = time.time()
+            <span class="k">try</span>:
+                fn()
+                self.stats[<span class="s">"job_errors"</span>][name] = 0
+            <span class="k">except</span> Exception <span class="k">as</span> e:
+                logger.exception(<span class="s">"后台任务 %s 失败"</span>, name)   <span class="c"># 落 server.log</span>
+                self.stats[<span class="s">"errors"</span>] += 1
+                self.stats[<span class="s">"job_errors"</span>][name] = \
+                    self.stats[<span class="s">"job_errors"</span>].get(name, 0) + 1
+                self.stats[<span class="s">"last_error"</span>] = <span class="s">"%s: %s"</span> % (name, e)
+            self.stats[<span class="s">"job_last_ms"</span>][name] = round((time.time() - t0) * 1000)
+        self.stats[<span class="s">"ticks"</span>] += 1
+        self.stats[<span class="s">"last_tick_ts"</span>] = time.time()
+
+<span class="c"># server.py 装配（替换原 _background 函数）</span>
+sched = BackgroundScheduler([
+    (<span class="s">"engine"</span>, eng.evaluate_all),
+    (<span class="s">"lake"</span>, lk.snapshot_all),
+    (<span class="s">"lake_purge"</span>, <span class="k">lambda</span>: lake_store.purge_expired(cfg[<span class="s">"lake_retention_days"</span>])),  <span class="c"># 每日节流</span>
+    (<span class="s">"cmdb_discover"</span>, cmdb_svc.auto_discover_tick),
+    (<span class="s">"ext_tick"</span>, ext_svc.tick),
+], interval=20)</pre>
+      <p><b>暴露链路</b>：stats 并入 dfm.stats → <code>/api/pm/dataflow</code> 返回 → 平台监控「调度任务」视图新增「后台任务健康」区块：每任务错误数 / 最近耗时 / 心跳。心跳超时（now − last_tick_ts &gt; 3×interval）在「组件总览」标红并产生一条自监控告警事件（走 D11 事件总线）。</p>
+      <div class="mig"><h5>迁移步骤</h5><ol>
+        <li>新增 scheduler.py，server.py 装配替换 _background 线程体（外部行为不变）；</li>
+        <li>/api/pm/dataflow 与平台监控视图补字段渲染。</li>
+      </ol></div>
+      <div class="acc"><h5>验收</h5><ul>
+        <li>注入 fake job（raise）后：server.log 出现堆栈、job_errors 计数 +1、其余任务正常执行；</li>
+        <li>kill -STOP worker 进程模拟心跳丢失 → 平台监控 60s 内出现红色心跳超时。</li>
+      </ul></div>
+    </div>
+  </div>
+
+  <!-- D03 -->
+  <div class="design">
+    <div class="design-head"><span class="tag p0">D03</span><b>Kafka 可靠消费（手动位点 + 重试 + 死信）</b><span class="from">图一问题 2</span></div>
+    <div class="design-body">
+      <h4>问题</h4>
+      <p>enable_auto_commit=True 先提交位点后处理：路由/写 CH 异常时消息永久丢失，且无任何记录。</p>
+      <h4>设计：处理成功才提交；失败指数退避重试 3 次，超限落死信表</h4>
+      <div class="svg-box">
+      <svg viewBox="0 0 1240 440" xmlns="http://www.w3.org/2000/svg">
+        <defs><marker id="d3" markerWidth="11" markerHeight="11" refX="8.5" refY="3.2" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L9,3.2 L0,6.4 Z" fill="#0e7a5f"/></marker>
+        <marker id="d3o" markerWidth="11" markerHeight="11" refX="8.5" refY="3.2" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L9,3.2 L0,6.4 Z" fill="#d97706"/></marker></defs>
+        <rect class="box" x="50" y="60" width="200" height="80" rx="8"/>
+        <text class="t-title" x="150" y="92" text-anchor="middle" font-size="13">poll(batch=200)</text>
+        <text class="t-sub" x="150" y="114" text-anchor="middle">enable_auto_commit=False</text>
+        <rect class="box" x="320" y="60" width="220" height="80" rx="8"/>
+        <text class="t-title" x="430" y="92" text-anchor="middle" font-size="13">逐条 _try_route</text>
+        <text class="t-sub" x="430" y="114" text-anchor="middle">路由到 CH 缓冲（D04 幂等）</text>
+        <rect class="box" x="620" y="60" width="220" height="80" rx="8"/>
+        <text class="t-title" x="730" y="92" text-anchor="middle" font-size="13">retry_q（内存）</text>
+        <text class="t-sub" x="730" y="114" text-anchor="middle">退避 1s / 2s / 4s 重试</text>
+        <rect class="box" x="910" y="60" width="260" height="80" rx="8"/>
+        <text class="t-title" x="1040" y="92" text-anchor="middle" font-size="13">dlq_dataflow 死信表</text>
+        <text class="t-sub" x="1040" y="114" text-anchor="middle">topic + payload + attempts 落库</text>
+        <rect class="box" x="320" y="220" width="220" height="70" rx="8"/>
+        <text class="t-title" x="430" y="248" text-anchor="middle" font-size="13">全部处理成功 且 retry_q 空</text>
+        <text class="t-sub" x="430" y="270" text-anchor="middle">才 consumer.commit()</text>
+        <rect class="box" x="620" y="220" width="220" height="70" rx="8"/>
+        <text class="t-title" x="730" y="248" text-anchor="middle" font-size="13">worker 崩溃恢复</text>
+        <text class="t-sub" x="730" y="270" text-anchor="middle">未 commit → Kafka 重投（至少一次）</text>
+        <rect class="box" x="50" y="330" width="1120" height="60" rx="8"/>
+        <text class="t-sub" x="610" y="355" text-anchor="middle">语义从「至多一次（会丢）」→「至少一次 + D04 幂等去重 = 恰好一次效果」</text>
+        <text class="t-sub" x="610" y="373" text-anchor="middle">DLQ 观测：pm 视图展示死信计数，支持人工「重放」动作（从 dlq 表读回重投）</text>
+        <path class="flow" d="M 250 100 L 320 100" marker-end="url(#d3)"/>
+        <path class="flow-o" d="M 540 100 L 620 100" marker-end="url(#d3o)"/>
+        <text class="t-lbl" x="580" y="90" text-anchor="middle">失败</text>
+        <path class="flow-o" d="M 840 100 L 910 100" marker-end="url(#d3o)"/>
+        <text class="t-lbl" x="875" y="90" text-anchor="middle">3 次失败</text>
+        <path class="flow" d="M 730 140 L 730 180 L 430 180 L 430 220" marker-end="url(#d3)"/>
+        <text class="t-lbl" x="580" y="175" text-anchor="middle">重试成功回主线</text>
+        <path class="flow" d="M 430 140 L 430 220" marker-end="url(#d3)"/>
+        <text class="t-lbl" x="440" y="185">成功</text>
+        <path class="flow-o" d="M 840 255 L 910 100" marker-end="url(#d3o)"/>
+      </svg>
+      </div>
+      <pre class="code"><span class="c"># dataflow.py _consume_loop 核心改造</span>
+consumer = KafkaConsumer(..., enable_auto_commit=<span class="k">False</span>,
+                         consumer_timeout_ms=500)
+retry_q = deque()                      <span class="c"># (attempt, topic, ev)</span>
+<span class="k">while not</span> self._stop.is_set():
+    msgs = consumer.poll(timeout_ms=1000, max_records=200)
+    batch = [(m.topic, m.value) <span class="k">for</span> records <span class="k">in</span> msgs.values() <span class="k">for</span> m <span class="k">in</span> records]
+    <span class="k">for</span> topic, ev <span class="k">in</span> batch:
+        <span class="k">if not</span> self._try_route(topic, ev):
+            retry_q.append((0, topic, ev))
+    self._drain_retry(retry_q)         <span class="c"># 退避重试，超限 INSERT dlq_dataflow</span>
+    <span class="k">if</span> batch <span class="k">and not</span> retry_q:
+        consumer.commit()               <span class="c"># 处理全部成功才提交位点</span></pre>
+      <div class="mig"><h5>迁移步骤</h5><ol>
+        <li>建 dlq_dataflow 表；</li>
+        <li>_consume_loop 按上图改造（Kafka 缺失环境不生效，零回归风险）；</li>
+        <li>pm 视图补死信计数 + 重放按钮。</li>
+      </ol></div>
+      <div class="acc"><h5>验收</h5><ul>
+        <li>集成测试：mock consumer 注入 3 条坏消息 + 97 条好消息 → 97 条入库、3 条进 DLQ、commit 仅执行一次；</li>
+        <li>重放动作后坏消息修复可重新入库。</li>
+      </ul></div>
+    </div>
+  </div>
+
+  <!-- D04 -->
+  <div class="design">
+    <div class="design-head"><span class="tag p0">D04</span><b>ClickHouse 幂等写与缓冲上限</b><span class="from">图一问题 3</span></div>
+    <div class="design-body">
+      <h4>问题</h4>
+      <p>_flush_ch 失败后 <code>self._ch_batch.extend(batch)</code> 无上限回退：CH 长期不可用时内存无限膨胀，且恢复后重试导致重复行。</p>
+      <h4>设计</h4>
+      <pre class="code"><span class="c"># 1) 表引擎换 ReplacingMergeTree，新增 event_id 去重键（重试幂等）</span>
+<span class="k">CREATE TABLE IF NOT EXISTS</span> metrics (
+  event_id String,              <span class="c">-- sha1(tenant|system|ts|metric) 前 16 位</span>
+  ts Int64, tenant String, system String, dept String,
+  metric String, value Float64, status String, health Float64
+) ENGINE = ReplacingMergeTree(ts)
+  ORDER BY (tenant, system, event_id);
+
+<span class="c"># 2) 查询侧去重（分析接口统一封装）</span>
+<span class="k">SELECT</span> ... <span class="k">FROM</span> metrics <span class="k">FINAL WHERE</span> tenant = ?;
+
+<span class="c"># 3) 缓冲上限：超出即丢弃计数，不再无上限回退</span>
+MAX_BUFFER = 5000
+<span class="k">def</span> _take_batch(self):
+    <span class="k">with</span> self._ch_batch_lock:
+        batch, overflow = self._ch_batch[:MAX_BUFFER], self._ch_batch[MAX_BUFFER:]
+        self._ch_batch = []
+    <span class="k">if</span> overflow:
+        self.stats[<span class="s">"dropped"</span>] += len(overflow)      <span class="c"># pm 视图可见</span>
+    <span class="k">return</span> batch
+
+<span class="c"># 4) flush 失败：有限回退（最多回退 1 批），二次失败走 D03 retry_q / DLQ</span></pre>
+      <div class="mig"><h5>迁移步骤</h5><ol>
+        <li>_ensure_ch_schema 幂等升级（检测旧表 → CREATE new + INSERT SELECT 迁移 → RENAME，或首次部署新库直接建新结构）；</li>
+        <li>_route_to_ch 生成 event_id；缓冲改 _take_batch；</li>
+        <li>现有 CH 查询封装加 FINAL。</li>
+      </ol></div>
+      <div class="acc"><h5>验收</h5><ul>
+        <li>注入 flush 失败 2 次后恢复：同 event_id 不产生重复行（SELECT FINAL 计数不变）；</li>
+        <li>压测 10 万条注入，缓冲峰值 ≤ 5000，dropped 计数与实际丢弃一致。</li>
+      </ul></div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 第 2 章 P1 ==================== -->
+<section class="card" id="ch2">
+  <h2>2. P1 — 代码结构（D05–D08）</h2>
+  <div class="sub">原则：结构重组、行为不变；每步以「视图遍历 100 组合 0 异常 + 前端 jsdom 断言」为回归门禁，分批小步走。</div>
+
+  <!-- D05 -->
+  <div class="design">
+    <div class="design-head"><span class="tag p1">D05</span><b>views.py 拆包 + 注册表路由</b><span class="from">图三问题 4/6</span></div>
+    <div class="design-body">
+      <h4>目标结构</h4>
+      <pre class="tree">service/views/
+├── __init__.py        # ViewFactory 薄壳（build/兼容 re-export，&lt;200 行）
+├── registry.py        # REGISTRY: {(module, sub): builder} 注册表
+├── context.py         # ViewContext(store/iam/engine/lake/repo/cmdb/ext/params)
+├── base.py            # 公共工具迁移：_ch_client/_health_level/_qval/_status_color...
+└── builders/
+    ├── workbench.py   # 原 v_workbench_*
+    ├── health.py
+    ├── alert.py       # 告警 8 视图
+    ├── log.py
+    ├── metric.py
+    ├── cmdb.py
+    ├── sre.py
+    ├── screen.py
+    ├── report.py
+    └── sysadmin.py</pre>
+      <h4>核心设计：注册表替代 getattr 反射，builder 收窄依赖</h4>
+      <pre class="code"><span class="c"># builders/alert.py —— 签名统一 (ctx, username, tenant, key)，ctx 即依赖清单</span>
+<span class="k">def</span> alert_console(ctx, username, tenant, key):
+    <span class="k">return</span> {<span class="s">"title"</span>: <span class="s">"告警处置台"</span>, ...}
+
+<span class="k">def</span> register(reg):
+    reg[(<span class="s">"alert"</span>, <span class="s">"console"</span>)] = alert_console
+    reg[(<span class="s">"alert"</span>, <span class="s">"rule"</span>)]   = alert_rule
+    ...
+
+<span class="c"># registry.py —— 显式导入替代魔法反射，IDE 可跳转/可 grep</span>
+<span class="k">from</span> service.views.builders <span class="k">import</span> (workbench, health, alert, log, metric,
+                                    cmdb, sre, screen, report, sysadmin)
+REGISTRY = {}
+<span class="k">for</span> m <span class="k">in</span> (workbench, health, alert, log, metric, cmdb, sre, screen, report, sysadmin):
+    m.register(REGISTRY)
+
+<span class="c"># ViewFactory.build 核心改为查表（build 前置分支保留：report/charts、frame、health、console 型）</span>
+fn = REGISTRY.get((module, sub))
+<span class="k">if</span> fn <span class="k">is None</span>:
+    <span class="k">return</span> self._empty(module, sub)
+v = fn(ViewContext(self, params), username, tenant_id, <span class="s">"%s/%s"</span> % (module, sub))
+
+<span class="c"># report_chart_groups 同步改查 REGISTRY（复用同一注册表，报表聚合不再 getattr）</span></pre>
+      <div class="mig"><h5>迁移步骤（4 批，每批一个 PR，随跑随验）</h5><ol>
+        <li>批1：建包骨架 + base.py 工具迁移 + REGISTRY 空表；views.py 保留原 v_ 方法；</li>
+        <li>批2：迁移 alert + log（最大视图组，约 15 个 builder）；</li>
+        <li>批3：迁移 metric + report + screen + workbench + health；</li>
+        <li>批4：迁移 cmdb + sre + sysadmin；删除 views.py 旧体（保留 from service.views import ViewFactory 入口签名不变）。</li>
+      </ol></div>
+      <div class="acc"><h5>验收</h5><ul>
+        <li>每批跑「全菜单 × 4 角色」遍历脚本：0 异常、0 视图 diff（序列化 JSON 与拆分前逐字节对比）；</li>
+        <li>report_chart_groups 输出 24 张图表集合不变；旧 import 路径（from service import views; views.ViewFactory）全部可用。</li>
+      </ul></div>
+    </div>
+  </div>
+
+  <!-- D06 -->
+  <div class="design">
+    <div class="design-head"><span class="tag p1">D06</span><b>api.py 装饰器路由表</b><span class="from">图三问题 4</span></div>
+    <div class="design-body">
+      <h4>核心设计</h4>
+      <pre class="code"><span class="c"># service/api_routes.py（新增）</span>
+ROUTES = {}   <span class="c"># (method, pattern) -> RouteSpec；pattern 支持 * 尾通配</span>
+
+<span class="k">class</span> <span class="s">RouteSpec</span>:
+    <span class="k">def</span> __init__(self, handler, auth=True, perm=None):
+        self.handler, self.auth, self.perm = handler, auth, perm
+
+<span class="k">def</span> route(method, pattern, auth=True, perm=None):
+    <span class="k">def</span> deco(fn):
+        ROUTES[(method, pattern)] = RouteSpec(fn, auth, perm)
+        <span class="k">return</span> fn
+    <span class="k">return</span> deco
+
+<span class="c"># handler 签名统一 (ctx, req) -> Response；perm 声明化，路由层统一鉴权</span>
+<span class="k">@route</span>(<span class="s">"GET"</span>, <span class="s">"/api/health"</span>, auth=<span class="k">False</span>)
+<span class="k">def</span> health(ctx, req):
+    <span class="k">return</span> Json(200, {<span class="s">"status"</span>: <span class="s">"ok"</span>})
+
+<span class="k">@route</span>(<span class="s">"GET"</span>, <span class="s">"/api/share/*"</span>, auth=<span class="k">False</span>)
+<span class="k">def</span> share_resolve(ctx, req):
+    token = req.segment(2)                      <span class="c"># /api/share/{token}</span>
+    ...
+
+<span class="c"># 精确优先、通配兜底；命中即统一走：鉴权 → FeatureGate(D15) → handler</span>
+<span class="k">def</span> match_route(method, path):
+    spec = ROUTES.get((method, path))
+    <span class="k">if</span> spec: <span class="k">return</span> spec, ()
+    <span class="k">for</span> (m, pat), s <span class="k">in</span> ROUTES.items():
+        <span class="k">if</span> m == method <span class="k">and</span> pat.endswith(<span class="s">"/*"</span>) <span class="k">and</span> path.startswith(pat[:-1]):
+            <span class="k">return</span> s, (path[len(pat)-1:],)
+
+<span class="c"># api.py do_GET/do_POST 收敛为</span>
+spec = match_route(<span class="s">"GET"</span>, path)
+<span class="k">if</span> spec: <span class="k">return</span> dispatch(ctx, self, spec)      <span class="c"># 鉴权+开关+调用</span>
+<span class="k">return</span> self._legacy_get(path, qs)             <span class="c"># 过渡期：未迁移路径回退旧 if-elif</span></pre>
+      <div class="mig"><h5>迁移步骤</h5><ol>
+        <li>建 api_routes.py，先迁 10 条高频只读接口（/api/me、/api/view、/api/ext/report/charts…）验证框架；</li>
+        <li>按域分 5 批迁移（告警 / 日志指标 / cmdb / sre / sysadmin），每批删除对应旧 if-elif 分支；</li>
+        <li>legacy 分支清零后删除 _legacy_get，Handler 收敛至 300 行内。</li>
+      </ol></div>
+      <div class="acc"><h5>验收</h5><ul>
+        <li>全量 API 冒烟脚本（登录→遍历→动作）通过；每条路由可打印路由表清单（/api/debug/routes，仅 admin）核数：迁移前后接口行为一致；</li>
+        <li>perm 声明化后，权限点与 MENU_FLAT 能力表自动比对，缺权限声明的路由在 CI 报警。</li>
+      </ul></div>
+    </div>
+  </div>
+
+  <!-- D07 -->
+  <div class="design">
+    <div class="design-head"><span class="tag p1">D07</span><b>AppContext 显式上下文</b><span class="from">图三问题 3</span></div>
+    <div class="design-body">
+      <h4>核心设计</h4>
+      <pre class="code"><span class="c"># service/context.py（新增）——依赖即字段，可 dataclasses.replace 局部替换</span>
+<span class="k">@dataclass</span>
+<span class="k">class</span> <span class="s">AppContext</span>:
+    store: D.DataStore
+    iam: iam.IAM
+    factory: ViewFactory
+    engine: engine.AlertEngine
+    tickets: ticket.TicketWorkflow
+    lake: lake.Lake
+    notify: notify.NotifyService
+    repo: db.Repo
+    dataflow: DataFlowManager
+    cmdb: CMDBService
+    ext: PlatformService
+    web_dir: str
+
+<span class="c"># server.py 装配</span>
+ctx = AppContext(store=store, iam=iam_svc, factory=factory, ...)
+api.ACTIVE_CTX = ctx
+<span class="c"># 兼容期：api.APP 改为 ctx.__dict__ 视图（旧代码 api.APP["store"] 继续可用），
+# grep 掉所有 api.APP[...] 引用后删除兼容属性。</span>
+
+<span class="c"># 单测不再需要起服务</span>
+<span class="k">def</span> test_share_resolve_revoked_token():
+    ctx = make_fake_ctx()                        <span class="c"># 内存 repo + stub 服务</span>
+    assert share_resolve(ctx, fake_req(<span class="s">"/api/share/dead"</span>)).status == 404</pre>
+      <div class="mig"><h5>迁移步骤</h5><ol>
+        <li>建 context.py + server.py 装配 ctx；api.APP 保留为兼容视图；</li>
+        <li>随 D06 每批迁移把 handler 内 api.APP 引用改 ctx 参数；</li>
+        <li>grep 清零后删兼容属性，tests/ 增加 make_fake_ctx 工厂。</li>
+      </ol></div>
+      <div class="acc"><h5>验收</h5><ul>
+        <li>grep -r "api.APP" code/ 结果为 0；</li>
+        <li>≥ 20 个原需起服务的 handler 单测改造为纯 ctx 单测，测试启动时间从 ~8s 降至 &lt;1s。</li>
+      </ul></div>
+    </div>
+  </div>
+
+  <!-- D08 -->
+  <div class="design">
+    <div class="design-head"><span class="tag p1">D08</span><b>菜单单一声明源</b><span class="from">图二问题 5</span></div>
+    <div class="design-body">
+      <h4>核心设计：一处声明，四处自动派生（外部 import 名不变）</h4>
+      <pre class="code"><span class="c"># service/iam_menu.py（新增，iam.py re-export 保持兼容）</span>
+<span class="k">@dataclass</span>(frozen=<span class="k">True</span>)
+<span class="k">class</span> <span class="s">SubMenu</span>:
+    key: str
+    title: str
+    perm: str
+    merges: tuple = ()            <span class="c"># 被合并进本入口的旧地址（自动生成别名）</span>
+
+<span class="k">@dataclass</span>(frozen=<span class="k">True</span>)
+<span class="k">class</span> <span class="s">Module</span>:
+    key: str; title: str; icon: str
+    subs: tuple
+
+MENU_DEF = (
+    Module(<span class="s">"workbench"</span>, <span class="s">"工作台"</span>, <span class="s">"workbench"</span>,
+           (SubMenu(<span class="s">"overview"</span>, <span class="s">"运维总览"</span>, <span class="s">"workbench:view"</span>),)),
+    Module(<span class="s">"alert"</span>, <span class="s">"告警管理"</span>, <span class="s">"alert"</span>, (
+        SubMenu(<span class="s">"console"</span>, <span class="s">"告警处置台"</span>, <span class="s">"alert:list"</span>, merges=(<span class="s">"alert/list"</span>,)),
+        SubMenu(<span class="s">"rule"</span>, <span class="s">"告警规则"</span>, <span class="s">"alert:rule"</span>),
+        ...)),
+    ...
+)
+
+<span class="k">def</span> derive():
+    menu, aliases, flat, sections = [], {}, {}, {}
+    <span class="k">for</span> m <span class="k">in</span> MENU_DEF:
+        <span class="k">for</span> s <span class="k">in</span> m.subs:
+            target = <span class="s">"%s/%s"</span> % (m.key, s.key)
+            keys = [target, *s.merges]
+            sections[target] = keys
+            aliases.update({k: target <span class="k">for</span> k <span class="k">in</span> keys[1:]})
+            flat[s.perm] = (m.key, s.key, s.title)
+        menu.append({<span class="s">"key"</span>: m.key, <span class="s">"title"</span>: m.title, <span class="s">"icon"</span>: m.icon,
+                     <span class="s">"sub"</span>: [{<span class="s">"key"</span>: s.key, <span class="s">"title"</span>: s.title, <span class="s">"perm"</span>: s.perm}
+                                <span class="k">for</span> s <span class="k">in</span> m.subs]})
+    <span class="k">return</span> menu, aliases, flat, sections
+
+MENU, MENU_ALIASES, MENU_FLAT, MENU_SECTIONS = derive()
+
+<span class="c"># CI 防护：断言别名目标全部存在、perm 全部被 ROLE_PERMS 覆盖（新增/漏配直接失败）</span>
+<span class="k">def</span> assert_menu_consistency():
+    <span class="k">for</span> alias, target <span class="k">in</span> MENU_ALIASES.items():
+        <span class="k">assert</span> target <span class="k">in</span> MENU_SECTIONS, alias
+    <span class="k">assert</span> <span class="k">set</span>(MENU_FLAT) &lt;= all_declared_perms()</pre>
+      <div class="mig"><h5>迁移步骤</h5><ol>
+        <li>写脚本从现有 MENU 手工转 MENU_DEF（一次性，逐模块核对 merges）；</li>
+        <li>iam.py 改为 re-export derive 结果（import 路径不变）；</li>
+        <li>assert_menu_consistency 加入 CI（unittest discover 即覆盖）。</li>
+      </ol></div>
+      <div class="acc"><h5>验收</h5><ul>
+        <li>derive 输出与改造前 MENU/MENU_ALIASES/MENU_FLAT 逐项相等（写一次性对拍单测）；</li>
+        <li>新增菜单只改 MENU_DEF 一处，菜单一致性断言通过。</li>
+      </ul></div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 第 3 章 P2 ==================== -->
+<section class="card" id="ch3">
+  <h2>3. P2 — 引擎与口径（D09–D12）</h2>
+  <div class="sub">原则：不动前端契约；引擎内部时序解耦、DB 写路径提速、告警与报表口径归一。</div>
+
+  <!-- D09 -->
+  <div class="design">
+    <div class="design-head"><span class="tag p2">D09</span><b>引擎求值与通知分发解耦</b><span class="from">图一问题 4</span></div>
+    <div class="design-body">
+      <pre class="code"><span class="c"># engine.py evaluate 拆两阶段：锁内只做求值与状态机，锁外分发</span>
+<span class="k">def</span> evaluate(self, tenant_id):
+    <span class="k">with</span> self.lock:
+        newly_fired = self._evaluate_locked(tenant_id)   <span class="c"># 纯内存求值，无 IO</span>
+    <span class="c"># —— 以下在锁外：慢通知不阻塞下一轮求值/其他租户 ——</span>
+    <span class="k">if</span> self.notify <span class="k">and</span> newly_fired:
+        <span class="k">try</span>:
+            self.notify.on_alert(tenant_id, newly_fired)
+            <span class="k">for</span> a <span class="k">in</span> newly_fired:
+                self._emit_event(a, <span class="s">"firing"</span>)          <span class="c"># → D11 事件总线（走 WriteBuffer）</span>
+        <span class="k">except</span> Exception:
+            logger.exception(<span class="s">"告警通知/事件落库失败(不阻塞求值)"</span>)
+    <span class="k">return</span> ...</pre>
+      <p>补充：resolved 状态变更同样经 _emit_event 落事件表；通知失败不回滚告警状态（可接受：事件表已有记录，通知可重发）。</p>
+      <div class="acc"><h5>验收</h5><ul>
+        <li>mock notify.on_alert sleep(5s)：求值周期仍稳定 20s（现状会被拖到 ~25s+ 且阻塞 active_alerts 读取）；</li>
+        <li>通知抛异常时引擎 stats 正常递增，事件表仍有 firing 记录。</li>
+      </ul></div>
+    </div>
+  </div>
+
+  <!-- D10 -->
+  <div class="design">
+    <div class="design-head"><span class="tag p2">D10</span><b>SQLite WAL + 高频写队列</b><span class="from">图一问题 6</span></div>
+    <div class="design-body">
+      <h4>设计一：连接参数（一行收益）</h4>
+      <pre class="code"><span class="c"># db.py _connect_sqlite</span>
+self.conn.execute(<span class="s">"PRAGMA journal_mode=WAL"</span>)       <span class="c"># 读写不互斥，web 读不再被写阻塞</span>
+self.conn.execute(<span class="s">"PRAGMA synchronous=NORMAL"</span>)    <span class="c"># WAL 下安全且快</span>
+self.conn.execute(<span class="s">"PRAGMA busy_timeout=5000"</span>)</pre>
+      <h4>设计二：WriteBuffer 合并高频小写（审计 / 指标样本 / 事件总线共用）</h4>
+      <pre class="code"><span class="c"># service/write_buffer.py（新增，仅 worker 进程持有）</span>
+<span class="k">class</span> <span class="s">WriteBuffer</span>:
+    <span class="k">def</span> __init__(self, repo, flush_interval=2.0, batch_size=200, max_q=10000):
+        self.q = deque(); self._cv = threading.Condition()
+        self.dropped = 0
+        threading.Thread(target=self._writer, daemon=<span class="k">True</span>).start()
+
+    <span class="k">def</span> append(self, sql, params):
+        <span class="k">with</span> self._cv:
+            <span class="k">if</span> len(self.q) &gt;= self.max_q:        <span class="c"># 上限保护：宁可丢弃并计数</span>
+                self.dropped += 1
+                <span class="k">return</span>
+            self.q.append((sql, params)); self._cv.notify()
+
+    <span class="k">def</span> _writer(self):
+        <span class="k">while</span> <span class="k">True</span>:
+            <span class="k">with</span> self._cv:
+                self._cv.wait(timeout=self.flush_interval)
+                batch, self.q = list(self.q), deque()
+            <span class="k">if not</span> batch: <span class="k">continue</span>
+            <span class="k">try</span>:
+                <span class="k">with</span> self.repo.transaction():
+                    <span class="k">for</span> sql, p <span class="k">in</span> batch:
+                        self.repo._exec(sql, p)         <span class="c"># 单事务批量提交</span>
+            <span class="k">except</span> Exception:
+                logger.exception(<span class="s">"批量写失败(回退逐条重试)"</span>)
+                <span class="k">for</span> sql, p <span class="k">in</span> batch[:50]:   <span class="c"># 有限重试，其余计数丢弃</span>
+                    <span class="k">try</span>: self.repo._exec(sql, p)
+                    <span class="k">except</span> Exception: self.dropped += 1</pre>
+      <p>调用方：add_audit（审计）、ext 指标样本、D01 lake_bronze、D11 事件写入统一走 buffer。<b>读己之写</b>场景（写后立刻查）不走 buffer，保持原路径。</p>
+      <div class="mig"><h5>迁移步骤</h5><ol>
+        <li>PRAGMA 三行先上（风险最低，立即收益）；</li>
+        <li>WriteBuffer 接入审计与指标样本两个高频点；</li>
+        <li>压测对比后决定是否扩大接入面。</li>
+      </ol></div>
+      <div class="acc"><h5>验收</h5><ul>
+        <li>基准：100 并发 GET /api/view + 后台每秒 200 条写，P99 延迟对比改造前下降 ≥ 40%；</li>
+        <li>kill worker 后 2s 内未 flush 的 buffer 数据丢失量 ≤ batch_size（可接受范围，审计补：重要写不走 buffer）。</li>
+      </ul></div>
+    </div>
+  </div>
+
+  <!-- D11 -->
+  <div class="design">
+    <div class="design-head"><span class="tag p2">D11</span><b>统一告警事件总线</b><span class="from">图二问题 2</span></div>
+    <div class="design-body">
+      <h4>问题</h4>
+      <p>engine 内存 alerts 与 ext_alert_events 真实事件是两条链：处置台/告警分析取数口径易混；engine 重启后 firing 状态虽可重建，但历史轨迹无表可查。</p>
+      <h4>设计：一张事件表，三个写入端，N 个读取端</h4>
+      <div class="svg-box">
+      <svg viewBox="0 0 1240 400" xmlns="http://www.w3.org/2000/svg">
+        <defs><marker id="d11" markerWidth="11" markerHeight="11" refX="8.5" refY="3.2" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L9,3.2 L0,6.4 Z" fill="#0e7a5f"/></marker></defs>
+        <rect class="box" x="60" y="50" width="300" height="90" rx="8"/>
+        <text class="t-title" x="210" y="82" text-anchor="middle" font-size="13">EngineAlertAdapter</text>
+        <text class="t-sub" x="210" y="104" text-anchor="middle">D09 锁外增量：firing / resolved</text>
+        <text class="t-sub" x="210" y="122" text-anchor="middle">source="engine"</text>
+        <rect class="box" x="60" y="180" width="300" height="90" rx="8"/>
+        <text class="t-title" x="210" y="212" text-anchor="middle" font-size="13">外部推送</text>
+        <text class="t-sub" x="210" y="234" text-anchor="middle">/api/ext/public/push</text>
+        <text class="t-sub" x="210" y="252" text-anchor="middle">source="ext_push"</text>
+        <rect class="box" x="60" y="310" width="300" height="70" rx="8"/>
+        <text class="t-title" x="210" y="340" text-anchor="middle" font-size="13">collector 异常事件</text>
+        <text class="t-sub" x="210" y="360" text-anchor="middle">source="collector"</text>
+        <rect class="box-new" x="480" y="120" width="300" height="190" rx="10"/>
+        <text class="t-title" x="630" y="152" text-anchor="middle">alert_events</text>
+        <text class="t-sub" x="630" y="176" text-anchor="middle">id / tenant / source / rule_id / level</text>
+        <text class="t-sub" x="630" y="196" text-anchor="middle">system / dept / status / value</text>
+        <text class="t-sub" x="630" y="216" text-anchor="middle">first_seen / last_seen / payload</text>
+        <text class="t-sub" x="630" y="236" text-anchor="middle">INDEX (tenant, status, level)</text>
+        <text class="t-sub" x="630" y="256" text-anchor="middle">写入统一走 D10 WriteBuffer</text>
+        <text class="t-sub" x="630" y="276" text-anchor="middle">resolved 后保留 N 天供追溯</text>
+        <rect class="box" x="900" y="50" width="280" height="80" rx="8"/>
+        <text class="t-title" x="1040" y="78" text-anchor="middle" font-size="13">告警处置台 / 告警分析</text>
+        <text class="t-sub" x="1040" y="100" text-anchor="middle">SELECT 事件表（口径唯一）</text>
+        <rect class="box" x="900" y="160" width="280" height="80" rx="8"/>
+        <text class="t-title" x="1040" y="188" text-anchor="middle" font-size="13">月报 / 报表中心</text>
+        <text class="t-sub" x="1040" y="210" text-anchor="middle">按月聚合事件表 + lake_gold_history</text>
+        <rect class="box" x="900" y="270" width="280" height="80" rx="8"/>
+        <text class="t-title" x="1040" y="298" text-anchor="middle" font-size="13">engine.active_alerts 热缓存</text>
+        <text class="t-sub" x="1040" y="320" text-anchor="middle">保留内存态供 20s 求值去重（虚线）</text>
+        <path class="flow" d="M 360 95 L 480 170" marker-end="url(#d11)"/>
+        <path class="flow" d="M 360 225 L 480 215" marker-end="url(#d11)"/>
+        <path class="flow" d="M 360 345 L 480 260" marker-end="url(#d11)"/>
+        <path class="flow" d="M 780 160 L 900 90" marker-end="url(#d11)"/>
+        <path class="flow" d="M 780 215 L 900 200" marker-end="url(#d11)"/>
+        <path class="flow-o" d="M 780 270 L 900 310" marker-end="url(#d11)"/>
+        <text class="t-lbl" x="840" y="300" text-anchor="middle">仅缓存</text>
+      </svg>
+      </div>
+      <pre class="code"><span class="k">CREATE TABLE IF NOT EXISTS</span> alert_events (
+  id TEXT PRIMARY KEY,               <span class="c">-- ALT-xxx（engine）或 EXT-xxx（推送）</span>
+  tenant TEXT NOT NULL,
+  source TEXT NOT NULL,              <span class="c">-- engine | ext_push | collector | selfmon</span>
+  rule_id TEXT, rule_name TEXT, system TEXT, dept TEXT, level TEXT,
+  status TEXT NOT NULL,              <span class="c">-- firing | resolved</span>
+  metric TEXT, value REAL,
+  first_seen REAL NOT NULL, last_seen REAL NOT NULL, payload TEXT
+);
+<span class="k">CREATE INDEX IF NOT EXISTS</span> idx_ae_query <span class="k">ON</span> alert_events(tenant, status, level, last_seen);</pre>
+      <p>读取端迁移：v_alert_console / v_alert_analysis 的取数从 <code>engine.active_alerts()</code> 切到事件表查询（engine 内存态保留为求值去重缓存，不再作为展示数据源）；月报导出统计同表聚合，两套口径自然归一。</p>
+      <div class="mig"><h5>迁移步骤</h5><ol>
+        <li>建表 + EngineAlertAdapter 接入（D09 完成后）双写观察；</li>
+        <li>处置台/分析切读事件表（对拍期：新旧取数并排展示一周）；</li>
+        <li>月报统计切换；ext_alert_events 冻结只读，历史数据一次性归档入事件表。</li>
+      </ol></div>
+      <div class="acc"><h5>验收</h5><ul>
+        <li>规则触发 → 事件表 2s 内可见 firing；静默窗口 → resolved 事件落表；</li>
+        <li>处置台/月报数字与事件表聚合 SQL 结果一致；engine 重启后处置台数据不丢失（现状丢失内存 alerts）。</li>
+      </ul></div>
+    </div>
+  </div>
+
+  <!-- D12 -->
+  <div class="design">
+    <div class="design-head"><span class="tag p2">D12</span><b>月报真实历史序列</b><span class="from">图二问题 6</span></div>
+    <div class="design-body">
+      <pre class="code"><span class="c"># reporting.py 数据源切换</span>
+<span class="k">def</span> monthly_data(tenant, month):
+    rows = repo._q(<span class="s">"SELECT * FROM lake_gold_history WHERE tenant=? AND day LIKE ?"</span>,
+                   (tenant, month + <span class="s">"%"</span>))
+    <span class="k">if</span> rows:                                   <span class="c"># D01 归档表：真实快照序列</span>
+        <span class="k">return</span> aggregate(rows), {<span class="s">"real"</span>: <span class="k">True</span>}
+    <span class="k">return</span> baseline(month), {<span class="s">"real"</span>: <span class="k">False</span>}    <span class="c"># 无数据回退基线并标注「演示序列」</span></pre>
+      <p>归档任务并入 D02 BackgroundScheduler（每日 00:00 取 latest gold 写 lake_gold_history，幂等 REPLACE）。月报导出页头部增加数据来源标签（真实 / 演示），杜绝口径误读。</p>
+      <div class="acc"><h5>验收</h5><ul>
+        <li>连续运行 3 天后月报该月段为 real=True 且数字与当日 gold 一致；</li>
+        <li>历史月份无数据时导出带「演示序列」水印标签。</li>
+      </ul></div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 第 4 章 P3 ==================== -->
+<section class="card" id="ch4">
+  <h2>4. P3 — 规模化（D13–D15）</h2>
+  <div class="sub">三项设计互为前置：D13 提供双进程与 CI 基座，D14 打开真实数据入口，D15 补齐体验与开关语义。</div>
+
+  <!-- D13 -->
+  <div class="design">
+    <div class="design-head"><span class="tag p3">D13</span><b>双进程拆分 + HTTP 限流 + CI 化构建</b><span class="from">图三问题 1/2/7/8</span></div>
+    <div class="design-body">
+      <h4>① 进程角色化（目标拓扑见第 0 章总览图）</h4>
+      <pre class="code"><span class="c"># server.py 支持 --role=web|worker|all（默认 all=现状单进程，平滑演进）</span>
+<span class="k">if</span> role <span class="k">in</span> (<span class="s">"web"</span>, <span class="s">"all"</span>):
+    server = OpsHTTPServer(...); serve_forever()
+<span class="k">if</span> role <span class="k">in</span> (<span class="s">"worker"</span>, <span class="s">"all"</span>):
+    sched.start(); dfm.start()
+
+<span class="c"># runtime_topology：单进程锁 → 角色化锁（web 锁 + worker 锁各自持有，all 模式同进程共存）</span>
+<span class="c"># SQLite 多进程：WAL 模式 + busy_timeout 已支持（D10 前置）；MySQL 天然支持</span></pre>
+      <pre class="tree">systemd：ops-platform-web.service + ops-platform-worker.service（Wants 弱依赖）
+compose：web / worker 两个 service，共享 ops_data 卷（ReadWrite 双挂）+ healthcheck 分角色：
+  web: /api/health；worker: /api/worker/heartbeat（D02 心跳暴露）</pre>
+      <h4>② HTTP 限流</h4>
+      <pre class="code"><span class="k">class</span> <span class="s">OpsHTTPServer</span>(ThreadingHTTPServer):
+    <span class="k">def</span> __init__(self, *a, max_concurrent=64, **k):
+        super().__init__(*a, **k)
+        self._sem = threading.BoundedSemaphore(max_concurrent)
+
+    <span class="k">def</span> process_request(self, request, client_address):
+        <span class="k">if not</span> self._sem.acquire(blocking=<span class="k">False</span>):
+            <span class="k">self</span>._reject(request)             <span class="c"># 503 + Retry-After: 2（快速失败，线程不再堆积）</span>
+            <span class="k">return</span>
+        super().process_request(request, client_address)
+
+    <span class="k">def</span> process_request_thread(self, request, client_address):
+        <span class="k">try</span>: super().process_request_thread(request, client_address)
+        <span class="k">finally</span>: self._sem.release()</pre>
+      <h4>③ CI 化构建（替代 rsync 双目录）</h4>
+      <pre class="tree">.github/workflows/build.yml
+  test  job：compileall + unittest discover + node --check（PR 必绿）
+  pack  job：tag 触发 → ops-deploy/pack.sh → dist/*.tar.gz 上传 Release
+本地开发：cd code && python3 server.py（方式 C 即源码直跑，ops_publish 退役）
+发布路径唯一化：git tag → CI 产物 → install.sh / docker-start.sh
+  （消除 ops_publish 漂移：生产只部署带版本号的 dist 产物，.env 与 data/ 升级不覆盖已验证）</pre>
+      <h4>④ 测试补全（回归门禁清单，随 D05/D06 每批执行）</h4>
+      <table>
+        <thead><tr><th>用例</th><th>断言</th><th>挂载点</th></tr></thead>
+        <tbody>
+          <tr><td>全菜单 × 4 角色视图遍历</td><td>/api/view 0 异常、403 精确符合角色能力</td><td>unittest（用 D07 fake ctx 直跑 ViewFactory）</td></tr>
+          <tr><td>菜单别名重定向</td><td>MENU_ALIASES 全量目标可达且分区高亮</td><td>D08 assert_menu_consistency + jsdom</td></tr>
+          <tr><td>月报导出</td><td>HTML 含当月真实数与来源标签（D12）</td><td>单测解析导出 HTML</td></tr>
+          <tr><td>Lake 保留策略</td><td>过期清理后 count/disk 恒定</td><td>tmp sqlite 单测</td></tr>
+          <tr><td>Kafka 重试 / DLQ</td><td>坏消息 3 次重试后入 dlq，好消息不丢</td><td>mock consumer 单测</td></tr>
+        </tbody>
+      </table>
+      <div class="acc"><h5>验收</h5><ul>
+        <li>all / web / worker 三种模式各自起服并通过冒烟；kill worker 后 web 请求不受影响（现状同进程会受线程饥饿影响）；</li>
+        <li>ab -c 200 压测：线程数恒定 ≤ 64+accept，错误响应均为 503 而非超时；</li>
+        <li>一次完整 CI：PR → test 绿 → tag → Release 附带 tar.gz，且本机不再出现 ops_publish 手工同步。</li>
+      </ul></div>
+    </div>
+  </div>
+
+  <!-- D14 -->
+  <div class="design">
+    <div class="design-head"><span class="tag p3">D14</span><b>真实采集接入（打破静态回环）</b><span class="from">图一问题 1</span></div>
+    <div class="design-body">
+      <h4>设计：realtime 覆盖层，DataStore 派生值降级为回退值</h4>
+      <pre class="code"><span class="c"># service/ingest.py（新增，路由挂 web 进程 D06 路由表）</span>
+<span class="k">@route</span>(<span class="s">"POST"</span>, <span class="s">"/api/ingest/metrics"</span>, auth=<span class="k">True</span>, perm=<span class="s">"metric:push"</span>)
+<span class="k">def</span> ingest_metrics(ctx, req):
+    <span class="c"># Agent JSON 推送：{"system","ts","metrics":{name:value}, "status", "health"}</span>
+    ...
+    ctx.overlay.update(tenant, system, sample)      <span class="c"># 写覆盖层 + WriteBuffer 落库</span>
+
+<span class="k">@route</span>(<span class="s">"POST"</span>, <span class="s">"/api/ingest/prometheus"</span>)     <span class="c"># remote_write 简化版</span>
+<span class="k">def</span> ingest_prometheus(ctx, req):                  <span class="c"># Accept: JSON 遥测；snappy+pb 后续迭代</span>
+    ...
+
+<span class="c"># data.py DataStore 增加读取穿透（写路径不变，演示模式零影响）</span>
+<span class="k">class</span> <span class="s">RealtimeOverlay</span>:
+    <span class="c"># {system: {metric: (value, ts)}}；TTL 5 分钟，过期回退 sysState 派生值</span>
+    <span class="k">def</span> effective(self, sys):                       <span class="c"># engine/views 读取统一走此方法</span>
+        fresh = self._fresh.get(sys.name)
+        <span class="k">return</span> merge(sys, fresh) <span class="k">if</span> fresh <span class="k">else</span> sys
+
+<span class="c"># 平台监控新增「接入模式」指标：demo / realtime 混合比（多少系统有 5 分钟内实时值）</span></pre>
+      <p>接入顺序：先打通 1 套真实系统（Agent 定时 POST /api/ingest/metrics）→ 告警引擎立即对该系统用实时值求值（真实告警闭环验证）→ 再扩展 remote_write 协议。</p>
+      <div class="acc"><h5>验收</h5><ul>
+        <li>推入 status="告警" 后 20s 内事件表出现 firing（真实数据驱动引擎，不再是静态回环）；</li>
+        <li>停止推送 5 分钟后该系统回退演示值并在平台监控标注 demo。</li>
+      </ul></div>
+    </div>
+  </div>
+
+  <!-- D15 -->
+  <div class="design">
+    <div class="design-head"><span class="tag p3">D15</span><b>命令面板 + 功能开关 + stats 持久化</b><span class="from">图二问题 1/3/4</span></div>
+    <div class="design-body">
+      <h4>① 全局命令面板（解决深度合并可发现性）</h4>
+      <pre class="tree">web/command-palette.js（&lt;120 行，无构建依赖）
+  数据源：/api/me 返回的 menu + menu_aliases + MENU_FLAT 标题（已有，零后端改动）
+  交互：Ctrl+K / Cmd+K 唤起；匹配 key/title/alias；回车 openSub(module, sub)
+  深合并入口（如 alert/list 旧地址）直接命中别名 → 跳转新入口并高亮对应 section</pre>
+      <h4>② FeatureGate 功能开关真实生效</h4>
+      <pre class="code"><span class="c"># 统一拦截：路由层（D06 dispatch）与 ViewFactory.build 前各查一次</span>
+FEATURE_KEYS = {<span class="s">"log"</span>: <span class="s">"enable_log"</span>, <span class="s">"report"</span>: <span class="s">"enable_report"</span>,
+                <span class="s">"cmdb"</span>: <span class="s">"enable_cmdb"</span>, <span class="s">"alert_engine"</span>: <span class="s">"enable_alert_engine"</span>, ...}
+
+<span class="k">def</span> gate(ctx, module):
+    <span class="k">if not</span> ctx.config_bool(FEATURE_KEYS.get(module, <span class="s">""</span>), default=<span class="k">True</span>):
+        <span class="k">raise</span> FeatureDisabled(module)   <span class="c"># API→404/403；视图→「模块未启用」占位页</span>
+    <span class="c"># 菜单渲染同步：/api/me 按开关过滤 MENU（开关关闭的模块不出现在导航）</span></pre>
+      <h4>③ 数据流 stats 持久化</h4>
+      <pre class="code"><span class="c"># BackgroundScheduler 每分钟：dfm.stats 快照落 configs(pm_stats)（JSON 整体覆盖）</span>
+<span class="c"># /api/pm/dataflow 返回 {内存实时值 + 上次落盘值} 合并体；worker 重启后「数据流监控」
+# 仍能看到重启前最后 1 分钟的 lag/throughput/errors，不再归零盲区。</span></pre>
+      <div class="acc"><h5>验收</h5><ul>
+        <li>jsdom：Ctrl+K 输入「告警数过高」等别名片段可跳转；</li>
+        <li>配置中心关 enable_log → 导航消失 + /api/view?module=log 返回占位页 + 相关 API 403；</li>
+        <li>重启 worker 后数据流监控页保留重启前统计。</li>
+      </ul></div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 第 5 章 ==================== -->
+<section class="card" id="ch5">
+  <h2>5. 实施排期与依赖</h2>
+  <div class="sub">按依赖拓扑排 6 个迭代（每迭代 1–2 周），任一迭代独立可上线、可回滚。</div>
+  <table>
+    <thead><tr><th style="width:90px">迭代</th><th>内容</th><th>依赖</th><th>上线判据（Gate）</th></tr></thead>
+    <tbody>
+      <tr><td><b>迭代 1</b><br>P0 基线</td><td>D02 调度器 + D01 Lake 落库 + D10① WAL 三行 PRAGMA</td><td>无</td><td>后台异常可见；快照写入恒定耗时；视图遍历 0 异常</td></tr>
+      <tr><td><b>迭代 2</b><br>P0 管道</td><td>D03 Kafka 手动提交/DLQ + D04 CH 幂等</td><td>迭代 1</td><td>坏消息不丢可重放；CH 重试零重复</td></tr>
+      <tr><td><b>迭代 3</b><br>P1 结构</td><td>D08 菜单声明源 + D07 AppContext + D05 views 批1–2（alert/log）</td><td>无（与迭代 2 可并行）</td><td>对拍单测：拆分前后视图 JSON 逐字节一致</td></tr>
+      <tr><td><b>迭代 4</b><br>P1 收尾</td><td>D05 批 3–4 + D06 路由表分批迁移</td><td>迭代 3</td><td>api.APP 引用清零；路由表核数通过</td></tr>
+      <tr><td><b>迭代 5</b><br>P2 口径</td><td>D09 锁外通知 + D10② WriteBuffer + D11 事件总线 + D12 月报</td><td>迭代 1/3</td><td>处置台/月报与事件表聚合一致；并发压测达标</td></tr>
+      <tr><td><b>迭代 6</b><br>P3 规模化</td><td>D13 双进程/限流/CI + D14 采集接入 + D15 三件套</td><td>迭代 1–5 全部</td><td>三角色模式冒烟；ab 压测线程恒定；真实系统告警闭环</td></tr>
+    </tbody>
+  </table>
+  <div class="acc" style="margin-top:14px"><h5>回滚策略</h5><ul>
+    <li>所有新表（lake_* / alert_events / dlq_dataflow）与旧路径双写期 ≥ 1 个迭代，回滚只需切回旧读取端；</li>
+    <li>worker 拆分保留 --role=all 单进程模式作为回退形态；</li>
+    <li>CI 发布流水线与手工 pack.sh 并存一个版本周期，任一环故障可退回手工交付。</li>
+  </ul></div>
+</section>
+
+<footer>aiops-sre 架构优化详细设计 · 承接架构分析图 19 个优化点 · 2026-12</footer>
+</div>
+</body>
+</html>

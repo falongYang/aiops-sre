@@ -2,6 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>CMDB 配置管理控制台</title>
 <link rel="stylesheet" href="/static/ops-ui.css">
 <style>
@@ -13,16 +14,17 @@
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);
   font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;font-size:13px}
-header{background:#fff;border-bottom:1px solid var(--line);padding:14px 22px 0;
+header{background:var(--ds-surface);border-bottom:1px solid var(--line);padding:14px 22px 0;
   display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:10px}
-h1{font-size:19px;margin:0 0 3px;color:#111;font-weight:650;letter-spacing:.2px}
+h1{font-size:19px;margin:0 0 3px;color:var(--ds-ink);font-weight:650;letter-spacing:.2px}
 .sub{color:var(--muted);font-size:12px;margin-bottom:12px}
+/* P0-4（审计设计一致性）：badge 变体改半透明语义底，明暗主题均不刺眼 */
 .badge{display:inline-block;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:600;
-  background:var(--green-l);color:var(--green);border:1px solid #bfe6cf}
-.badge.gray{background:#f1f3f2;color:#667;border-color:#dfe4e1}
-.badge.amber{background:#fff4e6;color:#b56a08;border-color:#ffd9a8}
-.badge.red{background:#fdeceb;color:#c33c2e;border-color:#f7c4be}
-.badge.blue{background:#eaf3fc;color:#2b6cb0;border-color:#c3dcf5}
+  background:var(--ds-brand-50);color:var(--ds-brand);border:1px solid var(--ds-line)}
+.badge.gray{background:var(--ds-surface-2);color:var(--ds-muted);border-color:var(--ds-line)}
+.badge.amber{background:rgba(233,135,26,.12);color:var(--ds-warn);border-color:rgba(233,135,26,.3)}
+.badge.red{background:rgba(217,75,61,.1);color:var(--ds-danger);border-color:rgba(217,75,61,.28)}
+.badge.blue{background:rgba(59,127,212,.1);color:var(--ds-info);border-color:rgba(59,127,212,.28)}
 nav{display:flex;gap:4px;flex-wrap:wrap}
 nav button{background:transparent;border:0;border-bottom:2px solid transparent;padding:9px 15px;
   cursor:pointer;color:var(--muted);font-size:13px;font-weight:600}
@@ -43,10 +45,10 @@ section{display:none} section.on{display:block}
 .row.end{justify-content:flex-end}
 button.btn{border:1px solid var(--green);background:var(--green);color:#fff;padding:7px 14px;
   border-radius:7px;cursor:pointer;font-size:12px;font-weight:600}
-button.btn:hover{background:#008a44}
-button.btn.ghost{background:#fff;color:var(--green)}
-button.btn.gray{background:#fff;color:#5c6b63;border-color:var(--line)}
-button.btn.red{background:#fff;color:var(--red);border-color:#f0b9b2}
+button.btn:hover{background:var(--ds-brand-600)}
+button.btn.ghost{background:var(--ds-surface);color:var(--green)}
+button.btn.gray{background:var(--ds-surface);color:var(--ds-muted);border-color:var(--line)}
+button.btn.red{background:var(--ds-surface);color:var(--red);border-color:rgba(217,75,61,.35)}
 button.btn:disabled{opacity:.5;cursor:not-allowed}
 button.mini{border:1px solid var(--line);background:#fff;color:var(--green);border-radius:5px;
   padding:3px 8px;font-size:11px;cursor:pointer;margin-right:4px}
@@ -59,9 +61,9 @@ textarea{width:100%;min-height:90px;resize:vertical;line-height:1.6}
 label.f{display:flex;flex-direction:column;gap:5px;font-size:11.5px;color:var(--muted)}
 table{width:100%;border-collapse:collapse;font-size:12px}
 th{text-align:left;color:var(--muted);font-weight:600;padding:8px 9px;border-bottom:1px solid var(--line);
-  background:#fafcfb;white-space:nowrap}
-td{padding:7px 9px;border-bottom:1px solid #f0f3f1;vertical-align:middle}
-tr:hover td{background:#fafdfb}
+  background:var(--ds-surface-2);white-space:nowrap}
+td{padding:7px 9px;border-bottom:1px solid var(--ds-line-2);vertical-align:middle}
+tr:hover td{background:var(--ds-surface-2)}
 .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;color:#4a5a52}
 .tags{display:flex;gap:4px;flex-wrap:wrap}
 .tag{background:var(--green-l);color:#087a3d;border:1px solid #c9e9d7;border-radius:4px;
@@ -291,6 +293,7 @@ tr:hover td{background:#fafdfb}
 <datalist id="ciList2"></datalist>
 <div id="modalRoot"></div>
 <script src="/static/confirm-modal.js"></script>
+<script src="/static/icons.js"></script>
 <script src="/static/form-engine.js"></script>
 <script src="/static/cmdb-console.js"></script>
 <script src="/static/platform-polish.js"></script>

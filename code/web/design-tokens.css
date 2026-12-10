@@ -128,3 +128,35 @@ html[data-theme="dark"] textarea {
   background: var(--ds-surface-2); color: var(--ds-ink); border-color: var(--ds-line);
 }
 html[data-theme="dark"] .ou-toast { background: #1F2B24; border-color: #2C3A32; }
+
+/* ==========================================================================
+ * R3.3（审计 P0-3）：v2 能力页与两控制台历史硬编码浅底/纯黑标题的暗色兜底。
+ * 值全部取自上方暗色令牌，不写任何几何规则；亮色下零影响。
+ * ========================================================================== */
+/* ① 标题：v2.css h1-h4 纯黑 → 令牌墨色 */
+html[data-theme="dark"] h1, html[data-theme="dark"] h2,
+html[data-theme="dark"] h3, html[data-theme="dark"] h4,
+html[data-theme="dark"] .v2-head h1, html[data-theme="dark"] .panel h2 { color: var(--ds-ink); }
+/* ② v2 表单 / 按钮 / 胶囊 / 分段控件白底 → 表面令牌 */
+html[data-theme="dark"] .v2-btn,
+html[data-theme="dark"] .v2-pill { background: var(--ds-surface-2); color: var(--ds-ink); border-color: var(--ds-line); }
+html[data-theme="dark"] .v2-qbox,
+html[data-theme="dark"] .v2-seg,
+html[data-theme="dark"] .v2-chip { background: var(--ds-surface-2); border-color: var(--ds-line); }
+html[data-theme="dark"] .v2-frame-tools { background: rgba(26, 36, 30, .95); border-color: var(--ds-line); }
+/* ③ v2 表格：表头 / 单元格浅底 → 表面令牌 */
+html[data-theme="dark"] .v2-tb th { background: var(--ds-surface-2); color: var(--ds-ink); }
+html[data-theme="dark"] .v2-tb td { background: transparent; color: var(--ds-ink-2); }
+/* ④ 通用表格 hover 行 → 品牌浅底 */
+html[data-theme="dark"] tr:hover td { background: var(--ds-brand-50); }
+/* ⑤ 两控制台遗留浅底容器 / 时间线圆点 → 表面令牌（不改几何） */
+html[data-theme="dark"] .tbox, html[data-theme="dark"] .hist,
+html[data-theme="dark"] .fp-item, html[data-theme="dark"] .mini-bar,
+html[data-theme="dark"] .chain, html[data-theme="dark"] .link-card,
+html[data-theme="dark"] .facet .f, html[data-theme="dark"] .v2-table-wrap {
+  background: var(--ds-surface-2); border-color: var(--ds-line);
+}
+html[data-theme="dark"] .chain .n, html[data-theme="dark"] .fp-item {
+  background: var(--ds-surface); color: var(--ds-ink); border-color: var(--ds-line);
+}
+html[data-theme="dark"] .v2-timeline li::before { background: var(--ds-surface-2); border-color: var(--ds-line); }

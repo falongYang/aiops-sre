@@ -349,6 +349,25 @@ h1, h2, h3, h4 { color: var(--ds-ink); font-weight: 700; line-height: 1.3; }
 }
 @keyframes dsShimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 
+/* R3.5 三态扩展：错误态变体 + 次级重试按钮（ghost） */
+.ds-state.error .ds-state-ico { color: var(--ds-danger); }
+.ds-state.error .ds-state-title { color: var(--ds-danger); }
+.ds-state .ds-state-act.ghost {
+  background: transparent; color: var(--ds-brand-600);
+  border: 1px solid var(--ds-brand);
+}
+.ds-state .ds-state-act.ghost:hover { background: var(--ds-brand-50); }
+
+/* R3.6 无障碍：跳转主内容链接（Tab 首焦点可见，平时视觉隐藏） */
+.skip-link {
+  position: absolute; left: -9999px; top: 0; z-index: 3000;
+  background: var(--ds-surface); color: var(--ds-brand-600);
+  border: 2px solid var(--ds-brand); border-radius: var(--ds-r-ctrl);
+  padding: 8px 16px; font-size: var(--ds-fs-sm); font-weight: 700;
+  text-decoration: none;
+}
+.skip-link:focus { left: 12px; top: 12px; }
+
 /* 图表标题语义色圆点（ui-enhance.js 注入） */
 .ds-dot {
   display: inline-block; width: 8px; height: 8px; border-radius: 50%;
@@ -415,8 +434,7 @@ h1, h2, h3, h4 { color: var(--ds-ink); font-weight: 700; line-height: 1.3; }
     font-size: 0; gap: 0;
   }
   .topbar-right #cmdkBtn kbd, .topbar-right #shareBtn span, .topbar-right #aiBtn span, .topbar-right #ptToolsBtn span { display: none; }
-  .topbar-right #cmdkBtn::before { content: "🔎"; font-size: 14px; }
-  .topbar-right #shareBtn::before { content: "🔗"; font-size: 14px; }
+  /* R3.2：#cmdkBtn/#shareBtn 图标已由 DS.icon SVG 常显，移除 emoji ::before 防双图标 */
   .topbar-right #aiBtn::before { content: "✦"; font-size: 14px; }
   .topbar-right #ptToolsBtn::before { content: "◈"; font-size: 14px; }
 }
@@ -595,3 +613,83 @@ html[data-theme="dark"] .rc {
 /* badge：语义色族（叠加在既有 20px 胶囊圆角上） */
 .b-info { background: #EAF2FC; color: #2B6CB0; }
 .b-neutral { background: #EEF0F1; color: #57606A; }
+
+/* ==========================================================================
+ * R3.1 组件别名层：.ds-btn / .ds-badge / .ds-table 权威类
+ * --------------------------------------------------------------------------
+ * 新代码统一使用 .ds-* 权威类；组合映射选择器让新旧类共享同一条
+ * token 化参数（值与历史规则一致 → 历史类视觉零回归）。
+ * 约束：只写视觉参数（颜色/圆角/字号/边框/过渡），零布局几何
+ *       （width / margin / 定位）；不删除任何历史规则。
+ * ========================================================================== */
+
+/* ---- 按钮：权威类 .ds-btn（参数对齐 .vact，styles.css:174） ---- */
+.ds-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  border-radius: var(--ds-r-ctrl);
+  padding: 8px 16px;
+  font-size: var(--ds-fs-sm);
+  font-weight: 600;
+  border: 1px solid transparent;
+  cursor: pointer;
+  white-space: nowrap;
+  font-family: inherit;
+  transition: background var(--ds-ease), border-color var(--ds-ease), color var(--ds-ease);
+}
+.ds-btn.primary { background: var(--ds-brand); color: #fff; }
+.ds-btn.primary:hover { background: var(--ds-brand-600); }
+.ds-btn.ghost { background: var(--ds-surface); color: var(--ds-brand-600); border-color: var(--ds-brand); }
+.ds-btn.ghost:hover { background: var(--ds-brand-50); }
+.ds-btn.danger { background: var(--ds-danger); color: #fff; }
+.ds-btn.danger:hover { background: #C23B2F; }
+.ds-btn:disabled { opacity: .6; cursor: default; }
+/* 组合映射：新旧类共享 token 化参数（与历史值一致，零回归） */
+.ds-btn, .vact, .export-btn, .btn-ghost, .v2-btn {
+  border-radius: var(--ds-r-ctrl);
+  font-weight: 600;
+}
+
+/* ---- 徽标：权威类 .ds-badge（参数对齐 .badge，styles.css:154） ---- */
+.ds-badge {
+  display: inline-block;
+  padding: 2px 9px;
+  border-radius: 20px;
+  font-size: var(--ds-fs-caption);
+  font-weight: 600;
+  line-height: 1.5;
+}
+.ds-badge.ok { background: var(--ds-brand-50); color: var(--ds-brand-600); }
+.ds-badge.warn { background: #FFF3E6; color: #B96A0A; }
+.ds-badge.danger { background: #FDECEA; color: var(--ds-danger); }
+.ds-badge.info { background: #EAF2FC; color: #2B6CB0; }
+.ds-badge.off { background: #EEF0F1; color: #57606A; }
+/* 组合映射 */
+.ds-badge, .badge, .v2-badge { border-radius: 20px; font-weight: 600; }
+
+/* ---- 表格：权威类 .ds-table（视觉参数对齐 .v2-tb，v2.css:108-118） ---- */
+.ds-table {
+  border-collapse: collapse;
+  font-size: var(--ds-fs-sm);
+  background: var(--ds-surface);
+  color: var(--ds-ink);
+}
+.ds-table th {
+  background: var(--ds-surface-2);
+  color: var(--ds-ink-2);
+  font-weight: 700;
+  font-size: var(--ds-fs-caption);
+  text-align: left;
+  padding: 9px 11px;
+  border-bottom: 1px solid var(--ds-line);
+  white-space: nowrap;
+}
+.ds-table td {
+  padding: 8px 11px;
+  border-bottom: 1px solid var(--ds-line-2);
+  vertical-align: top;
+}
+.ds-table tbody tr:last-child td { border-bottom: 0; }
+.ds-table tbody tr:hover td { background: var(--ds-brand-50); }
+/* 组合映射：字号节奏与 P4 段（:593）一致，零回归 */
+.ds-table th, .v2-tb thead th { font-size: var(--ds-fs-caption); }
+.ds-table td, .v2-tb td { font-size: var(--ds-fs-sm); }

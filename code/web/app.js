@@ -22,22 +22,41 @@ async function api(path, opts){
 }
 
 // 概览卡片图标：按业务语义归类，保证各模块概览页图标规格统一、栅格对齐
+// R3.2：emoji 值改为 icons.js 图标名，由 DS.icon() 统一渲染 SVG
 const OV_ICONS = [
-  [/告警|事件|异常|故障/, "🔔"], [/日志|检索|采集|接入/, "📜"],
-  [/指标|采样|时序|监控点/, "📈"], [/系统|业务|台账|配置项|CI/, "🖥️"],
-  [/健康|可用|达标|评分/, "💚"], [/部门|机构|组织/, "🏢"],
-  [/用户|账号|人员|值班/, "👤"], [/角色|权限|策略/, "🔐"],
-  [/工单|处置|闭环|恢复/, "🎫"], [/任务|作业|调度|运行/, "⏱️"],
-  [/报表|报告|统计|分析/, "📊"], [/归档|存储|容量|数据湖/, "🗄️"],
-  [/渠道|通知|订阅|消息/, "✉️"], [/变更|发布|部署/, "🚀"],
-  [/SLO|预算|可靠性|事故/, "🛡️"], [/组件|服务|实例|节点/, "🧩"],
-  [/规则|配置|参数/, "⚙️"], [/趋势|同比|环比|增长/, "📉"]
+  [/告警|事件|异常|故障/, "alert"], [/日志|检索|采集|接入/, "scroll"],
+  [/指标|采样|时序|监控点/, "trending-up"], [/系统|业务|台账|配置项|CI/, "server"],
+  [/健康|可用|达标|评分/, "heart"], [/部门|机构|组织/, "building"],
+  [/用户|账号|人员|值班/, "user"], [/角色|权限|策略/, "key"],
+  [/工单|处置|闭环|恢复/, "ticket"], [/任务|作业|调度|运行/, "clock"],
+  [/报表|报告|统计|分析/, "chart"], [/归档|存储|容量|数据湖/, "archive"],
+  [/渠道|通知|订阅|消息/, "mail"], [/变更|发布|部署/, "rocket"],
+  [/SLO|预算|可靠性|事故/, "shield"], [/组件|服务|实例|节点/, "puzzle"],
+  [/规则|配置|参数/, "settings"], [/趋势|同比|环比|增长/, "trending-down"]
 ];
 function overviewIcon(label, module){
   for(const [re, ico] of OV_ICONS){ if(re.test(label)) return ico; }
-  return ({workbench:"🏠", health:"💚", task:"⏱️", alert:"🔔", log:"📜",
-    metric:"📈", cmdb:"🗂️", sre:"🛡️", screen:"📺", report:"📊",
-    pm:"🛰️", config:"🔧", sys:"⚙️"})[module] || "▦";
+  return ({workbench:"home", health:"heart", task:"clock", alert:"alert", log:"scroll",
+    metric:"trending-up", cmdb:"archive", sre:"shield", screen:"monitor", report:"chart",
+    pm:"satellite", config:"wrench", sys:"settings"})[module] || "list";
+}
+
+// R3.2：emoji → DS.icon 映射（后端菜单/命令面板图标 SVG 化；未映射时转义回退原字符）
+// 键与 service/iam.py MENU 15 个 icon emoji 一一对应（变体选择符 U+FE0F 已剥离）
+const EMOJI2ICON = {
+  "🏠":"home","💚":"heart","⏱":"clock","🔔":"bell","📜":"scroll","📈":"trending-up",
+  "🗂":"archive","📺":"monitor","🛡":"shield","📊":"chart","🛰":"satellite","⚙":"settings",
+  "📖":"book","❓":"help-circle","🔧":"wrench"
+};
+function menuIcon(ico, size){
+  if(ico == null || ico === "") return "";
+  const name = EMOJI2ICON[String(ico).replace(/\uFE0F/g, "")];
+  if(name && window.DS && DS.icon) return DS.icon(name, size || 15);
+  return escHtml(ico);
+}
+// R3.2：按图标名取 SVG（icons.js 缺失时回退占位字符）
+function dsIco(name, size, fb){
+  return (window.DS && DS.icon) ? DS.icon(name, size) : (fb || "");
 }
 
 function statusClass(t){
@@ -102,7 +121,7 @@ function renderTopbar(){
   if(bar && !document.getElementById("cmdkBtn")){
     const b=document.createElement("button");
     b.id="cmdkBtn"; b.className="btn-ghost"; b.title="全局检索（Ctrl/⌘ + K）";
-    b.innerHTML="🔎 检索 <kbd style='font-size:10px;opacity:.7'>⌘K</kbd>";
+    b.innerHTML=dsIco("search",14)+" 检索 <kbd style='font-size:10px;opacity:.7'>⌘K</kbd>";
     b.onclick=()=>cmdkOpen();
     bar.insertBefore(b, bar.firstChild);
   }
@@ -112,7 +131,7 @@ function renderTopbar(){
     const b=document.createElement("button");
     b.id="shareBtn"; b.className="btn-ghost"; b.title="为当前视图生成免登录只读分享链接";
     b.setAttribute("aria-label","生成只读分享链接");
-    b.innerHTML='<span aria-hidden="true">🔗</span> 分享';
+    b.innerHTML='<span aria-hidden="true">'+dsIco("link",14)+"</span> 分享";
     b.onclick=()=>shareCurrent();
     bar.insertBefore(b, bar.firstChild);
   }
@@ -121,7 +140,7 @@ function renderTopbar(){
     const tb=document.createElement("button");
     tb.id="themeBtn"; tb.className="btn-ghost"; tb.title="切换亮色 / 暗色主题";
     tb.setAttribute("aria-label","切换亮色 / 暗色主题");
-    tb.innerHTML='<span aria-hidden="true">🌙</span> 主题';
+    tb.innerHTML='<span aria-hidden="true">'+dsIco("moon",14)+"</span> 主题";
     tb.onclick=()=>{
       const cur=document.documentElement.dataset.theme==="dark"?"dark":"light";
       applyThemeMode(cur==="dark"?"light":"dark");
@@ -133,7 +152,7 @@ function renderTopbar(){
     const sb=document.createElement("button");
     sb.id="settingsBtn"; sb.className="btn-ghost"; sb.title="主题与外观设置（主题色 / 明暗 / 显示偏好）";
     sb.setAttribute("aria-label","打开主题与外观设置");
-    sb.innerHTML='<span aria-hidden="true">🎨</span> 外观';
+    sb.innerHTML='<span aria-hidden="true">'+dsIco("palette",14)+"</span> 外观";
     sb.onclick=()=>ThemePanel.open();
     bar.appendChild(sb);
   }
@@ -143,7 +162,7 @@ function renderTopbar(){
     b.id="bellBtn"; b.className="btn-ghost"; b.title="站内信";
     b.setAttribute("aria-label","站内信");
     b.style.position="relative";
-    b.innerHTML='<span aria-hidden="true">🔔</span><span id="bellBadge" style="display:none;position:absolute;top:-4px;right:-6px;'+
+    b.innerHTML='<span aria-hidden="true">'+dsIco("bell",14)+'</span><span id="bellBadge" style="display:none;position:absolute;top:-4px;right:-6px;'+
       'background:#e64545;color:#fff;font-size:10px;line-height:14px;min-width:16px;'+
       'border-radius:8px;padding:0 3px;text-align:center"></span>';
     b.onclick=()=>bellToggle();
@@ -342,8 +361,8 @@ function applyTheme(theme, opts){
   if(window.DS && DS.emit){ try{ DS.emit(); }catch(e){} }
   const btn = document.getElementById("themeBtn");
   if(btn) btn.innerHTML = theme === "dark"
-    ? '<span aria-hidden="true">☀️</span> 主题'
-    : '<span aria-hidden="true">🌙</span> 主题';
+    ? '<span aria-hidden="true">'+dsIco("sun",14)+"</span> 主题"
+    : '<span aria-hidden="true">'+dsIco("moon",14)+"</span> 主题";
   broadcastTheme();
   if(opts.savePrefs !== false) saveThemePrefs();
 }
@@ -611,7 +630,7 @@ function sbSetMini(on){
   app.classList.toggle("sb-mini", !!on);
   try{ localStorage.setItem(SB_MINI_KEY, on ? "1" : "0"); }catch(e){}
   const b=document.getElementById("sbToggle");
-  if(b){ b.textContent = on ? "⇥" : "☰"; b.title = on ? "展开左侧菜单（Ctrl + B）" : "收起左侧菜单（Ctrl + B）"; }
+  if(b){ b.innerHTML = on ? dsIco("chevron-right",16) : dsIco("menu",16); b.title = on ? "展开左侧菜单（Ctrl + B）" : "收起左侧菜单（Ctrl + B）"; }
   sbCloseFlyout();
   // 收起时清掉内联展开态，避免展开后一堆菜单同时铺开
   if(on) document.querySelectorAll("#sidebar .mod.open").forEach(m=>m.classList.remove("open"));
@@ -689,12 +708,17 @@ function renderSidebar(){
     head.className="mod-head";
     // 不再展示子菜单数量徽标，标题过长时省略并通过 title 查看全称
     head.title=m.title||"";
-    head.innerHTML=`<span class="ico">${m.icon||"•"}</span>`+
+    // R3.6 a11y：模块头键盘可达 + 展开状态可感知
+    head.setAttribute("role","button");
+    head.setAttribute("tabindex","0");
+    head.setAttribute("aria-expanded", saved[m.key]?"true":"false");
+    head.innerHTML=`<span class="ico">${m.icon?menuIcon(m.icon):"•"}</span>`+
       `<span class="mt" title="${escHtml(m.title||"")}">${m.title}</span>`+
       `<span class="ar">›</span>`;
     head.onclick=()=>{
       if(sbIsMini()){ sbFlyout(mod, head); return; }
       mod.classList.toggle("open");
+      head.setAttribute("aria-expanded", mod.classList.contains("open")?"true":"false");
       const st=(U && U.read("sidebar.open"))||{};
       st[m.key]=mod.classList.contains("open");
       if(U) U.write("sidebar.open", st);
@@ -707,6 +731,10 @@ function renderSidebar(){
       it.className="sub-item";
       it.dataset.module=m.key; it.dataset.sub=s.key;
       it.title=s.title||"";
+      // R3.6 a11y：子菜单键盘可达 + 当前视图标注
+      it.setAttribute("role","button");
+      it.setAttribute("tabindex","0");
+      if(m.key===CUR.module && s.key===CUR.sub) it.setAttribute("aria-current","page");
       it.innerHTML=`<span class="sub-bullet"></span><span class="st">${escHtml(s.title||"")}</span>`;
       it.onclick=()=>openSub(m.key,s.key);
       sub.appendChild(it);
@@ -752,7 +780,8 @@ function renderQuick(){
   if(!bar) return;
   const list=ME.quick||[];
   bar.innerHTML = '<span class="quick-lab">快捷入口</span>' + list.map(q=>
-    `<button class="quick-item" data-m="${q.module}" data-s="${q.sub}">${q.icon||"•"} ${q.title}</button>`
+    `<button class="quick-item" data-m="${q.module}" data-s="${q.sub}"`+
+    `${(q.module===CUR.module&&q.sub===CUR.sub)?' aria-current="page"':""}>${q.icon||"•"} ${q.title}</button>`
   ).join("") + `<span class="quick-meta">可见主菜单 ${ME.menu_modules||0} 个 · 子菜单 ${ME.menu_subs||0} 个 · 权限点 ${ME.perm_total||0} 项</span>`;
   bar.querySelectorAll(".quick-item").forEach(b=>{
     b.onclick=()=>openSub(b.dataset.m,b.dataset.s);
@@ -865,7 +894,11 @@ function renderSectionBar(){
     b.onclick=()=>openSub(b.dataset.m,b.dataset.s,true,null,true);
   });
   document.querySelectorAll(".sub-item").forEach(el=>{
-    if(el.dataset.module===tm && el.dataset.sub===ts) el.classList.add("active");
+    const on=el.dataset.module===tm && el.dataset.sub===ts;
+    el.classList.toggle("active", on);
+    // R3.6 a11y：当前视图 aria-current 同步（辅助技术播报当前位置）
+    if(on) el.setAttribute("aria-current","page");
+    else el.removeAttribute("aria-current");
   });
 }
 
@@ -876,7 +909,12 @@ function renderSectionBar(){
 document.addEventListener("keydown", (e)=>{
   if(e.key!=="Enter" && e.key!==" ") return;
   const el=document.activeElement;
-  if(el && el.classList && el.classList.contains("card") && el.getAttribute("data-drill")){
+  if(!el || !el.classList) return;
+  // R3.6 a11y：侧栏模块头 / 子菜单与卡片同路径键盘激活
+  if(el.classList.contains("card") && el.getAttribute("data-drill")){
+    e.preventDefault();
+    el.click();
+  } else if(el.classList.contains("mod-head") || el.classList.contains("sub-item")){
     e.preventDefault();
     el.click();
   }
@@ -925,7 +963,17 @@ async function renderView(module, sub, params){
   if(params){ for(const k in params){ if(params[k]!=null && params[k]!=="") qs += `&${encodeURIComponent(k)}=${encodeURIComponent(params[k])}`; } }
   let v;
   try{ v=await api(`/api/view?`+qs); }
-  catch(ex){ if(seq!==RENDER_SEQ) return; viewEl.innerHTML=`<div class="err-box">⚠ ${ex.message}</div>`; return; }
+  catch(ex){
+    if(seq!==RENDER_SEQ) return;
+    // R3.5：视图加载失败统一走 DS.error 三态工厂（带重试按钮）
+    if(window.DS && DS.error){
+      viewEl.innerHTML=DS.error({icon:"warn", title:"加载失败", desc:ex.message, actLabel:"重试"});
+      viewEl.querySelectorAll("[data-ds-retry]").forEach(b=>{
+        b.onclick=()=>renderView(module, sub, params);
+      });
+    } else viewEl.innerHTML=`<div class="err-box">⚠ ${ex.message}</div>`;
+    return;
+  }
   if(seq !== RENDER_SEQ) return;   // 已有更新的视图请求，丢弃本次结果
   window.__drill = v.drill || null;
 
@@ -1048,13 +1096,13 @@ async function renderView(module, sub, params){
     if(ek){
       html+=`<span class="vact-sep"></span>`+
         `<a class="export-btn" data-cap="read" href="/api/export?kind=${ek}&fmt=csv" download`+
-        ` title="按当前视图数据导出 CSV（可用 Excel 打开）">⬇ 导出 CSV</a>`+
+        ` title="按当前视图数据导出 CSV（可用 Excel 打开）">${dsIco("download",12)} 导出 CSV</a>`+
         `<a class="export-btn" data-cap="read" href="/api/export?kind=${ek}&fmt=json" download`+
-        ` title="按当前视图数据导出 JSON">⬇ 导出 JSON</a>`;
+        ` title="按当前视图数据导出 JSON">${dsIco("download",12)} 导出 JSON</a>`;
     }
     if(hasRows) html+=`<span class="vact-sep"></span>`+
       `<button class="vact ghost" data-tool="batch" id="batchBtn" data-cap="read"`+
-      ` title="进入批量选择模式，可对多行执行同一操作">☑ 批量选择</button>`;
+      ` title="进入批量选择模式，可对多行执行同一操作">${dsIco("list",12)} 批量选择</button>`;
     html+=`<button class="vact ghost" data-tool="fav" id="favBtn" data-cap="read"`+
       ` title="收藏 / 取消收藏当前视图">☆ 收藏本页</button>`;
     html+=`</div>`;
@@ -1070,7 +1118,7 @@ async function renderView(module, sub, params){
       const attrs=spec ? ` data-drill="${spec}" tabindex="0" role="button"` : "";
       const hint=spec ? ` title="点击查看 ${c.label||""} 明细"` : "";
       const arrow=spec ? `<span class="card-arrow" aria-hidden="true">↗</span>` : "";
-      html+=`<div class="card${spec?" drillable":""}" data-ou-card="1" data-ou-id="sum-${i}"${attrs}${hint}><div class="ci">${overviewIcon(c.label||"", module)}</div>
+      html+=`<div class="card${spec?" drillable":""}" data-ou-card="1" data-ou-id="sum-${i}"${attrs}${hint}><div class="ci">${dsIco(overviewIcon(c.label||"", module), 20)}</div>
         <div class="cb"><div class="cl">${c.label||""}</div>
         <div class="cv">${c.value??""}</div>
         <div class="ct">${c.trend||""} ${c.sub?("· "+c.sub):""}</div></div>${arrow}</div>`;
@@ -1096,7 +1144,7 @@ async function renderView(module, sub, params){
     let h = `<div class="panel">`;
     if(tb.title) h += `<div class="panel-title">${tb.title}</div>`;
     h += `<table data-tidx="${idx}"><thead><tr>`;
-    cols.forEach(col=> h+=`<th class="col-${col.key}">${col.title}</th>`);
+    cols.forEach(col=> h+=`<th scope="col" class="col-${col.key}">${col.title}</th>`);
     h+=`</tr></thead><tbody>`;
     tb.rows.forEach(row=>{
       h+=`<tr>`;
@@ -1472,6 +1520,9 @@ function drawChart(canvas, ch){
   const W=340, H=200;
   canvas.width=W*dpr; canvas.height=H*dpr;
   canvas.style.width=W+"px"; canvas.style.height=H+"px";
+  // R3.6 a11y：图表对辅助技术可感知（role=img + 标题播报）
+  canvas.setAttribute("role","img");
+  canvas.setAttribute("aria-label", ch.title||"数据图表");
   const ctx=canvas.getContext("2d");
   ctx.scale(dpr,dpr);
   ctx.clearRect(0,0,W,H);
@@ -1632,7 +1683,7 @@ function cmdkEnsure(){
   if(document.getElementById("cmdkMask")) return;
   const m=document.createElement("div");
   m.id="cmdkMask"; m.className="cmdk-mask";
-  m.innerHTML='<div class="cmdk"><div class="cmdk-in"><span aria-hidden="true">🔍</span>'+
+  m.innerHTML='<div class="cmdk"><div class="cmdk-in"><span aria-hidden="true">'+dsIco("search",14)+"</span>"+
     '<input id="cmdkInput" autocomplete="off" placeholder="搜索菜单、业务系统、指标、术语、日志语句、接入配置…">'+
     '<kbd>Esc</kbd></div><div id="cmdkList" class="cmdk-list"></div>'+
     '<div class="cmdk-foot"><span>↑↓ 选择 · Enter 打开 · Esc 关闭</span>'+
@@ -1703,12 +1754,12 @@ async function cmdkQuery(q){
   }
   let h="";
   CM.groups.forEach(g=>{
-    h+='<div class="cmdk-group">'+escHtml(g.icon||"")+" "+escHtml(g.name)+
+    h+='<div class="cmdk-group">'+menuIcon(g.icon||"", 13)+" "+escHtml(g.name)+
       ' <span>'+(g.total||0)+"</span></div>";
     (g.items||[]).forEach(it=>{
       const i=CM.items.length; CM.items.push(it);
       h+='<div class="cmdk-item'+(i===0?" on":"")+'" data-ci="'+i+'">'+
-        '<span class="ic">'+escHtml(it.icon||"▦")+"</span>"+
+        '<span class="ic">'+(it.icon?menuIcon(it.icon,14):"▦")+"</span>"+
         '<span class="tx"><b>'+escHtml(it.title)+"</b><small>"+escHtml(it.sub||"")+"</small></span>"+
         '<span class="kd">'+escHtml(it.kind||"")+"</span></div>";
     });

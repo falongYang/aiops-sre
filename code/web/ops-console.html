@@ -2,6 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>运维能力控制台 · 智能运维监控平台</title>
 <link rel="stylesheet" href="/static/ops-ui.css">
 <link rel="stylesheet" href="/static/console-ext.css">
@@ -14,28 +15,29 @@
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);
   font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;font-size:13px}
-header{background:#fff;border-bottom:1px solid var(--line);padding:14px 22px 10px;
+header{background:var(--ds-surface);border-bottom:1px solid var(--line);padding:14px 22px 10px;
   display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
-h1{font-size:19px;margin:0 0 3px;color:#111;font-weight:650}
+h1{font-size:19px;margin:0 0 3px;color:var(--ds-ink);font-weight:650}
 .sub{color:var(--muted);font-size:12px}
 .hstat{display:flex;gap:8px;flex-wrap:wrap}
+/* P0-4（审计设计一致性）：badge 变体改半透明语义底，明暗主题均不刺眼 */
 .badge{display:inline-block;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:600;
-  background:var(--green-l);color:var(--green);border:1px solid #bfe6cf}
-.badge.gray{background:#f1f3f2;color:#667;border-color:#dfe4e1}
-.badge.amber{background:#fff4e6;color:#b56a08;border-color:#ffd9a8}
-.badge.red{background:#fdeceb;color:#c33c2e;border-color:#f7c4be}
-.badge.blue{background:#eaf3fc;color:#2b6cb0;border-color:#c3dcf5}
-nav{display:flex;flex-direction:column;padding:0;background:#fff;
+  background:var(--ds-brand-50);color:var(--ds-brand);border:1px solid var(--ds-line)}
+.badge.gray{background:var(--ds-surface-2);color:var(--ds-muted);border-color:var(--ds-line)}
+.badge.amber{background:rgba(233,135,26,.12);color:var(--ds-warn);border-color:rgba(233,135,26,.3)}
+.badge.red{background:rgba(217,75,61,.1);color:var(--ds-danger);border-color:rgba(217,75,61,.28)}
+.badge.blue{background:rgba(59,127,212,.1);color:var(--ds-info);border-color:rgba(59,127,212,.28)}
+nav{display:flex;flex-direction:column;padding:0;background:var(--ds-surface);
   border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20;
   box-shadow:0 2px 10px rgba(20,50,35,.04)}
-nav .mains{display:flex;gap:5px;flex-wrap:wrap;padding:9px 18px 7px;background:#fff}
+nav .mains{display:flex;gap:5px;flex-wrap:wrap;padding:9px 18px 7px;background:var(--ds-surface)}
 nav .mains button.main{background:#f5f8f6;border:1px solid transparent;padding:7px 14px;
   cursor:pointer;color:var(--muted);font-size:12.5px;font-weight:700;border-radius:8px;
   white-space:nowrap;font-family:inherit;transition:.15s}
 nav .mains button.main:hover{color:var(--green);background:var(--green-l)}
 nav .mains button.main.on{color:#fff;background:var(--green);border-color:var(--green);
   box-shadow:0 3px 10px rgba(0,155,77,.22)}
-nav .subs{display:flex;gap:5px;flex-wrap:wrap;padding:8px 18px 10px;background:#fafcfb;
+nav .subs{display:flex;gap:5px;flex-wrap:wrap;padding:8px 18px 10px;background:var(--ds-surface-2);
   border-top:1px solid var(--line)}
 nav .subs button{background:#fff;border:1px solid var(--line);padding:5px 11px;
   cursor:pointer;color:var(--muted);font-size:12px;font-weight:600;border-radius:7px;
@@ -66,10 +68,10 @@ main{padding:16px 22px 50px}
 .spacer{flex:1}
 button.btn{border:1px solid var(--green);background:var(--green);color:#fff;padding:7px 13px;
   border-radius:7px;cursor:pointer;font-size:12px;font-weight:600}
-button.btn:hover{background:#008a44}
-button.btn.ghost{background:#fff;color:var(--green)}
-button.btn.gray{background:#fff;color:#5c6b63;border-color:var(--line)}
-button.btn.red{background:#fff;color:var(--red);border-color:#f0b9b2}
+button.btn:hover{background:var(--ds-brand-600)}
+button.btn.ghost{background:var(--ds-surface);color:var(--green)}
+button.btn.gray{background:var(--ds-surface);color:var(--ds-muted);border-color:var(--line)}
+button.btn.red{background:var(--ds-surface);color:var(--red);border-color:rgba(217,75,61,.35)}
 button.btn:disabled{opacity:.5;cursor:not-allowed}
 button.mini{border:1px solid var(--line);background:#fff;color:var(--green);border-radius:5px;
   padding:3px 8px;font-size:11px;cursor:pointer;margin-right:4px}
@@ -82,9 +84,9 @@ textarea{width:100%;min-height:80px;resize:vertical;line-height:1.6}
 label.f{display:flex;flex-direction:column;gap:4px;font-size:11.5px;color:var(--muted)}
 table{width:100%;border-collapse:collapse;font-size:12px}
 th{text-align:left;color:var(--muted);font-weight:600;padding:8px 9px;border-bottom:1px solid var(--line);
-  background:#fafcfb;white-space:nowrap}
-td{padding:7px 9px;border-bottom:1px solid #f0f3f1;vertical-align:top}
-tr:hover td{background:#fafdfb}
+  background:var(--ds-surface-2);white-space:nowrap}
+td{padding:7px 9px;border-bottom:1px solid var(--ds-line-2);vertical-align:top}
+tr:hover td{background:var(--ds-surface-2)}
 .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;color:#4a5a52}
 .muted{color:var(--muted)}
 .tags{display:flex;gap:4px;flex-wrap:wrap}
@@ -156,7 +158,7 @@ svg.linechart{background:#fbfdfc;border:1px solid var(--line);border-radius:8px;
 .mini-bar .t b{color:#111}
 .mini-bar .track{height:7px;border-radius:4px;background:#edf1ee;overflow:hidden}
 .mini-bar .track i{display:block;height:100%;background:var(--green);border-radius:4px}
-@media(max-width:850px){.mbox .body{grid-template-columns:1fr}}
+@media(max-width:900px){.mbox .body{grid-template-columns:1fr}}
 </style>
 <link rel="stylesheet" href="/static/platform-polish.css">
 <link rel="stylesheet" href="/static/ai-assistant.css">
@@ -178,7 +180,7 @@ svg.linechart{background:#fbfdfc;border:1px solid var(--line);border-radius:8px;
   <div class="body" id="mBody"></div>
   <footer>
     <button class="btn gray" onclick="OC.closeModal()">取消</button>
-    <button class="btn" onclick="OC.submitModal()">保存</button>
+    <button class="btn" id="mOk" onclick="OC.submitModal()">保存</button>
   </footer>
 </div></div>
 <div id="toast"></div>
@@ -187,6 +189,7 @@ svg.linechart{background:#fbfdfc;border:1px solid var(--line);border-radius:8px;
 <script src="/static/form-engine.js"></script>
 <script src="/static/wz-steps.js"></script>
 <script src="/static/icons.js"></script>
+<script src="/static/confirm-modal.js"></script>
 <script src="/static/console-ext.js"></script>
 <script src="/static/ops-console.js"></script>
 <script src="/static/platform-polish.js"></script>

@@ -100,6 +100,7 @@
 <script src="/static/ui-kit.js"></script>
 <script src="/static/wz-steps.js"></script>
 <script src="/static/icons.js"></script>
+<script src="/static/confirm-modal.js"></script>
 <script>
 var E = V2.esc;
 var S = { rows:[], total:0, page:1, limit:50, id:"", detail:null,
@@ -138,9 +139,11 @@ function qs(){
     "&q="+encodeURIComponent(f.q)+"&page="+f.page+"&limit="+f.limit;
 }
 async function loadList(keepId){
+  var seq=++loadSeq;
   $("alertList").innerHTML='<div class="v2-loading">加载中…</div>';
   try{
     var d = await V2.api("/api/ext/v3/alert/list?"+qs());
+    if(seq!==loadSeq) return;
     S.rows = d.rows||[]; S.total = d.total||0;
     S.levels = d.levels||S.levels; S.systems = d.systems||S.systems;
     S.statuses = d.statuses||S.statuses;
@@ -153,7 +156,7 @@ async function loadList(keepId){
     markSelected();
     if(S.id) loadDetail(S.id);
     else $("detailPanel").innerHTML='<div class="v2-empty">当前筛选条件下没有告警</div>';
-  }catch(e){ $("alertList").innerHTML='<div class="v2-empty">加载失败：'+E(e.message)+"</div>"; }
+  }catch(e){ if(seq!==loadSeq) return; $("alertList").innerHTML='<div class="v2-empty">加载失败：'+E(e.message)+"</div>"; }
 }
 function fillFilters(){
   var lv=$("fLevel").value, sy=$("fSystem").value, st=$("fStatus").value;
@@ -171,8 +174,8 @@ function renderList(){
     '<col style="width:26px">'+
     '<col style="width:108px">'+
     '<col style="width:58px"><col><col style="width:72px"><col style="width:64px"></colgroup>'+
-    '<thead><tr><th></th><th>时间</th><th>级别</th>'+
-    '<th>告警标题</th><th>系统</th><th>处置</th></tr></thead><tbody>'+
+    '<thead><tr><th scope="col"></th><th scope="col">时间</th><th scope="col">级别</th>'+
+    '<th scope="col">告警标题</th><th scope="col">系统</th><th scope="col">处置</th></tr></thead><tbody>'+
     S.rows.map(function(r){
       var cls = "v2-click" + (r.id===S.id ? " on" : "");
       return '<tr class="'+cls+'" data-id="'+E(r.id)+'">'+
@@ -197,13 +200,31 @@ function markSelected(){
     tr.classList.toggle("on", tr.dataset.id===S.id);
   });
 }
+/* P1（审计交互项）：请求序号守卫——快速切筛选/刷新时，旧响应后到即整体丢弃，
+   修复并发加载导致的列表与详情错位闪烁（loadList/loadDetail 同规则）。 */
+var loadSeq=0, detailSeq=0;
 async function loadDetail(id){
-  $("detailPanel").innerHTML='<div class="v2-loading">加载告警 360 详情…</div>';
+  /* R3.5：加载/空/错三态统一走 DS 工厂（v2-loading/v2-empty 仅作无 DS 兜底） */
+  var seq=++detailSeq;
+  var dp=$("detailPanel");
+  dp.innerHTML=(window.DS&&DS.skeleton)?DS.skeleton(5):'<div class="v2-loading">加载告警 360 详情…</div>';
   try{
     var d = await V2.api("/api/ext/v3/alert/detail?id="+encodeURIComponent(id));
-    if(!d.ok){ $("detailPanel").innerHTML='<div class="v2-empty">'+E(d.error||"告警不存在")+"</div>"; return; }
+    if(seq!==detailSeq) return;
+    if(!d.ok){
+      dp.innerHTML=(window.DS&&DS.empty)?DS.empty({icon:"alert", title:d.error||"告警不存在"})
+        :'<div class="v2-empty">'+E(d.error||"告警不存在")+"</div>";
+      return;
+    }
     S.detail=d; renderDetail(d);
-  }catch(e){ $("detailPanel").innerHTML='<div class="v2-empty">详情加载失败：'+E(e.message)+"</div>"; }
+  }catch(e){
+    if(seq!==detailSeq) return;
+    dp.innerHTML=(window.DS&&DS.error)?DS.error({title:"详情加载失败", desc:e.message, actLabel:"重试"})
+      :'<div class="v2-empty">详情加载失败：'+E(e.message)+"</div>";
+    dp.querySelectorAll("[data-ds-retry]").forEach(function(b){
+      b.onclick=function(){ loadDetail(id); };
+    });
+  }
 }
 function renderDetail(d){
   var a=d.alert||{}, st=d.state||{}, acts=d.actions||[];
@@ -337,6 +358,13 @@ function renderDetail(d){
     }catch(e){ V2.toast("交接班失败："+e.message); }
   };
 }
+/* P0-2：高危处置动作前置确认（close/silence 为危险操作红色确认，reopen/resolve 普通确认） */
+var ACT_CONFIRM={
+  close:"确认关闭该告警？关闭后不再出现在活跃列表，可随时重新打开。",
+  reopen:"确认重新打开该告警？",
+  silence:"确认静默 60 分钟？静默窗口内同类告警不再提醒。",
+  resolve:"确认标记恢复？将写入处置时间线并更新告警状态。"
+};
 async function doAction(act){
   if(act==="wizard"){ openWizard(); return; }
   if(act==="export"){
@@ -358,6 +386,10 @@ async function doAction(act){
     if(!body.assignee){ V2.toast("请先填写指派对象"); return; }
   }
   if(act==="silence") body.minutes=60;
+  if(ACT_CONFIRM[act]){
+    var danger=(act==="close"||act==="silence");
+    if(!(await confirmModal("处置确认", ACT_CONFIRM[act], danger))) return;
+  }
   try{
     var d=await V2.api("/api/ext/v3/alert/action",{method:"POST",body:body});
     V2.toast(d.message||"处置成功");
@@ -382,12 +414,31 @@ function wzModal(html){
   ov.innerHTML='<div class="v2-modal-box wz-box" role="dialog" aria-modal="true">'+html+"</div>";
   document.body.appendChild(ov);
   ov.addEventListener("click",function(e){ if(e.target===ov) wzClose(ov); });
-  document.addEventListener("keydown",function esc(e){
-    if(e.key==="Escape"){ wzClose(ov); document.removeEventListener("keydown",esc); }
+  /* P1（审计可访问性项）：Esc 监听与弹窗同生命周期，由 wzClose 统一摘除，
+     修复多次开关向导后 keydown 监听累积泄漏；Tab 焦点循环不逃逸出弹窗；
+     关闭后焦点还给打开前的触发元素。 */
+  ov._esc=function(e){ if(e.key==="Escape"){ e.preventDefault(); wzClose(ov); } };
+  document.addEventListener("keydown",ov._esc);
+  ov.addEventListener("keydown",function(e){
+    if(e.key!=="Tab") return;
+    var f=ov.querySelectorAll("button,input,select,textarea,[href],[tabindex]:not([tabindex='-1'])");
+    if(!f.length) return;
+    var first=f[0],last=f[f.length-1];
+    if(e.shiftKey&&(document.activeElement===first||document.activeElement===ov)){e.preventDefault();last.focus();}
+    else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}
   });
+  ov._prev=document.activeElement;
+  var box=ov.querySelector(".wz-box"); if(box){box.tabIndex=-1;box.focus();}
   return ov;
 }
-function wzClose(ov){ if(ov&&ov.parentNode) ov.parentNode.removeChild(ov); wz.busy=false; }
+function wzClose(ov){
+  if(ov){
+    if(ov._esc){ document.removeEventListener("keydown",ov._esc); ov._esc=null; }
+    if(ov._prev&&ov._prev.focus&&document.contains(ov._prev)){ try{ov._prev.focus();}catch(e){} }
+    if(ov.parentNode) ov.parentNode.removeChild(ov);
+  }
+  wz.busy=false;
+}
 
 function wzStepMeta(){
   var a=(wz.ctx&&wz.ctx.alert)||{};
@@ -612,8 +663,12 @@ $("exportBtn").onclick=function(){
   V2.download("/api/export?kind=alert&fmt=csv&hours="+$("fHours").value,"告警明细.csv")
     .then(function(){V2.toast("已导出告警 CSV");}).catch(function(e){V2.toast("导出失败："+e.message);});
 };
+/* R3.2：导出按钮 ⬇ → DS.icon("download")（静态 HTML 保留字符占位） */
+$("exportBtn").innerHTML=(window.DS&&DS.icon)?DS.icon("download",13)+" 导出 CSV":"⬇ 导出 CSV";
+/* R3.2：批量按钮图标迁移（进入批量=list，退出批量=close；DS 缺失回退原字符） */
 var batchIcon=function(on){
-  return (window.DS&&DS.icon&&!on)?DS.icon("list",13)+" 批量":(on?"✕ 退出批量":"☑ 批量");
+  if(window.DS&&DS.icon) return (on?DS.icon("close",13):DS.icon("list",13))+(on?" 退出批量":" 批量");
+  return on?"✕ 退出批量":"☑ 批量";
 };
 $("batchBtn").onclick=function(){
   batchOn=!batchOn;

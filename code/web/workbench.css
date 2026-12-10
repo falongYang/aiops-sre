@@ -209,7 +209,7 @@
 .wb-fitem{border:1px solid var(--line);border-radius:9px;padding:11px 12px;background:#fbfcfd}
 .wb-ft{font-size:12.5px;font-weight:700;color:#000;display:flex;align-items:center;gap:6px;margin-bottom:6px}
 .wb-fd{font-size:11.5px;color:#4b5563;line-height:1.7}
-@media(max-width:1080px){.wb-fgrid{grid-template-columns:1fr}}
+@media(max-width:1120px){.wb-fgrid{grid-template-columns:1fr}}
 
 /* ---------- 打印 / 导出 PDF ---------- */
 @media print{
@@ -225,7 +225,7 @@
   .wb-modules{grid-template-columns:repeat(2,minmax(0,1fr))}
   .wb-analysis{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
-@media(max-width:1080px){
+@media(max-width:1120px){
   .wb-row.a,.wb-row.b{grid-template-columns:1fr}
   .wb-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
   .wb-modules{grid-template-columns:1fr}

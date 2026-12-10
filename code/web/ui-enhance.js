@@ -19,6 +19,7 @@
     if (!root) return;
 
     // 1) 空表/空面板：在无 <tbody> 数据行时插入统一空态（只在未渲染过的位置）
+    // R3.5：改调 ds-tokens.js 的 DS.empty 三态工厂（R3.2：🗂️ → archive SVG）
     root.querySelectorAll(".panel").forEach(function (panel) {
       var tb = panel.querySelector("table");
       if (!tb) return;
@@ -28,11 +29,19 @@
       if (seen.has(panel)) return;
       seen.add(panel);
       var empty = document.createElement("div");
-      empty.className = "ds-state ds-empty";
-      empty.innerHTML = '<div class="ds-state-ico">🗂️</div>' +
-        '<div class="ds-state-title">暂无数据</div>' +
-        '<div class="ds-state-desc">当前筛选条件下没有可展示的记录</div>';
-      panel.appendChild(empty);
+      if (global.DS && typeof global.DS.empty === "function") {
+        empty.innerHTML = global.DS.empty({
+          icon: "archive", title: "暂无数据",
+          desc: "当前筛选条件下没有可展示的记录"
+        });
+      } else {
+        empty.innerHTML = '<div class="ds-state-ico">🗂️</div>' +
+          '<div class="ds-state-title">暂无数据</div>' +
+          '<div class="ds-state-desc">当前筛选条件下没有可展示的记录</div>';
+      }
+      empty.className = "";
+      var inner = empty.firstElementChild;
+      if (inner) panel.appendChild(inner); else panel.appendChild(empty);
     });
 
     // 2) 图表卡片：为标题补语义色圆点（纯装饰）

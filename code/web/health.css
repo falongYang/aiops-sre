@@ -114,5 +114,5 @@
 .hp-fields input:focus,.hp-fields select:focus,.hp-fields textarea:focus{outline:none;border-color:var(--hp-green)}
 .hp-mf{display:flex;justify-content:flex-end;gap:9px;margin-top:16px;
   padding-top:13px;border-top:1px solid var(--hp-line)}
-@media(max-width:860px){.hp-fields{grid-template-columns:1fr}.hp-row{grid-template-columns:1fr}}
+@media(max-width:900px){.hp-fields{grid-template-columns:1fr}.hp-row{grid-template-columns:1fr}}
 @media print{.hp-seg,.hp-toolbar,.hp-mini,.hp-btn{display:none!important}.hp-panel{break-inside:avoid}}

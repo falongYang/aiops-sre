@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>aiops-sre 架构分析图 — 数据流 / 功能 / 组件</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+    background: #f4f7f5; color: #1a2b24; padding: 32px 16px 64px;
+  }
+  .wrap { max-width: 1300px; margin: 0 auto; }
+  header { text-align: center; margin-bottom: 28px; }
+  header h1 { font-size: 26px; color: #0b3d2e; letter-spacing: 1px; }
+  header p { color: #5a6b63; font-size: 14px; margin-top: 8px; }
+  .legend { display: flex; gap: 18px; justify-content: center; margin-top: 14px; font-size: 12.5px; color: #476054; flex-wrap: wrap; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .lg-line { width: 28px; height: 0; border-top: 2.5px solid #0e7a5f; display: inline-block; }
+  .lg-dash { width: 28px; height: 0; border-top: 2.5px dashed #d97706; display: inline-block; }
+  .lg-dot { width: 12px; height: 12px; border-radius: 50%; background: #d97706; color: #fff; font-size: 9px; text-align: center; line-height: 12px; display: inline-block; }
+  section.card {
+    background: #fff; border-radius: 14px; box-shadow: 0 2px 12px rgba(14,122,95,.08);
+    padding: 28px 30px 26px; margin-bottom: 34px; border: 1px solid #e2ebe5;
+  }
+  section.card h2 {
+    font-size: 20px; color: #0b3d2e; padding-left: 14px; border-left: 5px solid #0e7a5f; margin-bottom: 6px;
+  }
+  section.card .sub { color: #6b7c73; font-size: 13px; margin: 4px 0 18px 19px; }
+  .svg-box { width: 100%; overflow-x: auto; }
+  svg { width: 100%; height: auto; display: block; min-width: 980px; }
+  .issues { margin-top: 20px; display: grid; grid-template-columns: repeat(auto-fill, minmax(390px, 1fr)); gap: 12px; }
+  .issue { display: flex; gap: 10px; background: #fffaf3; border: 1px solid #f3dcbf; border-radius: 10px; padding: 11px 13px; }
+  .issue .no { flex: none; width: 22px; height: 22px; border-radius: 50%; background: #d97706; color: #fff; font-size: 12.5px; font-weight: 700; display: flex; align-items: center; justify-content: center; margin-top: 1px; }
+  .issue b { font-size: 13.5px; color: #7c4a03; display: block; margin-bottom: 3px; }
+  .issue p { font-size: 12.5px; color: #6b5a44; line-height: 1.55; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th, td { padding: 11px 14px; text-align: left; border-bottom: 1px solid #e8f0ea; }
+  th { background: #f0f7f3; color: #0b3d2e; font-weight: 600; }
+  td.p { font-weight: 700; white-space: nowrap; }
+  .p0 { color: #dc2626; } .p1 { color: #d97706; } .p2 { color: #0e7a5f; } .p3 { color: #64748b; }
+  footer { text-align: center; color: #8aa396; font-size: 12px; margin-top: 10px; }
+  /* SVG 通用样式 */
+  .layer-bg { fill: #f5faf7; stroke: #dcebe2; stroke-width: 1; }
+  .layer-bg2 { fill: #eef6f1; stroke: #d3e6da; stroke-width: 1; }
+  .lane-l { fill: #f0f6fd; stroke: #cfe0f3; stroke-width: 1; }
+  .lane-r { fill: #f0fbf4; stroke: #cde9d8; stroke-width: 1; }
+  .lane-lbl { font-size: 13px; font-weight: 700; fill: #37536e; }
+  .layer-lbl { font-size: 12px; font-weight: 700; fill: #7b948a; letter-spacing: 2px; }
+  .box { fill: #ffffff; stroke: #9cc9b6; stroke-width: 1.4; }
+  .box-deep { fill: #0e7a5f; stroke: #0e7a5f; }
+  .t-title { font-size: 14.5px; font-weight: 700; fill: #0b3d2e; }
+  .t-title-inv { font-size: 14.5px; font-weight: 700; fill: #ffffff; }
+  .t-sub { font-size: 11.5px; fill: #5f7369; }
+  .t-sub-inv { font-size: 11.5px; fill: #d7efe5; }
+  .t-lbl { font-size: 11px; fill: #6b7c73; }
+  .flow { stroke: #0e7a5f; stroke-width: 2; fill: none; }
+  .flow-o { stroke: #d97706; stroke-width: 2; fill: none; stroke-dasharray: 7 5; }
+  .issue-c { fill: #d97706; stroke: #fff; stroke-width: 1.5; }
+  .issue-t { font-size: 12px; font-weight: 700; fill: #ffffff; text-anchor: middle; }
+  @media print {
+    body { background: #fff; padding: 0; }
+    section.card { box-shadow: none; page-break-after: always; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>智能运维监控平台（aiops-sre）架构分析</h1>
+  <p>数据流向架构 · 功能架构 · 组件架构 —— 现状还原与优化建议标注</p>
+  <div class="legend">
+    <span><i class="lg-line"></i>主数据流</span>
+    <span><i class="lg-dash"></i>降级 / 可选路径</span>
+    <span><i class="lg-dot">n</i>优化点标记（编号对应图下方说明）</span>
+  </div>
+</header>
+
+<!-- ==================== 图 1：数据流向架构 ==================== -->
+<section class="card">
+  <h2>一、数据流向架构图</h2>
+  <div class="sub">两条并行链路：左泳道「实时管线」（可选，组件缺失时优雅降级）；右泳道「演示主链」（_background 每 20s 周期驱动）。</div>
+  <div class="svg-box">
+  <svg viewBox="0 0 1240 1240" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="arw1" markerWidth="11" markerHeight="11" refX="8.5" refY="3.2" orient="auto" markerUnits="userSpaceOnUse">
+        <path d="M0,0 L9,3.2 L0,6.4 Z" fill="#0e7a5f"/>
+      </marker>
+      <marker id="arw1o" markerWidth="11" markerHeight="11" refX="8.5" refY="3.2" orient="auto" markerUnits="userSpaceOnUse">
+        <path d="M0,0 L9,3.2 L0,6.4 Z" fill="#d97706"/>
+      </marker>
+    </defs>
+
+    <!-- 层背景 -->
+    <rect class="layer-bg"  x="40" y="40"   width="1160" height="130" rx="10"/>
+    <text class="layer-lbl" x="58"  y="62">01 数据源层</text>
+    <rect class="lane-l" x="50"  y="200" width="550" height="680" rx="10"/>
+    <rect class="lane-r" x="640" y="200" width="550" height="680" rx="10"/>
+    <text class="lane-lbl" x="325" y="228" text-anchor="middle">实时管线（可选 · 优雅降级）</text>
+    <text class="lane-lbl" x="915" y="228" text-anchor="middle" fill="#0e7a5f">演示主链（_background 每 20s）</text>
+    <rect class="layer-bg2" x="40" y="920"  width="1160" height="140" rx="10"/>
+    <text class="layer-lbl" x="58"  y="942">04 消费层</text>
+    <rect class="layer-bg"  x="40" y="1100" width="1160" height="120" rx="10"/>
+    <text class="layer-lbl" x="58"  y="1122">05 展示层</text>
+
+    <!-- 数据源层 -->
+    <rect class="box" x="200" y="65" width="480" height="85" rx="8"/>
+    <text class="t-title" x="440" y="100" text-anchor="middle">data.py DataStore（统一数据底座）</text>
+    <text class="t-sub" x="440" y="122" text-anchor="middle">种子化 RNG · sysState · 三租户 65 / 15 / 8 套系统 · 内存态</text>
+
+    <rect class="box" x="800" y="65" width="320" height="85" rx="8"/>
+    <text class="t-title" x="960" y="100" text-anchor="middle">外部推送入口</text>
+    <text class="t-sub" x="960" y="122" text-anchor="middle">/api/ext/public/push · collector dispatch</text>
+
+    <!-- 左泳道：实时管线 -->
+    <rect class="box" x="90" y="255" width="470" height="95" rx="8"/>
+    <text class="t-title" x="325" y="292" text-anchor="middle">collector_loop → collect_once</text>
+    <text class="t-sub" x="325" y="315" text-anchor="middle">按任务独立间隔读取 sysState → 发布采集事件</text>
+
+    <rect class="box" x="90" y="400" width="470" height="80" rx="8"/>
+    <text class="t-title" x="325" y="432" text-anchor="middle">Kafka（topic_metrics / topic_alerts）</text>
+    <text class="t-sub" x="325" y="454" text-anchor="middle">acks=1 · linger 50ms · auto_commit 先提交后处理</text>
+
+    <rect class="box" x="90" y="535" width="470" height="80" rx="8"/>
+    <text class="t-title" x="325" y="567" text-anchor="middle">_route_to_ch 批缓冲（50 条阈值 flush）</text>
+    <text class="t-sub" x="325" y="589" text-anchor="middle">consume_loop 消费 → 批量写 ClickHouse</text>
+
+    <rect class="box" x="90" y="680" width="280" height="95" rx="8"/>
+    <text class="t-title" x="230" y="717" text-anchor="middle">ClickHouse</text>
+    <text class="t-sub" x="230" y="739" text-anchor="middle">metrics / alerts 表</text>
+    <text class="t-sub" x="230" y="756" text-anchor="middle">MergeTree ORDER BY (tenant, system, ts)</text>
+
+    <rect class="box" x="420" y="680" width="180" height="95" rx="8"/>
+    <text class="t-title" x="510" y="717" text-anchor="middle">Iceberg</text>
+    <text class="t-sub" x="510" y="739" text-anchor="middle">iceberg_loop</text>
+    <text class="t-sub" x="510" y="756" text-anchor="middle">定时快照入湖</text>
+
+    <!-- 右泳道：演示主链 -->
+    <rect class="box" x="680" y="255" width="470" height="95" rx="8"/>
+    <text class="t-title" x="915" y="292" text-anchor="middle">engine.py AlertEngine（每 20s 求值）</text>
+    <text class="t-sub" x="915" y="315" text-anchor="middle">sysState 规则求值 → firing / resolved 告警</text>
+
+    <rect class="box" x="680" y="400" width="470" height="80" rx="8"/>
+    <text class="t-title" x="915" y="432" text-anchor="middle">notify.py 通知分发 → ticket.py 工单状态机</text>
+    <text class="t-sub" x="915" y="454" text-anchor="middle">新触发告警 → 渠道/订阅扇出 → 受控流转</text>
+
+    <rect class="box" x="680" y="535" width="470" height="80" rx="8"/>
+    <text class="t-title" x="915" y="567" text-anchor="middle">lake.py Medallion 快照（Bronze → Silver → Gold）</text>
+    <text class="t-sub" x="915" y="589" text-anchor="middle">JSON 文件仓库 · 每 20s 从 DataStore + Engine 落盘</text>
+
+    <rect class="box" x="680" y="680" width="470" height="95" rx="8"/>
+    <text class="t-title" x="915" y="717" text-anchor="middle">SQLite / MySQL 8（db.py Repo）</text>
+    <text class="t-sub" x="915" y="739" text-anchor="middle">核心 8 表 + ext 扩展表 · 全局 RLock 串行化</text>
+    <text class="t-sub" x="915" y="756" text-anchor="middle">用户/会话/规则/工单/审计/配置/变更全落库</text>
+
+    <!-- 消费层 -->
+    <rect class="box" x="90" y="945" width="560" height="95" rx="8"/>
+    <text class="t-title" x="370" y="982" text-anchor="middle">views.py ViewFactory（TableView 统一契约）</text>
+    <text class="t-sub" x="370" y="1004" text-anchor="middle">v_ 前缀反射路由 · 数据源：DataStore / Engine / Lake / Repo / CMDB / Ext / CH</text>
+    <text class="t-sub" x="370" y="1021" text-anchor="middle">业务页 charts 清空（charts_moved）→ 报表中心聚合</text>
+
+    <rect class="box" x="700" y="945" width="230" height="95" rx="8"/>
+    <text class="t-title" x="815" y="982" text-anchor="middle">reporting.py 月报</text>
+    <text class="t-sub" x="815" y="1004" text-anchor="middle">引擎/工单/底座数据</text>
+    <text class="t-sub" x="815" y="1021" text-anchor="middle">自包含 HTML 导出</text>
+
+    <rect class="box" x="960" y="945" width="240" height="95" rx="8"/>
+    <text class="t-title" x="1080" y="982" text-anchor="middle">report_hub 报表中心</text>
+    <text class="t-sub" x="1080" y="1004" text-anchor="middle">6 组 24 张汇总图表</text>
+    <text class="t-sub" x="1080" y="1021" text-anchor="middle">CSV 导出 / 明细下钻</text>
+
+    <!-- 展示层 -->
+    <rect class="box-deep" x="90" y="1125" width="1110" height="70" rx="8"/>
+    <text class="t-title-inv" x="645" y="1155" text-anchor="middle">前端 SPA（portal.html + app.js · 原生 JS 无构建）</text>
+    <text class="t-sub-inv" x="645" y="1176" text-anchor="middle">路由 / 菜单别名重定向 / TableView 渲染 / 报表图表 / 大屏</text>
+
+    <!-- 连线：主线 -->
+    <path class="flow" d="M 330 150 L 330 255" marker-end="url(#arw1)"/>
+    <text class="t-lbl" x="338" y="215">sysState 供给</text>
+    <path class="flow" d="M 620 150 L 620 180 L 915 180 L 915 255" marker-end="url(#arw1)"/>
+    <path class="flow" d="M 325 350 L 325 400" marker-end="url(#arw1)"/>
+    <path class="flow" d="M 325 480 L 325 535" marker-end="url(#arw1)"/>
+    <path class="flow" d="M 230 615 L 230 680" marker-end="url(#arw1)"/>
+    <path class="flow" d="M 370 727 L 420 727" marker-end="url(#arw1)"/>
+    <text class="t-lbl" x="395" y="717" text-anchor="middle">快照</text>
+    <path class="flow" d="M 915 350 L 915 400" marker-end="url(#arw1)"/>
+    <path class="flow" d="M 915 480 L 915 535" marker-end="url(#arw1)"/>
+    <path class="flow" d="M 915 615 L 915 680" marker-end="url(#arw1)"/>
+    <text class="t-lbl" x="925" y="655">save_gold</text>
+
+    <!-- 降级虚线：无 Kafka 直写 -->
+    <path class="flow-o" d="M 560 300 L 612 300 L 612 575 L 560 575" marker-end="url(#arw1o)"/>
+    <text class="t-lbl" x="620" y="445" fill="#b45309">无 Kafka 时直写</text>
+
+    <!-- 外部推送 → SQLite（右边缘通道） -->
+    <path class="flow" d="M 1120 108 L 1180 108 L 1180 727 L 1150 727" marker-end="url(#arw1)"/>
+    <text class="t-lbl" x="1186" y="430" transform="rotate(90 1186 430)" fill="#6b7c73">ext 事件落库</text>
+
+    <!-- 存储消费连线 -->
+    <path class="flow" d="M 230 775 L 230 945" marker-end="url(#arw1)"/>
+    <path class="flow" d="M 510 775 L 510 945" marker-end="url(#arw1)"/>
+    <path class="flow" d="M 700 775 L 700 900 L 620 900 L 620 945" marker-end="url(#arw1)"/>
+    <path class="flow" d="M 815 775 L 815 945" marker-end="url(#arw1)"/>
+    <path class="flow" d="M 1080 775 L 1080 945" marker-end="url(#arw1)"/>
+    <path class="flow" d="M 370 1040 L 370 1125" marker-end="url(#arw1)"/>
+    <path class="flow" d="M 815 1040 L 815 1125" marker-end="url(#arw1)"/>
+    <path class="flow" d="M 1080 1040 L 1080 1125" marker-end="url(#arw1)"/>
+
+    <!-- 优化点标记 -->
+    <circle class="issue-c" cx="548" cy="270" r="11"/><text class="issue-t" x="548" y="274">1</text>
+    <circle class="issue-c" cx="548" cy="415" r="11"/><text class="issue-t" x="548" y="419">2</text>
+    <circle class="issue-c" cx="548" cy="550" r="11"/><text class="issue-t" x="548" y="554">3</text>
+    <circle class="issue-c" cx="1138" cy="270" r="11"/><text class="issue-t" x="1138" y="274">4</text>
+    <circle class="issue-c" cx="1138" cy="550" r="11"/><text class="issue-t" x="1138" y="554">5</text>
+    <circle class="issue-c" cx="1138" cy="695" r="11"/><text class="issue-t" x="1138" y="699">6</text>
+  </svg>
+  </div>
+
+  <div class="issues">
+    <div class="issue"><span class="no">1</span><div><b>数据底座静态回环</b><p>sysState 由种子 RNG 一次性生成、运行期不变，采集→告警→快照本质是"自产自销"确定性回环。建议预留真实采集端接入点（Prometheus remote write / Agent 上报）。</p></div></div>
+    <div class="issue"><span class="no">2</span><div><b>Kafka 消费可能丢事件</b><p>enable_auto_commit=True 先提交位点后处理，异常时事件丢失。建议手动提交位点 + 失败重试队列。</p></div></div>
+    <div class="issue"><span class="no">3</span><div><b>CH flush 失败回退无上限</b><p>_flush_ch 失败后 batch 无限 extend 回缓冲，且重试会造成重复插入。建议加缓冲上限、丢弃计数与幂等写（ReplacingMergeTree / 去重键）。</p></div></div>
+    <div class="issue"><span class="no">4</span><div><b>引擎锁内做通知</b><p>evaluate() 在 self.lock 内调用 notify.on_alert，慢通知渠道会阻塞整个求值循环。应锁内收集、锁外分发。</p></div></div>
+    <div class="issue"><span class="no">5</span><div><b>Lake 文件全量读改写</b><p>Bronze/Silver 每次"读全 JSON → 追加 → [-200:] 截断 → 写回"，IO 随历史线性增长且静默丢历史。建议改 JSONL 追加写或直接落 SQLite 表。</p></div></div>
+    <div class="issue"><span class="no">6</span><div><b>SQLite 全局单锁串行化</b><p>db.py _cursor 内 with self.lock 将全部读写串行化，Web 并发吞吐被单锁抵消。建议开 WAL、高频样本走独立写队列批量落库。</p></div></div>
+  </div>
+  <div class="issue" style="margin-top:12px"><span class="no">7</span><div><b>后台循环吞异常（未在图上标注）</b><p>server.py _background 中 except Exception: pass，引擎/湖快照故障完全不可见。至少记录错误计数并暴露到「平台监控 → 数据流监控」视图。</p></div></div>
+</section>
+
+<!-- ==================== 图 2：功能架构 ==================== -->
+<section class="card">
+  <h2>二、功能架构图</h2>
+  <div class="sub">14 模块 / 55 子菜单；菜单合并（一个入口 + 页内分区）与图表收拢（业务页无汇总图）是两大横切机制。</div>
+  <div class="svg-box">
+  <svg viewBox="0 0 1240 1080" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="arw2" markerWidth="11" markerHeight="11" refX="8.5" refY="3.2" orient="auto" markerUnits="userSpaceOnUse">
+        <path d="M0,0 L9,3.2 L0,6.4 Z" fill="#0e7a5f"/>
+      </marker>
+    </defs>
+
+    <!-- 接入层 -->
+    <rect class="layer-bg" x="40" y="40" width="1160" height="130" rx="10"/>
+    <text class="layer-lbl" x="58" y="62">接入层</text>
+    <rect class="box" x="70"  y="70" width="210" height="70" rx="8"/>
+    <text class="t-title" x="175" y="99" text-anchor="middle">统一门户</text>
+    <text class="t-sub" x="175" y="121" text-anchor="middle">portal.html 单页入口</text>
+    <rect class="box" x="300" y="70" width="190" height="70" rx="8"/>
+    <text class="t-title" x="395" y="99" text-anchor="middle">态势大屏</text>
+    <text class="t-sub" x="395" y="121" text-anchor="middle">TOP10 / 部门健康</text>
+    <rect class="box" x="510" y="70" width="200" height="70" rx="8"/>
+    <text class="t-title" x="610" y="99" text-anchor="middle">大屏设计器</text>
+    <text class="t-sub" x="610" y="121" text-anchor="middle">模板 + 拖拽布局</text>
+    <rect class="box" x="730" y="70" width="200" height="70" rx="8"/>
+    <text class="t-title" x="830" y="99" text-anchor="middle">分享只读链接</text>
+    <text class="t-sub" x="830" y="121" text-anchor="middle">令牌鉴权 / 可吊销</text>
+    <rect class="box" x="950" y="70" width="230" height="70" rx="8"/>
+    <text class="t-title" x="1065" y="99" text-anchor="middle">WorkBuddy 托管</text>
+    <text class="t-sub" x="1065" y="121" text-anchor="middle">sharecode 分享访问</text>
+
+    <!-- 业务功能层 -->
+    <rect class="layer-bg2" x="40" y="210" width="1160" height="490" rx="10"/>
+    <text class="layer-lbl" x="58" y="234">业务功能层 · 14 模块 / 55 子菜单</text>
+
+    <!-- 行1 -->
+    <rect class="box" x="70" y="255" width="260" height="95" rx="8"/>
+    <text class="t-title" x="200" y="287" text-anchor="middle">工作台</text>
+    <text class="t-sub" x="200" y="310" text-anchor="middle">运维总览</text>
+    <rect class="box" x="350" y="255" width="260" height="95" rx="8"/>
+    <text class="t-title" x="480" y="287" text-anchor="middle">健康度管理</text>
+    <text class="t-sub" x="480" y="310" text-anchor="middle">健康总览 · 权重配置</text>
+    <rect class="box" x="630" y="255" width="260" height="95" rx="8"/>
+    <text class="t-title" x="760" y="287" text-anchor="middle">任务中心</text>
+    <text class="t-sub" x="760" y="310" text-anchor="middle">任务中心 · 接入工作台</text>
+    <circle class="issue-c" cx="876" cy="270" r="11"/><text class="issue-t" x="876" y="274">1</text>
+    <rect class="box" x="910" y="255" width="260" height="95" rx="8"/>
+    <text class="t-title" x="1040" y="287" text-anchor="middle">告警管理</text>
+    <text class="t-sub" x="1040" y="310" text-anchor="middle">处置台·规则·通知·静默·分析</text>
+    <text class="t-sub" x="1040" y="328" text-anchor="middle">工单·压缩·智能分析</text>
+    <circle class="issue-c" cx="1156" cy="270" r="11"/><text class="issue-t" x="1156" y="274">2</text>
+
+    <!-- 行2 -->
+    <rect class="box" x="70" y="365" width="260" height="95" rx="8"/>
+    <text class="t-title" x="200" y="397" text-anchor="middle">日志管理</text>
+    <text class="t-sub" x="200" y="420" text-anchor="middle">检索 · 告警规则 · 智能分析</text>
+    <rect class="box" x="350" y="365" width="260" height="95" rx="8"/>
+    <text class="t-title" x="480" y="397" text-anchor="middle">指标管理</text>
+    <text class="t-sub" x="480" y="420" text-anchor="middle">探索 · 目录 · 分析</text>
+    <rect class="box" x="630" y="365" width="260" height="95" rx="8"/>
+    <text class="t-title" x="760" y="397" text-anchor="middle">CMDB 配置管理</text>
+    <text class="t-sub" x="760" y="420" text-anchor="middle">台账·模型拓扑·应用地图</text>
+    <text class="t-sub" x="760" y="438" text-anchor="middle">影响面 · 变更记录</text>
+    <rect class="box" x="910" y="365" width="260" height="95" rx="8"/>
+    <text class="t-title" x="1040" y="397" text-anchor="middle">SRE 可靠性工程</text>
+    <text class="t-sub" x="1040" y="420" text-anchor="middle">SLO·可靠性·效能·事故·自动化</text>
+    <text class="t-sub" x="1040" y="438" text-anchor="middle">燃尽·值班·部署（8 子菜单）</text>
+
+    <!-- 行3 -->
+    <rect class="box" x="70" y="475" width="260" height="95" rx="8"/>
+    <text class="t-title" x="200" y="507" text-anchor="middle">监控大屏</text>
+    <text class="t-sub" x="200" y="530" text-anchor="middle">态势大屏 · 大屏设计器</text>
+    <rect class="box" x="350" y="475" width="260" height="95" rx="8"/>
+    <text class="t-title" x="480" y="507" text-anchor="middle">报表中心</text>
+    <text class="t-sub" x="480" y="530" text-anchor="middle">汇总图表·月度·健康·快照·资产</text>
+    <rect class="box" x="630" y="475" width="260" height="95" rx="8"/>
+    <text class="t-title" x="760" y="507" text-anchor="middle">平台监控</text>
+    <text class="t-sub" x="760" y="530" text-anchor="middle">组件·调度·资源·数据流·日志</text>
+    <circle class="issue-c" cx="876" cy="490" r="11"/><text class="issue-t" x="876" y="494">3</text>
+    <rect class="box" x="910" y="475" width="260" height="95" rx="8"/>
+    <text class="t-title" x="1040" y="507" text-anchor="middle">配置中心</text>
+    <text class="t-sub" x="1040" y="530" text-anchor="middle">配置管理 · 归档策略</text>
+    <circle class="issue-c" cx="1156" cy="490" r="11"/><text class="issue-t" x="1156" y="494">4</text>
+
+    <!-- 行4 -->
+    <rect class="box" x="70" y="585" width="260" height="95" rx="8"/>
+    <text class="t-title" x="200" y="617" text-anchor="middle">系统管理</text>
+    <text class="t-sub" x="200" y="640" text-anchor="middle">总览·用户·权限·组织·参数</text>
+    <text class="t-sub" x="200" y="658" text-anchor="middle">审计 · 分享 · 会话</text>
+    <rect class="box" x="350" y="585" width="260" height="95" rx="8"/>
+    <text class="t-title" x="480" y="617" text-anchor="middle">平台帮助</text>
+    <text class="t-sub" x="480" y="640" text-anchor="middle">帮助与字典</text>
+
+    <!-- 横切能力层 -->
+    <rect class="layer-bg" x="40" y="740" width="1160" height="140" rx="10"/>
+    <text class="layer-lbl" x="58" y="764">横切能力层</text>
+    <rect class="box" x="70" y="780" width="270" height="80" rx="8"/>
+    <text class="t-title" x="205" y="812" text-anchor="middle">RBAC + 多租户</text>
+    <text class="t-sub" x="205" y="834" text-anchor="middle">菜单渲染与 API 双重拦截 · 4 类角色</text>
+    <rect class="box" x="370" y="780" width="300" height="80" rx="8"/>
+    <text class="t-title" x="520" y="812" text-anchor="middle">菜单合并机制</text>
+    <text class="t-sub" x="520" y="834" text-anchor="middle">MENU + sections + ALIASES + FLAT 三表同步</text>
+    <circle class="issue-c" cx="656" cy="795" r="11"/><text class="issue-t" x="656" y="799">5</text>
+    <rect class="box" x="700" y="780" width="240" height="80" rx="8"/>
+    <text class="t-title" x="820" y="812" text-anchor="middle">图表收拢</text>
+    <text class="t-sub" x="820" y="834" text-anchor="middle">业务页 charts 清空 → 报表中心聚合</text>
+    <rect class="box" x="970" y="780" width="210" height="80" rx="8"/>
+    <text class="t-title" x="1075" y="812" text-anchor="middle">审计 / 会话 / 归档</text>
+    <text class="t-sub" x="1075" y="834" text-anchor="middle">操作审计落库 · 会话管理</text>
+
+    <!-- 数据支撑层 -->
+    <rect class="layer-bg2" x="40" y="920" width="1160" height="120" rx="10"/>
+    <text class="layer-lbl" x="58" y="944">数据支撑层</text>
+    <rect class="box" x="70" y="960" width="170" height="60" rx="8"/>
+    <text class="t-title" x="155" y="986" text-anchor="middle" font-size="13.5">DataStore</text>
+    <text class="t-sub" x="155" y="1005" text-anchor="middle">sysState 底座</text>
+    <rect class="box" x="255" y="960" width="170" height="60" rx="8"/>
+    <text class="t-title" x="340" y="986" text-anchor="middle" font-size="13.5">AlertEngine</text>
+    <text class="t-sub" x="340" y="1005" text-anchor="middle">规则求值</text>
+    <rect class="box" x="440" y="960" width="170" height="60" rx="8"/>
+    <text class="t-title" x="525" y="986" text-anchor="middle" font-size="13.5">Medallion Lake</text>
+    <text class="t-sub" x="525" y="1005" text-anchor="middle">B/S/G 快照</text>
+    <rect class="box" x="625" y="960" width="170" height="60" rx="8"/>
+    <text class="t-title" x="710" y="986" text-anchor="middle" font-size="13.5">Repo</text>
+    <text class="t-sub" x="710" y="1005" text-anchor="middle">SQLite / MySQL</text>
+    <rect class="box" x="810" y="960" width="170" height="60" rx="8"/>
+    <text class="t-title" x="895" y="986" text-anchor="middle" font-size="13.5">DataFlow</text>
+    <text class="t-sub" x="895" y="1005" text-anchor="middle">Kafka / CH / Iceberg</text>
+    <rect class="box" x="995" y="960" width="185" height="60" rx="8"/>
+    <text class="t-title" x="1087" y="986" text-anchor="middle" font-size="13.5">CMDB / Ext</text>
+    <text class="t-sub" x="1087" y="1005" text-anchor="middle">元模型 · 扩展服务</text>
+
+    <!-- 层间箭头 -->
+    <path class="flow" d="M 200 170 L 200 210" marker-end="url(#arw2)"/>
+    <path class="flow" d="M 620 170 L 620 210" marker-end="url(#arw2)"/>
+    <path class="flow" d="M 1040 170 L 1040 210" marker-end="url(#arw2)"/>
+    <path class="flow" d="M 200 700 L 200 740" marker-end="url(#arw2)"/>
+    <path class="flow" d="M 1040 700 L 1040 740" marker-end="url(#arw2)"/>
+    <path class="flow" d="M 200 880 L 200 920" marker-end="url(#arw2)"/>
+    <path class="flow" d="M 1040 880 L 1040 920" marker-end="url(#arw2)"/>
+  </svg>
+  </div>
+
+  <div class="issues">
+    <div class="issue"><span class="no">1</span><div><b>深度合并影响可发现性</b><p>「接入工作台」一个入口合并 log/metric/alert 6 个旧入口，旧地址靠别名重定向定位。建议顶栏增加全局命令面板 / 菜单搜索。</p></div></div>
+    <div class="issue"><span class="no">2</span><div><b>两套告警口径并存</b><p>engine 规则求值告警与 ext_alert_events 真实接入事件是两条数据链，处置台/分析取数口径易混。建议统一告警事件总线，engine firing 也写同一事件表。</p></div></div>
+    <div class="issue"><span class="no">3</span><div><b>平台监控部分占位</b><p>五视图中部分为演示数据；数据流 stats 纯内存态、重启即丢。建议 stats 周期持久化到 configs，与本视图闭环。</p></div></div>
+    <div class="issue"><span class="no">4</span><div><b>功能开关未真实裁剪</b><p>enable_log / enable_report 等开关仅为配置项，模块代码并未按开关裁剪加载。建议在 views.build 与 API 路由层统一拦截，实现真实开关语义。</p></div></div>
+    <div class="issue"><span class="no">5</span><div><b>菜单声明源分散</b><p>新增菜单需手动同步 MENU / MENU_ALIASES / MENU_FLAT / 权限表 / 角色能力多处。建议改为单一声明源（dataclass 列表），其余表自动派生，"3 处同步"降为"1 处声明"。</p></div></div>
+    <div class="issue"><span class="no">6</span><div><b>月报历史为基线序列</b><p>仅当月真实、历史月份为演示序列。建议直接复用 Lake Gold 落库历史作为月报数据源，形成真实快照序列（与图一问题 5 一并解决）。</p></div></div>
+  </div>
+</section>
+
+<!-- ==================== 图 3：组件架构 ==================== -->
+<section class="card">
+  <h2>三、组件架构图</h2>
+  <div class="sub">单进程多线程运行时；api.APP 全局字典做服务定位；下方为代码目录到部署形态的流转。</div>
+  <div class="svg-box">
+  <svg viewBox="0 0 1240 1180" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="arw3" markerWidth="11" markerHeight="11" refX="8.5" refY="3.2" orient="auto" markerUnits="userSpaceOnUse">
+        <path d="M0,0 L9,3.2 L0,6.4 Z" fill="#0e7a5f"/>
+      </marker>
+      <marker id="arw3s" markerWidth="11" markerHeight="11" refX="1" refY="3.2" orient="auto" markerUnits="userSpaceOnUse">
+        <path d="M9,0 L0,3.2 L9,6.4 Z" fill="#0e7a5f"/>
+      </marker>
+    </defs>
+
+    <!-- 进程大框 -->
+    <rect x="40" y="40" width="1160" height="790" rx="12" fill="#fbfdfc" stroke="#0e7a5f" stroke-width="2"/>
+    <text class="t-title" x="62" y="74">单进程运行时 · server.py（ThreadingHTTPServer + runtime_topology 单进程守护）</text>
+
+    <!-- 线程行 -->
+    <text class="layer-lbl" x="62" y="104">线程模型</text>
+    <rect class="box" x="70" y="115" width="250" height="58" rx="8"/>
+    <text class="t-title" x="195" y="140" text-anchor="middle" font-size="13">HTTP 线程池（每请求一线程）</text>
+    <text class="t-sub" x="195" y="160" text-anchor="middle">并发无上限</text>
+    <circle class="issue-c" cx="308" cy="128" r="11"/><text class="issue-t" x="308" y="132">1</text>
+    <rect class="box" x="340" y="115" width="310" height="58" rx="8"/>
+    <text class="t-title" x="495" y="140" text-anchor="middle" font-size="13">_background（20s 周期）</text>
+    <text class="t-sub" x="495" y="160" text-anchor="middle">引擎 + 湖 + CMDB + ext tick · except:pass</text>
+    <circle class="issue-c" cx="638" cy="128" r="11"/><text class="issue-t" x="638" y="132">2</text>
+    <rect class="box" x="670" y="115" width="140" height="58" rx="8"/>
+    <text class="t-title" x="740" y="140" text-anchor="middle" font-size="13">df-collector</text>
+    <text class="t-sub" x="740" y="160" text-anchor="middle">采集线程</text>
+    <rect class="box" x="830" y="115" width="140" height="58" rx="8"/>
+    <text class="t-title" x="900" y="140" text-anchor="middle" font-size="13">df-consumer</text>
+    <text class="t-sub" x="900" y="160" text-anchor="middle">消费线程</text>
+    <rect class="box" x="990" y="115" width="180" height="58" rx="8"/>
+    <text class="t-title" x="1080" y="140" text-anchor="middle" font-size="13">df-iceberg</text>
+    <text class="t-sub" x="1080" y="160" text-anchor="middle">入湖线程</text>
+
+    <!-- api.py Handler -->
+    <rect class="box" x="70" y="210" width="520" height="95" rx="8"/>
+    <text class="t-title" x="330" y="245" text-anchor="middle">api.py Handler（1580 行）</text>
+    <text class="t-sub" x="330" y="268" text-anchor="middle">63 个 path== if-elif 串行匹配 · 静态资源 / 视图 / 动作</text>
+    <text class="t-sub" x="330" y="286" text-anchor="middle">do_GET / do_POST 全量手写路由</text>
+
+    <!-- web 前端 -->
+    <rect class="box" x="660" y="210" width="520" height="95" rx="8"/>
+    <text class="t-title" x="920" y="245" text-anchor="middle">web/ 原生 SPA</text>
+    <text class="t-sub" x="920" y="268" text-anchor="middle">portal.html + app.js + 模块 js/css · 无构建步骤</text>
+    <text class="t-sub" x="920" y="286" text-anchor="middle">70+ 前端文件 · 路由 / 渲染 / 图表全手写</text>
+
+    <!-- api.APP -->
+    <rect class="box" x="70" y="355" width="520" height="80" rx="8"/>
+    <text class="t-title" x="330" y="387" text-anchor="middle">api.APP = {store, iam, factory, engine, lake, repo, ...}</text>
+    <text class="t-sub" x="330" y="409" text-anchor="middle">全局字典 · 服务定位器 · 隐式依赖</text>
+    <circle class="issue-c" cx="568" cy="370" r="11"/><text class="issue-t" x="568" y="374">3</text>
+
+    <!-- 服务网格 行1 -->
+    <text class="layer-lbl" x="62" y="462">服务层（service/ · 76 个文件）</text>
+    <rect class="box" x="70" y="475" width="270" height="95" rx="8"/>
+    <text class="t-title" x="205" y="507" text-anchor="middle" font-size="13.5">views.py（2891 行）</text>
+    <text class="t-sub" x="205" y="530" text-anchor="middle">ViewFactory · v_ 前缀 getattr 反射路由</text>
+    <text class="t-sub" x="205" y="548" text-anchor="middle">TableView 契约 · 100+ 视图组合</text>
+    <circle class="issue-c" cx="328" cy="490" r="11"/><text class="issue-t" x="328" y="494">4</text>
+    <rect class="box" x="360" y="475" width="250" height="95" rx="8"/>
+    <text class="t-title" x="485" y="507" text-anchor="middle" font-size="13.5">iam.py</text>
+    <text class="t-sub" x="485" y="530" text-anchor="middle">菜单三表 + RBAC + 会话</text>
+    <text class="t-sub" x="485" y="548" text-anchor="middle">MENU / ALIASES / FLAT / 角色能力</text>
+    <rect class="box" x="630" y="475" width="250" height="95" rx="8"/>
+    <text class="t-title" x="755" y="507" text-anchor="middle" font-size="13.5">engine / notify / ticket</text>
+    <text class="t-sub" x="755" y="530" text-anchor="middle">规则求值 · 通知分发</text>
+    <text class="t-sub" x="755" y="548" text-anchor="middle">工单状态机</text>
+    <rect class="box" x="900" y="475" width="270" height="95" rx="8"/>
+    <text class="t-title" x="1035" y="507" text-anchor="middle" font-size="13.5">lake.py + dataflow.py</text>
+    <text class="t-sub" x="1035" y="530" text-anchor="middle">Medallion 快照</text>
+    <text class="t-sub" x="1035" y="548" text-anchor="middle">Kafka / CH / Iceberg 管线编排</text>
+
+    <!-- 服务网格 行2 -->
+    <rect class="box" x="70" y="595" width="270" height="95" rx="8"/>
+    <text class="t-title" x="205" y="627" text-anchor="middle" font-size="13.5">db.py Repo（SQLite/MySQL）</text>
+    <text class="t-sub" x="205" y="650" text-anchor="middle">threading.local 连接 + 全局 RLock</text>
+    <text class="t-sub" x="205" y="668" text-anchor="middle">禁止 fork 复用 · 单进程约束</text>
+    <rect class="box" x="360" y="595" width="250" height="95" rx="8"/>
+    <text class="t-title" x="485" y="627" text-anchor="middle" font-size="13.5">cmdb.py（68KB）</text>
+    <text class="t-sub" x="485" y="650" text-anchor="middle">元模型 + 实例/关系派生</text>
+    <text class="t-sub" x="485" y="668" text-anchor="middle">自动发现 / 拓扑 / 影响面</text>
+    <rect class="box" x="630" y="595" width="250" height="95" rx="8"/>
+    <text class="t-title" x="755" y="627" text-anchor="middle" font-size="13.5">ext.py PlatformService</text>
+    <text class="t-sub" x="755" y="650" text-anchor="middle">Core+Alert+Sys+SRE+Cfg</text>
+    <text class="t-sub" x="755" y="668" text-anchor="middle">+V2+V3+V4 八 Mixin 堆叠</text>
+    <circle class="issue-c" cx="868" cy="610" r="11"/><text class="issue-t" x="868" y="614">5</text>
+    <rect class="box" x="900" y="595" width="270" height="95" rx="8"/>
+    <text class="t-title" x="1035" y="627" text-anchor="middle" font-size="13.5">sre_*.py ×30+ · hub 系列</text>
+    <text class="t-sub" x="1035" y="650" text-anchor="middle">sre 域按文件名前缀平铺</text>
+    <text class="t-sub" x="1035" y="668" text-anchor="middle">log_hub / ai_hub / config_center 等</text>
+    <circle class="issue-c" cx="1158" cy="610" r="11"/><text class="issue-t" x="1158" y="614">6</text>
+
+    <!-- 持久化条 -->
+    <rect class="box" x="70" y="725" width="1100" height="75" rx="8"/>
+    <text class="t-title" x="620" y="755" text-anchor="middle">持久化</text>
+    <text class="t-sub" x="620" y="777" text-anchor="middle">SQLite data/ops.db（默认）｜ MySQL 8（DATABASE_URL 切换）｜ data/lake/*.json（Medallion）｜ ClickHouse / Iceberg（可选 · 优雅降级）</text>
+
+    <!-- 连线 -->
+    <path class="flow" d="M 195 173 L 195 210" marker-end="url(#arw3)"/>
+    <path class="flow" d="M 590 258 L 660 258" marker-start="url(#arw3s)" marker-end="url(#arw3)"/>
+    <text class="t-lbl" x="625" y="250" text-anchor="middle">HTTP req/resp</text>
+    <path class="flow" d="M 330 305 L 330 355" marker-end="url(#arw3)"/>
+    <path class="flow" d="M 205 435 L 205 475" marker-end="url(#arw3)"/>
+    <path class="flow" d="M 485 435 L 485 475" marker-end="url(#arw3)"/>
+    <path class="flow" d="M 590 380 L 755 380 L 755 475" marker-end="url(#arw3)"/>
+    <path class="flow" d="M 590 405 L 1040 405 L 1040 475" marker-end="url(#arw3)"/>
+    <path class="flow" d="M 205 570 L 205 595" marker-end="url(#arw3)"/>
+    <path class="flow" d="M 755 570 L 755 595" marker-end="url(#arw3)"/>
+    <path class="flow" d="M 1040 570 L 1040 595" marker-end="url(#arw3)"/>
+    <path class="flow" d="M 205 690 L 205 725" marker-end="url(#arw3)"/>
+    <path class="flow" d="M 1040 690 L 1040 725" marker-end="url(#arw3)"/>
+
+    <!-- 部署流水 -->
+    <text class="t-title" x="62" y="878" font-size="15">代码目录与部署流水</text>
+    <rect class="box" x="70" y="900" width="210" height="90" rx="8"/>
+    <text class="t-title" x="175" y="935" text-anchor="middle" font-size="13.5">code/</text>
+    <text class="t-sub" x="175" y="957" text-anchor="middle">源码真相 · 唯一改码处</text>
+    <text class="t-sub" x="175" y="975" text-anchor="middle">server + service + web</text>
+    <rect class="box" x="380" y="900" width="240" height="90" rx="8"/>
+    <text class="t-title" x="500" y="935" text-anchor="middle" font-size="13.5">ops_publish/</text>
+    <text class="t-sub" x="500" y="957" text-anchor="middle">可运行副本（含 data/ 运行态）</text>
+    <text class="t-sub" x="500" y="975" text-anchor="middle">直接改此目录会被同步覆盖</text>
+    <circle class="issue-c" cx="608" cy="915" r="11"/><text class="issue-t" x="608" y="919">7</text>
+    <rect class="box" x="700" y="900" width="210" height="90" rx="8"/>
+    <text class="t-title" x="805" y="935" text-anchor="middle" font-size="13.5">dist/ 交付包</text>
+    <text class="t-sub" x="805" y="957" text-anchor="middle">ops-platform-deploy-*.tar.gz</text>
+    <text class="t-sub" x="805" y="975" text-anchor="middle">pack.sh 干净复制产出</text>
+    <rect class="box" x="1000" y="900" width="190" height="90" rx="8"/>
+    <text class="t-title" x="1095" y="935" text-anchor="middle" font-size="13.5">部署形态</text>
+    <text class="t-sub" x="1095" y="957" text-anchor="middle">直装 / systemd</text>
+    <text class="t-sub" x="1095" y="975" text-anchor="middle">Docker / WorkBuddy</text>
+
+    <path class="flow" d="M 280 945 L 380 945" marker-end="url(#arw3)"/>
+    <text class="t-lbl" x="330" y="935" text-anchor="middle">deploy.sh rsync</text>
+    <path class="flow" d="M 620 945 L 700 945" marker-end="url(#arw3)"/>
+    <text class="t-lbl" x="660" y="935" text-anchor="middle">pack.sh</text>
+    <path class="flow" d="M 910 945 L 1000 945" marker-end="url(#arw3)"/>
+    <text class="t-lbl" x="955" y="928" text-anchor="middle">install.sh /</text>
+    <text class="t-lbl" x="955" y="942" text-anchor="middle">docker-start.sh</text>
+
+    <text class="t-sub" x="62" y="1032">测试资产：70+ 测试文件集中于 SRE 域；视图遍历 / RBAC / 菜单别名 / 月报导出无回归测试（tests/ + .github/workflows/test.yml 仅覆盖 SRE pilot）。</text>
+    <text class="t-sub" x="62" y="1054">Git 协作：本地目录为文件副本（clone 后复制接入远端），建议建立 main 保护 + feature 分支策略，README 列为 PR 必读。</text>
+  </svg>
+  </div>
+
+  <div class="issues">
+    <div class="issue"><span class="no">1</span><div><b>HTTP 线程无上限</b><p>ThreadingHTTPServer 每请求一线程，慢客户端/公网扫描可无限建线程。建议加 Semaphore 限流或线程池封装。</p></div></div>
+    <div class="issue"><span class="no">2</span><div><b>后台任务与 Web 同进程</b><p>_background + 3 个数据流线程与 HTTP 请求互相抢占资源；建议规模上行后拆独立 worker 进程（runtime_topology 已具备守护基础）。</p></div></div>
+    <div class="issue"><span class="no">3</span><div><b>api.APP 全局字典</b><p>服务定位器模式隐式依赖、难以单测。建议显式 AppContext（dataclass）注入 Handler，测试可直接构造假上下文。</p></div></div>
+    <div class="issue"><span class="no">4</span><div><b>巨型文件待拆分</b><p>views.py 2891 行 / api.py 1580 行 / cmdb.py 68KB。建议 views 按 module 拆包 + 注册表路由（{(module,sub): builder}），api 改装饰器路由表。</p></div></div>
+    <div class="issue"><span class="no">5</span><div><b>八 Mixin 堆叠</b><p>PlatformService 的 Core+Alert+Sys+SRE+Cfg+V2+V3+V4 MRO 复杂、状态共享在 self。建议按域拆独立 Service（Log/Ingest/...），ext.py 仅做聚合根，组合优于继承。</p></div></div>
+    <div class="issue"><span class="no">6</span><div><b>sre_*.py 30+ 文件平铺</b><p>命名前缀代替包结构。建议收进 service/sre/ 子包，配 __init__ 显式导出。</p></div></div>
+    <div class="issue"><span class="no">7</span><div><b>rsync 双目录漂移</b><p>code/ → ops_publish/ 靠人工执行 deploy.sh build，运行目录直改即丢。建议以 CI 构建产物替代 rsync，运行目录只部署 dist 产物。</p></div></div>
+    <div class="issue"><span class="no">8</span><div><b>测试覆盖缺口</b><p>回归测试优先补：全菜单 × 4 角色视图遍历、RBAC 越权、菜单别名重定向、月报导出（README §8.4 已列清单）。</p></div></div>
+  </div>
+</section>
+
+<!-- ==================== 优化路线 ==================== -->
+<section class="card">
+  <h2>四、优化路线优先级</h2>
+  <div class="sub">按「风险消除 → 维护性 → 吞吐正确性 → 规模化」排序。</div>
+  <table>
+    <thead><tr><th style="width:70px">优先级</th><th>事项</th><th>对应图</th><th>理由</th></tr></thead>
+    <tbody>
+      <tr><td class="p p0">P0</td><td>后台循环异常落日志 + 暴露到平台监控；Lake 存储改 JSONL 追加写或 SQLite 表</td><td>图一 7 / 5</td><td>修复静默故障与数据丢失风险，改动小、收益直接</td></tr>
+      <tr><td class="p p1">P1</td><td>views.py 拆包 + 注册表路由；api.py 装饰器路由表；菜单单一声明源</td><td>图三 4 / 图二 5</td><td>维护成本最高的三个热点，拆分同时获得可跳转/可单测能力</td></tr>
+      <tr><td class="p p2">P2</td><td>引擎锁外通知；SQLite WAL / 指标写队列；统一告警事件总线；Kafka 手动位点提交</td><td>图一 4 / 6 / 2、图二 2</td><td>吞吐与数据口径正确性</td></tr>
+      <tr><td class="p p3">P3</td><td>worker 进程拆分、HTTP 限流、CI 化构建替代 rsync、回归测试补全</td><td>图三 1 / 2 / 7 / 8</td><td>规模化前置工作</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<footer>aiops-sre 架构分析 · 基于代码现状还原（code/ 源码）· 生成于 2026-12</footer>
+</div>
+</body>
+</html>
