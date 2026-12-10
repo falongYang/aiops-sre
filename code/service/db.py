@@ -693,6 +693,10 @@ class Repo:
         self._upsert("configs", ["id", "grp", "key", "value", "val_type", "secret", "desc", "updated"],
                      (cid, grp, key, str(value), val_type, 1 if secret else 0, desc, time.time()))
 
+    def del_config(self, grp, key):
+        """T3.3：删除配置（配置模板删除用）。"""
+        self._exec("DELETE FROM configs WHERE grp=? AND `key`=?", (grp, key))
+
     def init_configs(self, defaults):
         """仅当 key 不存在时写入默认值。defaults: list of dict(grp,key,value,val_type,secret,desc)。"""
         for d in defaults:

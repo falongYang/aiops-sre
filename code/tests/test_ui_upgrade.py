@@ -148,5 +148,140 @@ class FrontendDrillContractTests(unittest.TestCase):
         self.assertIn("drill-cfg", sb, "设计器应提供下钻配置（默认关）")
 
 
+class FormEngineStaticTests(unittest.TestCase):
+    """T3.1 FormSchema 渲染器契约：类型全集 / 校验 / 联动 / 三档模式 / 双格式兼容。"""
+
+    def _js(self):
+        with open(os.path.join(WEB_DIR, "form-engine.js"), encoding="utf-8") as f:
+            return f.read()
+
+    def test_type_universe_complete(self):
+        js = self._js()
+        for t in ("text", "textarea", "number", "select", "radio", "checkbox",
+                  "switch", "date", "datetime", "password", "tags", "hidden"):
+            self.assertIn('"%s"' % t, js, "缺少字段类型 %s" % t)
+
+    def test_when_operators_supported(self):
+        js = self._js()
+        for op in ("eq", "ne", "in", "not_in"):
+            self.assertIn('"%s" in when' % op, js, "缺少 when 联动算子 %s" % op)
+        self.assertIn("隐藏字段不提交", js, "联动隐藏字段不应参与提交")
+
+    def test_three_modes_and_validation_rules(self):
+        js = self._js()
+        for m in ("view", "edit", "create"):
+            self.assertIn('"%s"' % m, js, "缺少表单模式 %s" % m)
+        for rule in ("required", "minlen", "maxlen", "pattern"):
+            self.assertIn(rule, js, "缺少校验规则 %s" % rule)
+
+    def test_legacy_field_formats_normalized(self):
+        # 门户旧格式 {name,label,value,required} 与能力页旧格式
+        # {k,title,def,req,full,help,readonly} 均应被规范化
+        js = self._js()
+        self.assertIn('f.name || f.k', js)
+        self.assertIn("f.def", js)
+        self.assertIn("f.req", js)
+        self.assertIn("f.readonly", js)
+
+    def test_portal_and_console_wire_form_engine(self):
+        for name, wire in (("app.js", "window.FormEngine"),
+                           ("ops-console.js", "window.FormEngine")):
+            with open(os.path.join(WEB_DIR, name), encoding="utf-8") as f:
+                self.assertIn(wire, f.read(), "%s 未接入 FormEngine" % name)
+        for page in ("portal.html", "ops-console.html"):
+            with open(os.path.join(WEB_DIR, page), encoding="utf-8") as f:
+                self.assertIn("form-engine.js", f.read(), "%s 未引入 form-engine.js" % page)
+
+
+class ConfigCenterT3Tests(unittest.TestCase):
+    """T3.3 配置中心升级：版本快照 / diff / 回滚 / 模板 / 导入导出闭环。"""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        from service.db import Repo
+        from service.ext import PlatformService
+        self.repo = Repo("sqlite:///" + self.tmp.name + "/cfg.db")
+        self.svc = PlatformService(self.repo, None)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def _save_source(self, eid=None, desc="v1", user="alice"):
+        item = {"name": "测试接入源", "code": "webhook", "enabled": 1,
+                "token": "tk-1", "endpoint": "/api/ext/alert/push", "desc": desc}
+        if eid:
+            item["id"] = eid
+        return self.svc.config_save("hq", "alert_source", item, user)["item"]
+
+    def test_edit_snapshots_and_rollback_restores(self):
+        out = self._save_source()
+        eid = out["id"]
+        self._save_source(eid, "v2", "bob")
+        vers = self.svc.config_versions("hq", "alert_source", eid)
+        self.assertEqual(len(vers), 1, "编辑一次应留下 1 个旧版本")
+        # by = 让旧值成为历史的操作者（bob 的编辑把 alice 的 v1 存为版本）
+        self.assertEqual(vers[0]["by"], "bob")
+        r = self.svc.config_rollback("hq", "alert_source", vers[0]["id"], "carol")
+        self.assertEqual(r["item"]["desc"], "v1", "回滚后应恢复编辑前内容")
+        # 回滚前先快照当前 v2，因此历史版本递增为 2
+        self.assertEqual(len(self.svc.config_versions("hq", "alert_source", eid)), 2)
+
+    def test_diff_reports_only_changed_fields(self):
+        rule = {"name": "CPU 规则", "target": "web", "metric": "cpu_usage",
+                "op": ">", "threshold": 80, "level": "严重",
+                "enabled": 1, "action": "notify"}
+        eid = self.svc.config_save("hq", "alert_rule", rule)["item"]["id"]
+        self.svc.config_save("hq", "alert_rule", dict(rule, id=eid, threshold=90), "a")
+        self.svc.config_save("hq", "alert_rule", dict(rule, id=eid, threshold=95), "b")
+        vers = self.svc.config_versions("hq", "alert_rule", eid)
+        self.assertEqual(len(vers), 2)
+        dd = self.svc.config_diff("hq", "alert_rule", eid,
+                                  vers[1]["id"], vers[0]["id"])
+        fields = sorted(x["field"] for x in dd["diffs"])
+        self.assertEqual(fields, ["threshold"], "只应报告变更字段")
+        d0 = [x for x in dd["diffs"] if x["field"] == "threshold"][0]
+        self.assertEqual(d0["from"], 80)
+        self.assertEqual(d0["to"], 90)
+
+    def test_template_roundtrip(self):
+        snap = {"name": "标准 webhook 源", "code": "webhook", "token": "tk-9"}
+        self.svc.config_save_template("hq", "alert_source", "webhook模板", snap)
+        tps = self.svc.config_templates("hq", "alert_source")
+        self.assertEqual(len(tps), 1)
+        self.assertEqual(tps[0]["tpl"]["code"], "webhook")
+        self.svc.config_delete_template("hq", "alert_source", "webhook模板")
+        self.assertEqual(self.svc.config_templates("hq", "alert_source"), [])
+
+    def test_export_import_roundtrip(self):
+        svc = self.svc
+        svc.config_save("hq", "sys_config",
+                        {"grp": "sre", "key": "exp_t1", "value": "v1"})
+        svc.config_save("hq", "sys_config",
+                        {"grp": "sre", "key": "exp_t2", "value": "v2"})
+        exp = svc.config_export("hq", ["sys_config"])
+        mine = [x for x in exp["configs"]["sys_config"]["items"]
+                if x.get("key") in ("exp_t1", "exp_t2")]
+        self.assertEqual(len(mine), 2)
+        self.repo.del_config("sre", "exp_t1")
+        self.repo.del_config("sre", "exp_t2")
+        r = svc.config_import("hq",
+                              {"configs": {"sys_config": {"items": mine}}}, "alice")
+        self.assertEqual(r["imported"].get("sys_config"), 2)
+        cfgs = {c["key"]: c for c in self.repo.list_configs("sre")}
+        self.assertEqual(cfgs["exp_t1"]["value"], "v1")
+        self.assertEqual(cfgs["exp_t2"]["value"], "v2")
+
+    def test_version_prune_keeps_20(self):
+        out = self._save_source()
+        eid = out["id"]
+        for i in range(24):
+            self._save_source(eid, "r%d" % i)
+        vers = self.svc.config_versions("hq", "alert_source", eid)
+        self.assertEqual(len(vers), 20, "每对象最多保留 20 个版本")
+        rows = [r for r in self.svc.entities("hq", "__config_version")
+                if str(r.get("eid")) == str(eid)]
+        self.assertEqual(len(rows), 20, "裁剪应物理删除超额版本")
+
+
 if __name__ == "__main__":
     unittest.main()

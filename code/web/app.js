@@ -1329,39 +1329,6 @@ function openForm(title, fields, onSubmit){
   box.innerHTML = `<div class="modal-head">${title}<span class="modal-close" id="modalClose">×</span></div>`;
   const body = document.createElement("div");
   body.className = "modal-body";
-  (fields||[]).forEach(f=>{
-    const wrap = document.createElement("div");
-    wrap.className = "fld";
-    const lab = document.createElement("label");
-    lab.textContent = f.label || f.name;
-    wrap.appendChild(lab);
-    let input;
-    if(f.type === "select"){
-      input = document.createElement("select");
-      (f.options||[]).forEach(o=>{
-        const op = document.createElement("option");
-        op.value = (typeof o === "object") ? o.value : o;
-        op.textContent = (typeof o === "object") ? o.label : o;
-        if(String(op.value) === String(f.value)) op.selected = true;
-        input.appendChild(op);
-      });
-    } else if(f.type === "textarea"){
-      input = document.createElement("textarea");
-      input.value = f.value != null ? f.value : "";
-    } else if(f.type === "hidden"){
-      input = document.createElement("input");
-      input.type = "hidden";
-      input.value = f.value != null ? f.value : "";
-    } else {
-      input = document.createElement("input");
-      input.type = (f.type === "number") ? "number" : "text";
-      input.value = f.value != null ? f.value : "";
-    }
-    input.dataset.name = f.name;
-    if(f.required) input.required = true;
-    wrap.appendChild(input);
-    body.appendChild(wrap);
-  });
   box.appendChild(body);
   const foot = document.createElement("div");
   foot.className = "modal-foot";
@@ -1370,18 +1337,71 @@ function openForm(title, fields, onSubmit){
   overlay.appendChild(box);
   document.getElementById("modalRoot").appendChild(overlay);
 
+  // T3.2：FormEngine 统一渲染（类型全集 + required/min/max/pattern 校验 +
+  // when 联动显隐，隐藏字段不提交）；引擎缺失时退回旧朴素渲染
+  let ctrl = null;
+  if (window.FormEngine) {
+    const host = document.createElement("div");
+    body.appendChild(host);
+    ctrl = FormEngine.render(host, fields, {});
+    if (ctrl.submitLabel && ctrl.submitLabel !== "确定") {
+      const ob = document.getElementById("modalOk");
+      if (ob) ob.textContent = ctrl.submitLabel;
+    }
+  } else {
+    (fields||[]).forEach(f=>{
+      const wrap = document.createElement("div");
+      wrap.className = "fld";
+      const lab = document.createElement("label");
+      lab.textContent = f.label || f.name;
+      wrap.appendChild(lab);
+      let input;
+      if(f.type === "select"){
+        input = document.createElement("select");
+        (f.options||[]).forEach(o=>{
+          const op = document.createElement("option");
+          op.value = (typeof o === "object") ? o.value : o;
+          op.textContent = (typeof o === "object") ? o.label : o;
+          if(String(op.value) === String(f.value)) op.selected = true;
+          input.appendChild(op);
+        });
+      } else if(f.type === "textarea"){
+        input = document.createElement("textarea");
+        input.value = f.value != null ? f.value : "";
+      } else if(f.type === "hidden"){
+        input = document.createElement("input");
+        input.type = "hidden";
+        input.value = f.value != null ? f.value : "";
+      } else {
+        input = document.createElement("input");
+        input.type = (f.type === "number") ? "number" : "text";
+        input.value = f.value != null ? f.value : "";
+      }
+      input.dataset.name = f.name;
+      if(f.required) input.required = true;
+      wrap.appendChild(input);
+      body.appendChild(wrap);
+    });
+  }
+
   const close = ()=>{ overlay.remove(); };
   document.getElementById("modalClose").onclick = close;
   document.getElementById("modalCancel").onclick = close;
   overlay.onclick = (ev)=>{ if(ev.target === overlay) close(); };
   document.getElementById("modalOk").onclick = async ()=>{
-    const vals = {};
-    body.querySelectorAll("[data-name]").forEach(el=>{
-      if(el.type === "hidden"){ vals[el.dataset.name] = el.value; return; }
-      const v = el.value;
-      vals[el.dataset.name] = (el.type === "number") ? (v === "" ? "" : parseFloat(v)) : v;
-    });
     const okBtn = document.getElementById("modalOk");
+    let vals;
+    if (ctrl) {
+      if (!ctrl.validate()) return;
+      vals = ctrl.getValues();
+    } else {
+      vals = {};
+      body.querySelectorAll("[data-name]").forEach(el=>{
+        if(el.type === "hidden"){ vals[el.dataset.name] = el.value; return; }
+        const v = el.value;
+        vals[el.dataset.name] = (el.type === "number") ? (v === "" ? "" : parseFloat(v)) : v;
+      });
+    }
     okBtn.disabled = true; okBtn.textContent = "提交中…";
     try{ await onSubmit(vals); overlay.remove(); }
     catch(err){ toast("提交失败：" + err.message, true); okBtn.disabled = false; okBtn.textContent = "确定"; }
