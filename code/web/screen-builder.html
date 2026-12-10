@@ -449,6 +449,8 @@ function renderEdit(){
     const spans=[1,2,3].map(s=>`<button class="sp ${p.span===s?"on":""}" data-sp="${s}" data-i="${idx}" title="${free?"切回自动排版后生效：":""}${s===1?"1/3 宽":s===2?"2/3 宽":"全宽"}">${s===1?"⅓":s===2?"⅔":"全"}</button>`).join("");
     const linkBtn=cat.needsSys
       ? `<button class="lnk ${p.link?"on":""}" data-i="${idx}" title="开启后由表格行点击动态切换该系统">🔗 联动</button>` : "";
+    // T2.4：面板下钻导航（默认关）；开启后配置目标 module/sub，发布面板标题出现 ↗
+    const drillBtn=`<button class="lnk drl ${p.drill?"on":""}" data-i="${idx}" title="下钻导航：开启后面板标题出现 ↗，点击跳门户指定视图（默认关）">↗ 下钻</button>`;
     let paramHtml="";
     if(cat.needsSys&&!p.link){
       const opts=systemOptions.map(n=>`<option value="${esc(n)}" ${p.params&&p.params.sys===n?"selected":""}>${esc(n)}</option>`).join("");
@@ -464,6 +466,13 @@ function renderEdit(){
         mHtml=` · 指标：<select class="metricSel" data-i="${idx}"><option value="">（全部指标）</option></select>`;
       }
       paramHtml=`<div class="pparam">🧊 时间窗口：<select class="hoursSel" data-i="${idx}">${hOpts}</select>${mHtml}</div>`;
+    }
+    if(p.drill){
+      paramHtml+=`<div class="pparam drill-cfg">↗ 下钻到：
+        <input class="drillM" data-i="${idx}" value="${esc(p.drill.module||"")}" placeholder="module" style="width:64px">
+        /<input class="drillS" data-i="${idx}" value="${esc(p.drill.sub||"")}" placeholder="sub" style="width:72px">
+        <input class="drillP" data-i="${idx}" value='${esc(JSON.stringify(p.drill.params||{}))}' placeholder="params JSON" title="下钻携带的筛选参数（JSON，可空）" style="width:100px">
+        </div>`;
     }
     const gripAttr=free
       ? 'draggable="false" title="按住拖动调整面板位置"'
@@ -522,6 +531,14 @@ document.getElementById("canvas").addEventListener("click",e=>{
     current.panels[i].link=!current.panels[i].link;
     renderEdit(); return;
   }
+  // T2.4 下钻导航开关：开启给占位配置，关闭清掉；目标值在 change 里回写
+  const drl=e.target.closest(".drl");
+  if(drl){
+    const i=parseInt(drl.dataset.i,10);
+    if(current.panels[i].drill){ current.panels[i].drill=null; }
+    else{ current.panels[i].drill={module:"",sub:"",params:{}}; }
+    renderEdit(); return;
+  }
 });
 // 双击标题改名
 document.getElementById("canvas").addEventListener("dblclick", async e=>{
@@ -533,6 +550,20 @@ document.getElementById("canvas").addEventListener("dblclick", async e=>{
 });
 // 钻取系统切换：只重渲染该面板，避免打断拖拽态
 document.getElementById("canvas").addEventListener("change",e=>{
+  // T2.4 下钻目标回写（module/sub/params JSON），不重渲染面板内容
+  const dm=e.target.closest(".drillM,.drillS,.drillP");
+  if(dm&&current){
+    const i=parseInt(dm.dataset.i,10);
+    const dr=current.panels[i]&&current.panels[i].drill;
+    if(!dr) return;
+    if(dm.classList.contains("drillM")) dr.module=dm.value.trim();
+    else if(dm.classList.contains("drillS")) dr.sub=dm.value.trim();
+    else{
+      try{ dr.params=dm.value.trim()?JSON.parse(dm.value):{}; dm.style.borderColor=""; }
+      catch(ex){ dm.style.borderColor="#E84C3D"; }  // 非法 JSON 红框提示，保留原值
+    }
+    return;
+  }
   const sel=e.target.closest(".sysSel"); if(!sel||!current) return;
   const i=parseInt(sel.dataset.i,10);
   current.panels[i].params=Object.assign({},current.panels[i].params,{sys:sel.value});

@@ -79,5 +79,74 @@ class DesignTokenConsistencyTests(unittest.TestCase):
             self.assertIn("theme-panel.js", f.read(), "门户未加载主题设置面板")
 
 
+class DrillContractTests(unittest.TestCase):
+    """T2 统一下钻契约：DrillSpec={module,sub,params}，显式声明优先。
+
+    - 显式 drill 不被兜底覆盖；"drill": None 显式不可下钻同样不被覆盖
+    - 未声明的卡按 _DRILL_PREFER 兜底到本模块明细入口；无命中则保持不可点
+    - drillmap（MENU_ALIASES/MENU_SECTIONS/MENU_TITLES）三者自洽，
+      前端导航重定向有据可依
+    """
+
+    def _apply(self, module, cards):
+        from service.views import ViewFactory
+        v = {"summary": cards}
+        return ViewFactory._apply_summary_drills(None, module, v)["summary"]
+
+    def test_explicit_drill_wins_and_none_is_kept(self):
+        cards = [
+            {"label": "A", "drill": {"module": "x", "sub": "y"}},
+            {"label": "B", "drill": None},
+            {"label": "C"},
+        ]
+        out = self._apply("alert", cards)
+        self.assertEqual(out[0]["drill"], {"module": "x", "sub": "y"})
+        self.assertIsNone(out[1]["drill"])
+        # alert 模块 _DRILL_PREFER 命中 analysis（侧栏入口）
+        self.assertEqual(out[2]["drill"], {"module": "alert", "sub": "analysis"})
+
+    def test_no_fallback_module_keeps_card_plain(self):
+        # cmdb 侧栏入口（assets/models/appmap/impact/changes）均不在
+        # _DRILL_PREFER 中：未声明且模块无明细入口时保持不可点
+        out = self._apply("cmdb", [{"label": "变更单"}])
+        self.assertNotIn("drill", out[0], "无明细入口的模块不应强行兜底")
+
+    def test_drillmap_entries_cover_aliases(self):
+        from service.iam import MENU_ALIASES, MENU_SECTIONS, MENU_TITLES
+        for alias, target in MENU_ALIASES.items():
+            self.assertIn(alias, MENU_SECTIONS[target],
+                          "别名 %s 未挂到入口 %s 的分区" % (alias, target))
+            self.assertIn(alias, MENU_TITLES, "别名 %s 缺标题" % alias)
+
+    def test_drill_helper_drops_empty_params(self):
+        from service.views import _drill
+        self.assertEqual(_drill("a", "b", level="", q=None),
+                         {"module": "a", "sub": "b"})
+        self.assertEqual(_drill("a", "b", level="紧急")["params"], {"level": "紧急"})
+
+
+class FrontendDrillContractTests(unittest.TestCase):
+    """T2 前端下钻链路静态断言：命名猜测退役、DrillSpec 渲染、键盘可达。"""
+
+    def _read(self, name):
+        with open(os.path.join(WEB_DIR, name), encoding="utf-8") as f:
+            return f.read()
+
+    def test_app_js_no_guessing_left(self):
+        app = self._read("app.js")
+        self.assertNotIn("pickDetailSub", app, "前端命名猜测逻辑应已退役")
+        self.assertIn('parseHash()', app, "深链应支持 ?params")
+        self.assertIn('"popstate"', app, "应支持历史栈回放")
+        self.assertIn("crumb-params", app, "面包屑应展示下钻参数上下文")
+        self.assertIn('classList.contains("card")', app, "卡片下钻应键盘可达")
+
+    def test_screen_drill_off_by_default(self):
+        sc = self._read("screen-common.js")
+        self.assertIn("navigateDrill", sc, "大屏面板下钻应有导航函数")
+        self.assertIn('normDrill(p.drill)', sc, "面板 drill 应规范化（默认 null=关）")
+        sb = self._read("screen-builder.html")
+        self.assertIn("drill-cfg", sb, "设计器应提供下钻配置（默认关）")
+
+
 if __name__ == "__main__":
     unittest.main()

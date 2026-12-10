@@ -4,6 +4,17 @@
 (function (global) {
   "use strict";
 
+  /* T2.4 面板下钻按钮样式：设计器与查看页共用，避免两份 <style> 漂移 */
+  if (!document.getElementById("sc-drill-style")) {
+    var st = document.createElement("style");
+    st.id = "sc-drill-style";
+    st.textContent = ".panel-drill{cursor:pointer;border:1px solid rgba(46,184,114,.45);" +
+      "background:rgba(0,155,77,.14);color:#2EB872;border-radius:6px;" +
+      "font-size:12px;line-height:1;padding:3px 6px;margin-left:6px;vertical-align:middle}" +
+      ".panel-drill:hover{background:rgba(0,155,77,.3);color:#7FD1A6}";
+    document.head.appendChild(st);
+  }
+
   var PALETTE = ["#009B4D", "#2EB872", "#7FD1A6", "#4A90D9", "#FF9F40",
     "#E84C3D", "#F2C94C", "#9B59B6", "#1ABC9C", "#34495E"];
   var GREEN = "#009B4D";
@@ -116,6 +127,32 @@
   }
 
   // ---------------- definition 归一化 ----------------
+  /* T2.4 面板下钻：drill = {module, sub, params}；module/sub 缺失视为未配置。
+     大屏运行在门户 iframe 内，经 ops:navigate postMessage 回门户导航；
+     独立全屏打开时降级为跳转门户 hash。默认不配置（不可点）。 */
+  function normDrill(d) {
+    if (!d || typeof d !== "object" || !d.module || !d.sub) return null;
+    return { module: String(d.module), sub: String(d.sub), params: d.params || {} };
+  }
+  function drillToHash(d) {
+    var q = Object.keys(d.params || {}).map(function (k) {
+      return encodeURIComponent(k) + "=" + encodeURIComponent(d.params[k]);
+    }).join("&");
+    return d.module + "/" + d.sub + (q ? "?" + q : "");
+  }
+  /* 嵌在门户 iframe 里时经 ops:navigate 通知门户导航；
+     独立全屏打开时降级为门户 hash 跳转（带下钻参数）。 */
+  function navigateDrill(dr) {
+    try {
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ type: "ops:navigate",
+          module: dr.module, sub: dr.sub, params: dr.params || {} }, "*");
+        return;
+      }
+    } catch (e) { /* 跨域受限，走降级 */ }
+    location.href = "/#" + drillToHash(dr);
+  }
+
   function normPanel(p) {
     p = p || {};
     var out = {
@@ -123,7 +160,8 @@
       title: p.title || (SOURCES[p.source] || {}).title || p.source,
       span: parseInt(p.span, 10) || 1,
       params: p.params || {},
-      link: !!p.link
+      link: !!p.link,
+      drill: normDrill(p.drill)
     };
     if (p.pos && typeof p.pos === "object") {
       out.pos = {
@@ -163,7 +201,7 @@
     return {
       panels: (panels || []).map(function (p) {
         var o = { source: p.source, title: p.title, span: p.span,
-          params: p.params || {}, link: !!p.link };
+          params: p.params || {}, link: !!p.link, drill: normDrill(p.drill) };
         if (p.pos) o.pos = { x: p.pos.x, y: p.pos.y, w: p.pos.w, h: p.pos.h };
         return o;
       }),
@@ -696,8 +734,17 @@
       }
       var badge3d = (SOURCES[p.source] && SOURCES[p.source].kind === "echart3d")
         ? ' <span style="font-size:10px;color:#0e1b16;background:#19c37d;border-radius:6px;padding:1px 6px;vertical-align:middle;font-weight:700">🧊3D</span>' : '';
-      card.innerHTML = "<h4>" + esc(p.title) + badge3d + "</h4><div class=\"pc\"></div>";
+      // T2.4：配置了下钻的面板标题栏出现 ↗ 按钮，点击回门户导航（默认关，需设计器显式开启）
+      var drillBtn = p.drill
+        ? ' <button type="button" class="panel-drill" title="下钻到 ' +
+          esc(p.drill.module + "/" + p.drill.sub) + '" aria-label="下钻查看明细">↗</button>'
+        : '';
+      card.innerHTML = "<h4>" + esc(p.title) + badge3d + drillBtn + "</h4><div class=\"pc\"></div>";
       grid.appendChild(card);
+      if (p.drill) {
+        var dbtn = card.querySelector(".panel-drill");
+        if (dbtn) dbtn.onclick = (function (dr) { return function () { navigateDrill(dr); }; })(p.drill);
+      }
       await renderPanel(card.querySelector(".pc"), p,
         { linkage: d.linkage, maxRows: opts.maxRows || 20 });
     }

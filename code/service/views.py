@@ -4,11 +4,16 @@
 TableView 契约：
   {
     "title", "desc",
-    "summary": [ {"label","value","trend","sub"} ],
+    "summary": [ {"label","value","trend","sub","drill":DrillSpec} ],
     "charts": [ {"type":"bar|pie|line","title","labels":[],"values":[],"colors":[]} ],
     "columns":[ {"key","title","type":"text|num|status|bar|level"} ],
     "rows":   [ {key:value, ...} ]
   }
+DrillSpec（T2 统一下钻契约）：
+  {"module": 目标模块, "sub": 目标子菜单, "params": {k: 筛选上下文}}
+  - summary 卡的 drill 由本文件显式声明（精确语义）；未声明的卡在 build()
+    出口统一兜底到本模块明细子菜单，保证每张概览卡可点且目标由后端下发。
+  - 表格行钻取沿用视图级 "drill": {"key","module","sub","param"} 声明。
 前端按此契约通用渲染，新增模块只需新增一个 builder。
 """
 import json
@@ -25,6 +30,21 @@ PALETTE = ["#009B4D", "#2EB872", "#7FD1A6", "#4A90D9", "#FF9F40",
            "#E84C3D", "#F2C94C", "#9B59B6", "#1ABC9C", "#34495E"]
 
 METRIC_LABEL_FALLBACK = {"alerts": "告警数", "health": "健康度(%)", "metrics": "指标数"}
+
+
+# ---- T2 统一下钻契约 ----
+def _drill(module, sub, **params):
+    """DrillSpec 构造：{module, sub, params}；空值参数自动剔除。"""
+    d = {"module": module, "sub": sub}
+    p = {k: v for k, v in params.items() if v not in (None, "")}
+    if p:
+        d["params"] = p
+    return d
+
+
+# summary 卡兜底下钻：模块内明细子菜单优先级（后端契约化，替代前端猜测）
+_DRILL_PREFER = ["detail", "list", "analysis", "console", "board", "manage",
+                 "records", "runs", "search", "overview"]
 
 
 # ---- ClickHouse 真实数据源（惰性、短超时、带熔断降级）----
@@ -452,6 +472,8 @@ class ViewFactory:
             # 行级操作补全（声明式清单，见 service/row_actions.py）
             from service.row_actions import apply as _row_actions
             v = _row_actions(module, sub, v)
+            # summary 卡下钻补全（T2）：显式 drill 优先，未声明的卡兜底到本模块明细子菜单
+            v = self._apply_summary_drills(module, v)
             # 业务模块不再展示汇总类图表，统一由报表中心承载；
             # 分析页的洞察已在 _analysis_view 中基于原始图表生成，不受影响。
             if module != "report":
@@ -462,6 +484,31 @@ class ViewFactory:
             return {"title": f"{module}/{sub}", "desc": "视图生成异常",
                     "summary": [], "charts": [], "columns": [], "rows": [],
                     "error": str(e)}
+
+    def _apply_summary_drills(self, module, v):
+        """summary 卡下钻补全（T2）。
+
+        显式声明的 drill 优先（精确语义 + 筛选上下文；"drill": None 表示
+        显式不可下钻，不会被兜底覆盖）；未声明的卡统一兜底到本模块明细
+        子菜单（按 _DRILL_PREFER 优先级在侧栏入口中查找，找不到则保持
+        不可点），保证下钻目标由后端契约下发，前端不再依赖命名猜测。
+        """
+        summary = v.get("summary")
+        if not isinstance(summary, list) or not summary:
+            return v
+        try:
+            from service.iam import MENU
+            subs = next((m["sub"] for m in MENU if m.get("key") == module), None) or []
+            fallback = next((p for p in _DRILL_PREFER
+                             if any(s.get("key") == p for s in subs)), None)
+            for c in summary:
+                if not isinstance(c, dict):
+                    continue
+                if "drill" not in c and fallback:
+                    c["drill"] = {"module": module, "sub": fallback}
+        except Exception:
+            pass  # MENU 不可用时保持原样（前端仍有 pickDetailSub 兜底）
+        return v
 
     def report_chart_groups(self, username, tenant_id):
         """聚合各业务模块底层视图的汇总图表，供报表中心统一渲染。"""
@@ -536,10 +583,10 @@ class ViewFactory:
             "type": "workbench-lite", "title": "运维总览",
             "desc": f"租户【{self.iam.tenants.get(t, t)}】整体态势（聚合服务降级）",
             "summary": [
-                {"label": "接入系统", "value": str(st["systems"]), "trend": "100%", "sub": "已完成接入"},
-                {"label": "纳管指标", "value": f"{st['metrics']:,}", "trend": "↑", "sub": "累计接入"},
-                {"label": "活跃告警", "value": str(st["alerts"]), "trend": "实时", "sub": "当前告警总数"},
-                {"label": "异常系统", "value": str(st["abnormal"]), "trend": "需关注", "sub": "预警/告警/离线"},
+                {"label": "接入系统", "value": str(st["systems"]), "trend": "100%", "sub": "已完成接入", "drill": _drill("cmdb", "assets")},
+                {"label": "纳管指标", "value": f"{st['metrics']:,}", "trend": "↑", "sub": "累计接入", "drill": _drill("metric", "catalog")},
+                {"label": "活跃告警", "value": str(st["alerts"]), "trend": "实时", "sub": "当前告警总数", "drill": _drill("alert", "console")},
+                {"label": "异常系统", "value": str(st["abnormal"]), "trend": "需关注", "sub": "预警/告警/离线", "drill": _drill("health", "overview")},
             ],
             "charts": [
                 {"type": "bar", "title": "各部门告警分布",
@@ -587,11 +634,11 @@ class ViewFactory:
         return {
             "title": "告警列表（引擎实时求值）", "desc": f"租户【{self.iam.tenants.get(t, t)}】由规则引擎生成的活跃告警",
             "summary": [
-                {"label": "活跃告警", "value": str(st["total"]), "trend": "实时", "sub": "引擎求值"},
-                {"label": "紧急", "value": str(by_level.get("紧急", 0)), "trend": "关注", "sub": ""},
-                {"label": "严重", "value": str(by_level.get("严重", 0)), "trend": "", "sub": ""},
-                {"label": "一般", "value": str(by_level.get("一般", 0)), "trend": "", "sub": ""},
-                {"label": "生效规则", "value": str(st["rules"]), "trend": "", "sub": ""},
+                {"label": "活跃告警", "value": str(st["total"]), "trend": "实时", "sub": "引擎求值", "drill": _drill("alert", "console")},
+                {"label": "紧急", "value": str(by_level.get("紧急", 0)), "trend": "关注", "sub": "", "drill": _drill("alert", "console", level="紧急")},
+                {"label": "严重", "value": str(by_level.get("严重", 0)), "trend": "", "sub": "", "drill": _drill("alert", "console", level="严重")},
+                {"label": "一般", "value": str(by_level.get("一般", 0)), "trend": "", "sub": "", "drill": _drill("alert", "console", level="一般")},
+                {"label": "生效规则", "value": str(st["rules"]), "trend": "", "sub": "", "drill": _drill("alert", "rule")},
             ],
             "charts": [{"type": "bar", "title": "TOP10 系统原始告警数",
                         "labels": [s.name for s in top],
@@ -661,9 +708,9 @@ class ViewFactory:
         return {
             "title": "告警规则（引擎规则库）", "desc": "规则引擎对 sysState 指标实时求值；支持新建 / 编辑 / 启停 / 删除",
             "summary": [
-                {"label": "规则总数", "value": str(len(rules)), "trend": "", "sub": ""},
-                {"label": "启用", "value": str(enabled), "trend": "", "sub": ""},
-                {"label": "停用", "value": str(len(rules) - enabled), "trend": "", "sub": ""},
+                {"label": "规则总数", "value": str(len(rules)), "trend": "", "sub": "", "drill": _drill("alert", "console")},
+                {"label": "启用", "value": str(enabled), "trend": "", "sub": "", "drill": None},
+                {"label": "停用", "value": str(len(rules) - enabled), "trend": "", "sub": "", "drill": None},
             ],
             "columns": [
                 {"key": "name", "title": "规则名称", "type": "text"},
@@ -740,9 +787,9 @@ class ViewFactory:
         return {
             "title": "告警订阅（通知策略）", "desc": "将告警按规则/级别分发给指定渠道与接收人；订阅命中后实时生成通知记录",
             "summary": [
-                {"label": "订阅策略", "value": str(len(subs)), "trend": "", "sub": ""},
-                {"label": "通知渠道", "value": str(len(channels)), "trend": "", "sub": "邮件/短信/企微/钉钉"},
-                {"label": "已发通知", "value": str(len(self.notify.list_notifications(t))), "trend": "累计", "sub": "本租户"},
+                {"label": "订阅策略", "value": str(len(subs)), "trend": "", "sub": "", "drill": None},
+                {"label": "通知渠道", "value": str(len(channels)), "trend": "", "sub": "邮件/短信/企微/钉钉", "drill": _drill("alert", "channel")},
+                {"label": "已发通知", "value": str(len(self.notify.list_notifications(t))), "trend": "累计", "sub": "本租户", "drill": None},
             ],
             "tables": [
                 {"title": "告警订阅策略", "columns": [
@@ -800,9 +847,9 @@ class ViewFactory:
         return {
             "title": "通知渠道配置", "desc": "告警分发渠道（邮件/短信/钉钉/企业微信）；支持连通性测试与启停",
             "summary": [
-                {"label": "渠道总数", "value": str(len(channels)), "trend": "", "sub": ""},
-                {"label": "启用", "value": str(sum(1 for c in channels if c.get("enabled"))), "trend": "", "sub": ""},
-                {"label": "停用", "value": str(sum(1 for c in channels if not c.get("enabled"))), "trend": "", "sub": ""},
+                {"label": "渠道总数", "value": str(len(channels)), "trend": "", "sub": "", "drill": None},
+                {"label": "启用", "value": str(sum(1 for c in channels if c.get("enabled"))), "trend": "", "sub": "", "drill": None},
+                {"label": "停用", "value": str(sum(1 for c in channels if not c.get("enabled"))), "trend": "", "sub": "", "drill": None},
             ],
             "columns": [
                 {"key": "name", "title": "渠道名称", "type": "text"},
@@ -847,10 +894,10 @@ class ViewFactory:
         return {
             "title": "静默/维护窗口", "desc": "在指定时间窗内对系统/部门/全局抑制告警，避免误报与维护噪声；引擎求值实时生效",
             "summary": [
-                {"label": "静默窗口", "value": str(len(silences)), "trend": "", "sub": ""},
+                {"label": "静默窗口", "value": str(len(silences)), "trend": "", "sub": "", "drill": None},
                 {"label": "当前生效", "value": str(sum(1 for s in silences
-                              if s.get("start_ts", 0) <= now <= s.get("end_ts", 0))), "trend": "", "sub": ""},
-                {"label": "被抑制告警", "value": str(self.engine.silenced_count), "trend": "最近求值", "sub": ""},
+                              if s.get("start_ts", 0) <= now <= s.get("end_ts", 0))), "trend": "", "sub": "", "drill": _drill("alert", "console")},
+                {"label": "被抑制告警", "value": str(self.engine.silenced_count), "trend": "最近求值", "sub": "", "drill": _drill("alert", "console")},
             ],
             "columns": [
                 {"key": "name", "title": "名称", "type": "text"},
@@ -882,10 +929,10 @@ class ViewFactory:
         return {
             "title": "告警统计（引擎）", "desc": "告警级别与部门维度统计（来自规则引擎）",
             "summary": [
-                {"label": "活跃告警", "value": str(st["total"]), "trend": "实时", "sub": ""},
-                {"label": "紧急", "value": str(by_level.get("紧急", 0)), "trend": "关注", "sub": ""},
-                {"label": "严重", "value": str(by_level.get("严重", 0)), "trend": "", "sub": ""},
-                {"label": "一般", "value": str(by_level.get("一般", 0)), "trend": "", "sub": ""},
+                {"label": "活跃告警", "value": str(st["total"]), "trend": "实时", "sub": "", "drill": _drill("alert", "console")},
+                {"label": "紧急", "value": str(by_level.get("紧急", 0)), "trend": "关注", "sub": "", "drill": _drill("alert", "console", level="紧急")},
+                {"label": "严重", "value": str(by_level.get("严重", 0)), "trend": "", "sub": "", "drill": _drill("alert", "console", level="严重")},
+                {"label": "一般", "value": str(by_level.get("一般", 0)), "trend": "", "sub": "", "drill": _drill("alert", "console", level="一般")},
             ],
             "charts": [
                 {"type": "pie", "title": "告警级别分布", "labels": ["紧急", "严重", "一般"],
@@ -959,13 +1006,13 @@ class ViewFactory:
         return {
             "title": "告警分析", "desc": "基于真实引擎 / 数据底座的多维告警可视化（TOP10 · 状态 · 级别 · 趋势 · 部门）",
             "summary": [
-                {"label": "活跃告警", "value": str(st["total"]), "trend": "实时", "sub": "引擎触发"},
+                {"label": "活跃告警", "value": str(st["total"]), "trend": "实时", "sub": "引擎触发", "drill": _drill("alert", "console")},
                 {"label": "紧急/严重/一般", "value": "%d/%d/%d" % (
                     by_level.get("紧急", 0), by_level.get("严重", 0), by_level.get("一般", 0)),
-                 "trend": "级别分布", "sub": ""},
-                {"label": "告警系统数", "value": str(abnormal), "trend": "需关注", "sub": "预警/告警/离线"},
+                 "trend": "级别分布", "sub": "", "drill": _drill("alert", "console")},
+                {"label": "告警系统数", "value": str(abnormal), "trend": "需关注", "sub": "预警/告警/离线", "drill": _drill("health", "overview")},
                 {"label": "工单处置率", "value": "%.1f%%" % resolve_rate,
-                 "trend": "%d/%d" % (resolved, len(tks)), "sub": "已处置/总数"},
+                 "trend": "%d/%d" % (resolved, len(tks)), "sub": "已处置/总数", "drill": _drill("alert", "ticket")},
             ],
             "charts": [
                 {"type": "bar", "title": "TOP10 业务系统告警数",
@@ -1023,10 +1070,10 @@ class ViewFactory:
         return {
             "title": "告警工单（流转状态机）", "desc": "受控状态迁移：待处理→处理中→已恢复→已关闭",
             "summary": [
-                {"label": "工单总数", "value": str(len(rows)), "trend": "", "sub": ""},
-                {"label": "待处理", "value": str(sum(1 for r in rows if r["status"] == "待处理")), "trend": "", "sub": ""},
-                {"label": "处理中", "value": str(sum(1 for r in rows if r["status"] == "处理中")), "trend": "", "sub": ""},
-                {"label": "已关闭", "value": str(sum(1 for r in rows if r["status"] == "已关闭")), "trend": "", "sub": ""},
+                {"label": "工单总数", "value": str(len(rows)), "trend": "", "sub": "", "drill": None},
+                {"label": "待处理", "value": str(sum(1 for r in rows if r["status"] == "待处理")), "trend": "", "sub": "", "drill": None},
+                {"label": "处理中", "value": str(sum(1 for r in rows if r["status"] == "处理中")), "trend": "", "sub": "", "drill": None},
+                {"label": "已关闭", "value": str(sum(1 for r in rows if r["status"] == "已关闭")), "trend": "", "sub": "", "drill": None},
             ],
             "columns": [
                 {"key": "id", "title": "工单号", "type": "text"},
@@ -1072,11 +1119,11 @@ class ViewFactory:
             "desc": "来自日志中心 ext_logs 的真实接入数据；支持结构化查询语法 "
                     "level:ERROR / http_status>=500 / err_code:ETIMEOUT / 超时",
             "summary": [
-                {"label": "日志总量", "value": f"{st['total']:,}", "trend": "近24h", "sub": "真实落库"},
-                {"label": "命中结果", "value": str(res["total"]), "trend": q or "全部", "sub": "当前查询"},
-                {"label": "ERROR/FATAL", "value": str(st["errors"]), "trend": "关注", "sub": "需治理"},
-                {"label": "活跃采集源", "value": str(st["active_sources"]), "trend": "", "sub": f"共 {st['sources']} 个"},
-                {"label": "增量批次", "value": str(st["batches"]), "trend": "", "sub": f"累计 {st['ingested']} 条"},
+                {"label": "日志总量", "value": f"{st['total']:,}", "trend": "近24h", "sub": "真实落库", "drill": _drill("log", "analysis")},
+                {"label": "命中结果", "value": str(res["total"]), "trend": q or "全部", "sub": "当前查询", "drill": None},
+                {"label": "ERROR/FATAL", "value": str(st["errors"]), "trend": "关注", "sub": "需治理", "drill": _drill("log", "search", level="ERROR")},
+                {"label": "活跃采集源", "value": str(st["active_sources"]), "trend": "", "sub": f"共 {st['sources']} 个", "drill": _drill("task", "ingest")},
+                {"label": "增量批次", "value": str(st["batches"]), "trend": "", "sub": f"累计 {st['ingested']} 条", "drill": _drill("task", "ingest")},
             ],
             "charts": [
                 {"type": "pie", "title": "日志级别占比", "labels": labels,
@@ -1115,9 +1162,9 @@ class ViewFactory:
         return {
             "title": "采集配置", "desc": "日志采集任务配置",
             "summary": [
-                {"label": "采集任务", "value": str(len(rows)), "trend": "", "sub": ""},
-                {"label": "正常", "value": str(sum(1 for r in rows if r["status"] == "正常")), "trend": "", "sub": ""},
-                {"label": "异常", "value": str(sum(1 for r in rows if r["status"] == "异常")), "trend": "关注", "sub": ""},
+                {"label": "采集任务", "value": str(len(rows)), "trend": "", "sub": "", "drill": None},
+                {"label": "正常", "value": str(sum(1 for r in rows if r["status"] == "正常")), "trend": "", "sub": "", "drill": None},
+                {"label": "异常", "value": str(sum(1 for r in rows if r["status"] == "异常")), "trend": "关注", "sub": "", "drill": None},
             ],
             "columns": [
                 {"key": "name", "title": "任务", "type": "text"},
@@ -1185,11 +1232,11 @@ class ViewFactory:
             "title": "日志分析",
             "desc": "基于真实日志库的级别结构、系统分布、时段热力与异常模式聚类（按当前数据权限过滤）",
             "summary": [
-                {"label": "样本日志", "value": f"{len(raw):,}", "trend": "近 3000 条", "sub": "真实日志库"},
+                {"label": "样本日志", "value": f"{len(raw):,}", "trend": "近 3000 条", "sub": "真实日志库", "drill": _drill("log", "search")},
                 {"label": "错误日志", "value": f"{errors:,}", "trend": "需关注" if errors else "正常",
-                 "sub": "%.1f%% 错误率" % (errors / total * 100)},
-                {"label": "涉及系统", "value": str(len(by_sys)), "trend": "覆盖", "sub": "系统维度"},
-                {"label": "异常模式", "value": str(len(patterns)), "trend": "聚类", "sub": "模板去重后"},
+                 "sub": "%.1f%% 错误率" % (errors / total * 100), "drill": _drill("log", "search", level="ERROR")},
+                {"label": "涉及系统", "value": str(len(by_sys)), "trend": "覆盖", "sub": "系统维度", "drill": _drill("log", "search")},
+                {"label": "异常模式", "value": str(len(patterns)), "trend": "聚类", "sub": "模板去重后", "drill": _drill("log", "search")},
             ],
             "charts": [
                 {"type": "pie", "title": "日志级别分布", "labels": levels,
@@ -1232,8 +1279,8 @@ class ViewFactory:
         return {
             "title": "日志归档", "desc": "历史日志归档与留存策略",
             "summary": [
-                {"label": "归档批次", "value": str(len(rows)), "trend": "", "sub": ""},
-                {"label": "占用存储", "value": f"{rng.range(50,400)}GB", "trend": "", "sub": ""},
+                {"label": "归档批次", "value": str(len(rows)), "trend": "", "sub": "", "drill": None},
+                {"label": "占用存储", "value": f"{rng.range(50,400)}GB", "trend": "", "sub": "", "drill": None},
             ],
             "columns": [
                 {"key": "batch", "title": "批次", "type": "text"},
@@ -1253,10 +1300,10 @@ class ViewFactory:
         return {
             "title": "指标总览", "desc": "纳管指标与采集健康度（数据底座真实值）",
             "summary": [
-                {"label": "纳管指标", "value": f"{self.store.total_metrics(t):,}", "trend": "↑", "sub": "累计接入"},
-                {"label": "今日采集", "value": f"{self.store.total_metrics(t)//30:,}", "trend": "日", "sub": "估算"},
-                {"label": "异常指标", "value": f"{abnormal_metrics:,}", "trend": "关注", "sub": "异常系统持有"},
-                {"label": "采集覆盖率", "value": "100%", "trend": "", "sub": "全量接入"},
+                {"label": "纳管指标", "value": f"{self.store.total_metrics(t):,}", "trend": "↑", "sub": "累计接入", "drill": _drill("metric", "catalog")},
+                {"label": "今日采集", "value": f"{self.store.total_metrics(t)//30:,}", "trend": "日", "sub": "估算", "drill": _drill("task", "ingest")},
+                {"label": "异常指标", "value": f"{abnormal_metrics:,}", "trend": "关注", "sub": "异常系统持有", "drill": _drill("metric", "catalog")},
+                {"label": "采集覆盖率", "value": "100%", "trend": "", "sub": "全量接入", "drill": _drill("task", "ingest")},
             ],
             "charts": [{"type": "bar", "title": "各部门指标数", "labels": [d["dept"] for d in dept],
                         "values": [d["metrics"] for d in dept], "colors": [GREEN] * 5}],
@@ -1312,10 +1359,10 @@ class ViewFactory:
         return {
             "title": "指标目录", "desc": "按系统维度的真实指标元数据中心（数据底座 ClickHouse 实时聚合）",
             "summary": [
-                {"label": "指标总数", "value": f"{total:,}", "trend": "", "sub": "实时聚合"},
-                {"label": "归属系统", "value": str(len(rows)), "trend": "", "sub": ""},
+                {"label": "指标总数", "value": f"{total:,}", "trend": "", "sub": "实时聚合", "drill": _drill("metric", "catalog")},
+                {"label": "归属系统", "value": str(len(rows)), "trend": "", "sub": "", "drill": None},
                 {"label": "异常系统", "value": str(sum(1 for r in rows if r["status"] in ("告警", "离线"))),
-                 "trend": "关注", "sub": "健康度<75%"},
+                 "trend": "关注", "sub": "健康度<75%", "drill": _drill("health", "overview")},
             ],
             "columns": [
                 {"key": "system", "title": "归属系统", "type": "text"},
@@ -1360,9 +1407,9 @@ class ViewFactory:
         return {
             "title": "指标趋势", "desc": "今日按小时真实趋势（数据底座 ClickHouse 实时聚合）",
             "summary": [
-                {"label": "今日指标采集", "value": f"{sum(m_vals):,}", "trend": "累计", "sub": ""},
-                {"label": "今日告警量", "value": f"{sum(a_vals):,}", "trend": "累计", "sub": ""},
-                {"label": "最新健康度", "value": f"{h_vals[-1]:.1f}%", "trend": "", "sub": ""},
+                {"label": "今日指标采集", "value": f"{sum(m_vals):,}", "trend": "累计", "sub": "", "drill": None},
+                {"label": "今日告警量", "value": f"{sum(a_vals):,}", "trend": "累计", "sub": "", "drill": _drill("alert", "analysis")},
+                {"label": "最新健康度", "value": f"{h_vals[-1]:.1f}%", "trend": "", "sub": "", "drill": _drill("health", "overview")},
             ],
             "charts": [
                 {"type": "line", "title": "指标采集量趋势（按小时）", "labels": hours, "values": m_vals, "colors": [GREEN]},
@@ -1424,9 +1471,9 @@ class ViewFactory:
         return {
             "title": "指标看板", "desc": "核心系统关键指标看板（健康度/量值/告警均来自真实数据）",
             "summary": [
-                {"label": "看板系统", "value": str(len(rows)), "trend": "", "sub": ""},
-                {"label": "需关注", "value": str(over), "trend": "关注", "sub": "健康度<90%"},
-                {"label": "告警总数", "value": f"{sum(r['alarms'] for r in rows):,}", "trend": "", "sub": ""},
+                {"label": "看板系统", "value": str(len(rows)), "trend": "", "sub": "", "drill": None},
+                {"label": "需关注", "value": str(over), "trend": "关注", "sub": "健康度<90%", "drill": _drill("health", "overview")},
+                {"label": "告警总数", "value": f"{sum(r['alarms'] for r in rows):,}", "trend": "", "sub": "", "drill": _drill("alert", "console")},
             ],
             "columns": [
                 {"key": "system", "title": "系统", "type": "text"},
@@ -1541,25 +1588,25 @@ class ViewFactory:
                      "暂停/异常系统不产生事件，未到自身间隔的系统本轮延后；"
                      "「立即采集一次」为强制采集，忽略间隔"),
             "summary": [
-                {"label": "采集任务", "value": str(len(rows)), "trend": "", "sub": ""},
-                {"label": "采集中", "value": str(sc), "trend": "正常", "sub": ""},
-                {"label": "已暂停", "value": str(sp), "trend": "", "sub": ""},
-                {"label": "异常", "value": str(sa), "trend": "", "sub": "需排查"},
-                {"label": "覆盖系统", "value": str(len({r["sys_name"] for r in rows})), "trend": "", "sub": ""},
+                {"label": "采集任务", "value": str(len(rows)), "trend": "", "sub": "", "drill": None},
+                {"label": "采集中", "value": str(sc), "trend": "正常", "sub": "", "drill": None},
+                {"label": "已暂停", "value": str(sp), "trend": "", "sub": "", "drill": None},
+                {"label": "异常", "value": str(sa), "trend": "", "sub": "需排查", "drill": None},
+                {"label": "覆盖系统", "value": str(len({r["sys_name"] for r in rows})), "trend": "", "sub": "", "drill": None},
                 {"label": "采集器联动", "value": "已启用" if rt.get("running") else "未运行",
-                 "trend": "实时" if rt.get("linked") else "离线", "sub": "启停实时下发"},
+                 "trend": "实时" if rt.get("linked") else "离线", "sub": "启停实时下发", "drill": None},
                 {"label": "采集器暂停系统", "value": str(rt.get("paused_count", 0)),
-                 "trend": "", "sub": "不再产生事件"},
+                 "trend": "", "sub": "不再产生事件", "drill": None},
                 {"label": "最近跳过", "value": str(rt.get("last_skipped", 0)),
-                 "trend": "", "sub": "暂停/异常"},
+                 "trend": "", "sub": "暂停/异常", "drill": None},
                 {"label": "调度粒度", "value": "%ss" % rt.get("tick_seconds", 2),
-                 "trend": "真实生效" if rt.get("linked") else "离线", "sub": "按任务间隔"},
+                 "trend": "真实生效" if rt.get("linked") else "离线", "sub": "按任务间隔", "drill": None},
                 {"label": "独立调度系统", "value": str(rt.get("interval_tasks", 0)),
-                 "trend": "", "sub": "同系统多任务合并"},
+                 "trend": "", "sub": "同系统多任务合并", "drill": None},
                 {"label": "上轮延后", "value": str(rt.get("last_deferred", 0)),
-                 "trend": "", "sub": "未到间隔"},
+                 "trend": "", "sub": "未到间隔", "drill": None},
                 {"label": "累计调度采集", "value": str(rt.get("scheduled_collects", 0)),
-                 "trend": "%s 轮" % rt.get("rounds", 0), "sub": "本次启动"},
+                 "trend": "%s 轮" % rt.get("rounds", 0), "sub": "本次启动", "drill": None},
             ],
             "columns": [
                 {"key": "name", "title": "任务名", "type": "text"},
@@ -1604,7 +1651,7 @@ class ViewFactory:
         return {
             "title": "指标配置",
             "desc": "指标采集与治理相关参数（采集间隔、保留周期、健康度阈值、自动发现等）",
-            "summary": [{"label": "配置项", "value": str(len(rows)), "trend": "", "sub": ""}],
+            "summary": [{"label": "配置项", "value": str(len(rows)), "trend": "", "sub": "", "drill": None}],
             "columns": [
                 {"key": "key", "title": "配置键", "type": "text"},
                 {"key": "desc", "title": "说明", "type": "text"},
@@ -1628,9 +1675,9 @@ class ViewFactory:
                 "title": "指标详情", "desc": "选择一套系统查看其指标清单、健康度与近期告警",
                 "drill": {"key": "name", "module": "metric", "sub": "detail", "param": "sys"},
                 "summary": [
-                    {"label": "系统总数", "value": str(len(ss))},
-                    {"label": "健康度最低", "value": "%.1f%%" % (min(s.health for s in ss) * 100)},
-                    {"label": "指标总数", "value": str(sum(s.metrics for s in ss))},
+                    {"label": "系统总数", "value": str(len(ss)), "drill": _drill("cmdb", "assets")},
+                    {"label": "健康度最低", "value": "%.1f%%" % (min(s.health for s in ss) * 100), "drill": _drill("health", "overview")},
+                    {"label": "指标总数", "value": str(sum(s.metrics for s in ss)), "drill": _drill("metric", "catalog")},
                 ],
                 "columns": [
                     {"key": "name", "title": "系统", "type": "text"},
@@ -1736,14 +1783,14 @@ class ViewFactory:
             "title": "指标详情 · %s" % sys_name,
             "desc": "%s / %s · 负责人 %s" % (sys_obj.dept, sys_obj.status, sys_obj.owner),
             "summary": [
-                {"label": "部门", "value": sys_obj.dept},
-                {"label": "健康度", "value": "%.1f%%" % (sys_obj.health * 100)},
-                {"label": "状态", "value": sys_obj.status},
-                {"label": "纳管指标数", "value": str(sys_obj.metrics)},
-                {"label": "活跃告警", "value": str(sys_obj.alerts)},
-                {"label": "采集状态", "value": collect_status},
-                {"label": "采集源", "value": collect_src},
-                {"label": "采集间隔", "value": ("%ss" % collect_int) if isinstance(collect_int, int) else str(collect_int)},
+                {"label": "部门", "value": sys_obj.dept, "drill": None},
+                {"label": "健康度", "value": "%.1f%%" % (sys_obj.health * 100), "drill": None},
+                {"label": "状态", "value": sys_obj.status, "drill": None},
+                {"label": "纳管指标数", "value": str(sys_obj.metrics), "drill": None},
+                {"label": "活跃告警", "value": str(sys_obj.alerts), "drill": _drill("alert", "console")},
+                {"label": "采集状态", "value": collect_status, "drill": None},
+                {"label": "采集源", "value": collect_src, "drill": None},
+                {"label": "采集间隔", "value": ("%ss" % collect_int) if isinstance(collect_int, int) else str(collect_int), "drill": None},
             ],
             "charts": [{
                 "type": "line", "title": "%s 今日指标采集量趋势" % sys_name,
@@ -1872,10 +1919,10 @@ class ViewFactory:
             "title": "值班排班表",
             "desc": "基于 oncall_schedule 实体（成员/轮换周期/轮转起点）实时推算当前与未来值班人，与值班协同、管理台同源。",
             "summary": [
-                {"label": "排班组数", "value": len(rows), "unit": "组"},
-                {"label": "值班总人数", "value": len(people), "unit": "人"},
-                {"label": "今日主值班", "value": today_p},
-                {"label": "今日备值班", "value": today_b},
+                {"label": "排班组数", "value": len(rows), "unit": "组", "drill": None},
+                {"label": "值班总人数", "value": len(people), "unit": "人", "drill": None},
+                {"label": "今日主值班", "value": today_p, "drill": None},
+                {"label": "今日备值班", "value": today_b, "drill": None},
             ],
             "columns": [
                 {"key": "name", "title": "轮值组"},
@@ -1930,8 +1977,8 @@ class ViewFactory:
             "summary": [
                 {"label": "资产总数", "value": str(len(ss)), "trend": "", "sub": ""},
                 {"label": "在线", "value": str(len(ss) - offline), "trend": "", "sub": ""},
-                {"label": "离线", "value": str(offline), "trend": "关注", "sub": ""},
-                {"label": "异常", "value": str(abnormal), "trend": "关注", "sub": "告警/离线"},
+                {"label": "离线", "value": str(offline), "trend": "关注", "sub": "", "drill": _drill("health", "overview")},
+                {"label": "异常", "value": str(abnormal), "trend": "关注", "sub": "告警/离线", "drill": _drill("alert", "console")},
             ],
             "columns": [
                 {"key": "name", "title": "系统", "type": "text"},
@@ -1969,7 +2016,7 @@ class ViewFactory:
         return {
             "title": "拓扑关系", "desc": "系统间调用与依赖拓扑（真实系统确定性配对）",
             "summary": [
-                {"label": "节点数", "value": str(len(ss)), "trend": "", "sub": ""},
+                {"label": "节点数", "value": str(len(ss)), "trend": "", "sub": "", "drill": _drill("cmdb", "assets")},
                 {"label": "关系数", "value": str(len(rows)), "trend": "", "sub": ""},
                 {"label": "拥塞", "value": str(congested), "trend": "关注", "sub": ""},
             ],
@@ -2031,9 +2078,9 @@ class ViewFactory:
         return {
             "title": "变更记录", "desc": "配置与发布变更审计（持久化，支持新建/删除）",
             "summary": [
-                {"label": "变更单", "value": str(len(rows)), "trend": "", "sub": ""},
-                {"label": "审批中", "value": str(pending), "trend": "", "sub": ""},
-                {"label": "已回滚", "value": str(rolled), "trend": "关注", "sub": ""},
+                {"label": "变更单", "value": str(len(rows)), "trend": "", "sub": "", "drill": None},
+                {"label": "审批中", "value": str(pending), "trend": "", "sub": "", "drill": None},
+                {"label": "已回滚", "value": str(rolled), "trend": "关注", "sub": "", "drill": None},
             ],
             "columns": [
                 {"key": "id", "title": "变更单号", "type": "text"},
@@ -2070,7 +2117,7 @@ class ViewFactory:
             "title": "应用地图", "desc": "应用上下游依赖与 SLA（基于真实系统健康度派生）",
             "summary": [
                 {"label": "应用数", "value": str(len(rows)), "trend": "", "sub": "TOP健康最差"},
-                {"label": "平均SLA", "value": f"{avg_sla:.2f}%", "trend": "", "sub": ""},
+                {"label": "平均SLA", "value": f"{avg_sla:.2f}%", "trend": "", "sub": "", "drill": None},
             ],
             "columns": [
                 {"key": "app", "title": "应用", "type": "text"},
@@ -2133,14 +2180,14 @@ class ViewFactory:
             "title": "配置项台账",
             "desc": "模型驱动的 CMDB 配置项（真实系统派生 + 自动发现 + 人工录入），点击名称可跳转到拓扑并聚焦",
             "summary": [
-                {"label": "配置项", "value": str(ov["cis"]), "trend": "", "sub": "当前租户"},
-                {"label": "CI 模型", "value": str(ov["models"]), "trend": "", "sub": "可自定义"},
-                {"label": "关系实例", "value": str(ov["rels"]), "trend": "", "sub": "%d 种关系" % ov["rel_types"]},
-                {"label": "自动发现", "value": str(src.get("discovery", 0)), "trend": "", "sub": "来源可追溯"},
-                {"label": "人工录入", "value": str(src.get("manual", 0)), "trend": "", "sub": "人工对接"},
+                {"label": "配置项", "value": str(ov["cis"]), "trend": "", "sub": "当前租户", "drill": _drill("cmdb", "assets")},
+                {"label": "CI 模型", "value": str(ov["models"]), "trend": "", "sub": "可自定义", "drill": _drill("cmdb", "models")},
+                {"label": "关系实例", "value": str(ov["rels"]), "trend": "", "sub": "%d 种关系" % ov["rel_types"], "drill": _drill("cmdb", "models")},
+                {"label": "自动发现", "value": str(src.get("discovery", 0)), "trend": "", "sub": "来源可追溯", "drill": None},
+                {"label": "人工录入", "value": str(src.get("manual", 0)), "trend": "", "sub": "人工对接", "drill": None},
                 {"label": "异常 CI", "value": str(sum((ov.get("by_status") or {}).get(x, 0)
                                                    for x in ("预警", "告警", "离线"))),
-                 "trend": "关注", "sub": "预警/告警/离线"},
+                 "trend": "关注", "sub": "预警/告警/离线", "drill": _drill("alert", "console")},
             ],
             "charts": [
                 {"type": "bar", "title": "各模型配置项分布",
@@ -2218,12 +2265,12 @@ class ViewFactory:
             "title": "应用地图",
             "desc": "基于 CMDB 真实关系实例统计的系统上下游调用与资源依赖（替代示意数据）",
             "summary": [
-                {"label": "业务系统", "value": str(len(biz)), "trend": "", "sub": "纳管系统"},
+                {"label": "业务系统", "value": str(len(biz)), "trend": "", "sub": "纳管系统", "drill": None},
                 {"label": "调用关系", "value": str(sum(1 for r in rels if r["rel_key"] == "calls")),
-                 "trend": "", "sub": "系统间调用"},
+                 "trend": "", "sub": "系统间调用", "drill": None},
                 {"label": "资源依赖", "value": str(sum(1 for r in rels if r["rel_key"] == "depends_on")),
-                 "trend": "", "sub": "DB/中间件"},
-                {"label": "平均SLA", "value": "%.2f%%" % avg, "trend": "", "sub": "TOP20 应用"},
+                 "trend": "", "sub": "DB/中间件", "drill": None},
+                {"label": "平均SLA", "value": "%.2f%%" % avg, "trend": "", "sub": "TOP20 应用", "drill": None},
             ],
             "charts": [{"type": "bar", "title": "依赖与调用最多的 TOP10 应用",
                         "labels": [x["app"] for x in rows[:10]],
@@ -2260,10 +2307,10 @@ class ViewFactory:
         return {
             "title": "月度告警汇报", "desc": "基于真实引擎 / 工单快照的月度汇总，支持一键导出（HTML/可转Word）",
             "summary": [
-                {"label": "本月告警总数", "value": f"{kpi['totalAlerts']:,}", "trend": "累计", "sub": "全系统告警量"},
-                {"label": "活跃告警", "value": str(kpi["activeAlerts"]), "trend": "引擎触发", "sub": level_str or "-"},
-                {"label": "工单/已处置", "value": f"{kpi['totalTickets']}/{kpi['resolvedTickets']}", "trend": "↓", "sub": "处置率 %.1f%%" % kpi["resolveRate"]},
-                {"label": "平均健康度", "value": "%.1f%%" % (kpi["avgHealth"] * 100), "trend": "系统均值", "sub": "%d 套系统" % kpi["systems"]},
+                {"label": "本月告警总数", "value": f"{kpi['totalAlerts']:,}", "trend": "累计", "sub": "全系统告警量", "drill": _drill("alert", "analysis")},
+                {"label": "活跃告警", "value": str(kpi["activeAlerts"]), "trend": "引擎触发", "sub": level_str or "-", "drill": _drill("alert", "console")},
+                {"label": "工单/已处置", "value": f"{kpi['totalTickets']}/{kpi['resolvedTickets']}", "trend": "↓", "sub": "处置率 %.1f%%" % kpi["resolveRate"], "drill": _drill("alert", "ticket")},
+                {"label": "平均健康度", "value": "%.1f%%" % (kpi["avgHealth"] * 100), "trend": "系统均值", "sub": "%d 套系统" % kpi["systems"], "drill": _drill("health", "overview")},
             ],
             "charts": [
                 {"type": "line", "title": "近6月告警趋势（本月真实·其余演示）", "labels": months, "values": vals, "colors": [GREEN]},
@@ -2307,8 +2354,8 @@ class ViewFactory:
         return {
             "title": "系统接入进度", "desc": "各部门系统接入完成情况",
             "summary": [
-                {"label": "计划系统", "value": str(sum(r["plan"] for r in rows)), "trend": "", "sub": ""},
-                {"label": "已接入", "value": str(sum(r["access"] for r in rows)), "trend": "", "sub": ""},
+                {"label": "计划系统", "value": str(sum(r["plan"] for r in rows)), "trend": "", "sub": "", "drill": _drill("cmdb", "assets")},
+                {"label": "已接入", "value": str(sum(r["access"] for r in rows)), "trend": "", "sub": "", "drill": _drill("cmdb", "assets")},
                 {"label": "接入率", "value": "100%", "trend": "", "sub": ""},
                 {"label": "剩余", "value": str(sum(r["plan"] - r["access"] for r in rows)), "trend": "", "sub": ""},
             ],
@@ -2350,11 +2397,11 @@ class ViewFactory:
                  "colors": ["#E84C3D"] * 10},
             ],
             "summary": [
-                {"label": "健康系统", "value": str(sum(1 for s in self.store.systems(t) if s.status == "正常")), "trend": "", "sub": ""},
-                {"label": "预警", "value": str(sum(1 for s in self.store.systems(t) if s.status == "预警")), "trend": "关注", "sub": ""},
-                {"label": "告警", "value": str(sum(1 for s in self.store.systems(t) if s.status == "告警")), "trend": "关注", "sub": ""},
-                {"label": "离线", "value": str(sum(1 for s in self.store.systems(t) if s.status == "离线")), "trend": "关注", "sub": ""},
-                {"label": "平均健康度", "value": f"{sum(s.health for s in self.store.systems(t))/max(1,len(self.store.systems(t))):.2%}", "trend": "", "sub": ""},
+                {"label": "健康系统", "value": str(sum(1 for s in self.store.systems(t) if s.status == "正常")), "trend": "", "sub": "", "drill": _drill("health", "overview")},
+                {"label": "预警", "value": str(sum(1 for s in self.store.systems(t) if s.status == "预警")), "trend": "关注", "sub": "", "drill": _drill("health", "overview")},
+                {"label": "告警", "value": str(sum(1 for s in self.store.systems(t) if s.status == "告警")), "trend": "关注", "sub": "", "drill": _drill("health", "overview")},
+                {"label": "离线", "value": str(sum(1 for s in self.store.systems(t) if s.status == "离线")), "trend": "关注", "sub": "", "drill": _drill("health", "overview")},
+                {"label": "平均健康度", "value": f"{sum(s.health for s in self.store.systems(t))/max(1,len(self.store.systems(t))):.2%}", "trend": "", "sub": "", "drill": _drill("health", "overview")},
             ],
             "columns": [
                 {"key": "name", "title": "系统", "type": "text"},
@@ -2663,7 +2710,7 @@ class ViewFactory:
         rows = self._config_rows("general")
         return {
             "title": "基础配置", "desc": "平台基础参数（名称、默认租户、会话、主题）",
-            "summary": [{"label": "配置项", "value": str(len(rows)), "trend": "", "sub": ""}],
+            "summary": [{"label": "配置项", "value": str(len(rows)), "trend": "", "sub": "", "drill": None}],
             "columns": [
                 {"key": "key", "title": "配置项", "type": "text"},
                 {"key": "desc", "title": "说明", "type": "text"},
@@ -2678,9 +2725,9 @@ class ViewFactory:
         return {
             "title": "数据流配置", "desc": "Kafka / ClickHouse / Iceberg 连接与采集参数",
             "summary": [
-                {"label": "配置项", "value": str(len(rows)), "trend": "", "sub": ""},
+                {"label": "配置项", "value": str(len(rows)), "trend": "", "sub": "", "drill": None},
                 {"label": "数据流", "value": "已启用" if self.dataflow and self.dataflow.stats.get("enabled") else "未启用",
-                 "trend": "", "sub": ""},
+                 "trend": "", "sub": "", "drill": None},
             ],
             "columns": [
                 {"key": "key", "title": "配置项", "type": "text"},
@@ -2695,7 +2742,7 @@ class ViewFactory:
         rows = self._config_rows("feature")
         return {
             "title": "功能开关", "desc": "模块级功能启用 / 停用",
-            "summary": [{"label": "开关项", "value": str(len(rows)), "trend": "", "sub": ""}],
+            "summary": [{"label": "开关项", "value": str(len(rows)), "trend": "", "sub": "", "drill": None}],
             "columns": [
                 {"key": "key", "title": "功能", "type": "text"},
                 {"key": "desc", "title": "说明", "type": "text"},
@@ -2786,9 +2833,9 @@ class ViewFactory:
             "title": "报告快照", "desc": "月度告警概览的定时快照与手动存档：每月 1 日自动生成，"
                                         "生成后站内信通知订阅用户，支持 JSON / CSV 下载",
             "summary": [
-                {"label": "快照份数", "value": str(len(rows)), "trend": "按月存档", "sub": "同月覆盖计数"},
+                {"label": "快照份数", "value": str(len(rows)), "trend": "按月存档", "sub": "同月覆盖计数", "drill": None},
                 {"label": "最近快照", "value": rows[0].get("month", "-"), "trend": rows[0].get("time", ""),
-                 "sub": "by %s" % rows[0].get("by", "-")},
+                 "sub": "by %s" % rows[0].get("by", "-"), "drill": None},
             ],
             "columns": [
                 {"key": "month", "title": "月份", "type": "text"},

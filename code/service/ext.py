@@ -347,6 +347,17 @@ class PlatformService(CoreMixin, AlertMixin, SysMixin, SREMixin, ConfigCenterMix
                          "metric_domains": sorted({d[2] for d in METRIC_DEFS}),
                          "change_types": ["配置变更", "版本升级", "服务重启", "下线迁移",
                                           "扩容", "数据库变更"]}
+        # 统一下钻映射（T2）：module/sub → 侧栏入口（合并子键重定向）+ 标题。
+        # 前端 DrillSpec 导航时以本表为准，不再依赖命名猜测（pickDetailSub 退役）。
+        if path == "/api/ext/catalog/drillmap":
+            from service.iam import MENU_SECTIONS, MENU_TITLES, MENU_ALIASES
+            entries = {}
+            for target, keys in MENU_SECTIONS.items():
+                for k in keys:
+                    entries[k] = {"target": target,
+                                  "title": MENU_TITLES.get(k, target)}
+            return 200, {"entries": entries, "aliases": MENU_ALIASES,
+                         "titles": MENU_TITLES}
         # ---------- 告警 ----------
         if path == "/api/ext/alert/sources":
             return 200, {"sources": self.alert_sources(tenant), "kinds": ALERT_INGEST_KINDS}
