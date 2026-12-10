@@ -236,10 +236,60 @@
     });
   }
 
+  /* ------------------------------------------------------------------
+   * R3.5 通用三态工厂：空态 / 错误态 / 骨架屏（返回 HTML 字符串）。
+   * 图标经 icons.js 的 DS.icon 渲染（惰性读取，与本文件加载顺序无关；
+   * icons.js 缺失时回退原字符占位）。
+   * ------------------------------------------------------------------ */
+  function escState(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function stateIcon(name, size, fb) {
+    var ico = global.DS && global.DS.icon;
+    return ico ? ico(name, size) : (fb || "");
+  }
+  /* DS.empty(opts)：空态；opts = {icon, title, desc, cls} */
+  function emptyState(opts) {
+    opts = opts || {};
+    return '<div class="ds-state ds-empty' + (opts.cls ? " " + opts.cls : "") + '" role="status">' +
+      '<div class="ds-state-ico">' + stateIcon(opts.icon || "archive", 30, "🗂️") + "</div>" +
+      '<div class="ds-state-title">' + escState(opts.title || "暂无数据") + "</div>" +
+      '<div class="ds-state-desc">' + escState(opts.desc || "当前筛选条件下没有可展示的记录") + "</div>" +
+      "</div>";
+  }
+  /* DS.error(opts)：错误态；重试按钮由调用方委托 [data-ds-retry] 绑定。
+   * opts = {icon, title, desc, actLabel, ghost, cls} */
+  function errorState(opts) {
+    opts = opts || {};
+    var act = opts.actLabel
+      ? '<button type="button" class="ds-state-act' + (opts.ghost ? " ghost" : "") +
+        '" data-ds-retry="1">' + escState(opts.actLabel) + "</button>"
+      : "";
+    return '<div class="ds-state error' + (opts.cls ? " " + opts.cls : "") + '" role="alert">' +
+      '<div class="ds-state-ico">' + stateIcon(opts.icon || "warn", 30, "⚠️") + "</div>" +
+      '<div class="ds-state-title">' + escState(opts.title || "加载失败") + "</div>" +
+      '<div class="ds-state-desc">' + escState(opts.desc || "请稍后重试") + "</div>" + act + "</div>";
+  }
+  /* DS.skeleton(lines, opts)：骨架屏；lines 默认 4，opts.height 单条高度 */
+  function skeletonState(lines, opts) {
+    opts = opts || {};
+    var n = Math.max(1, parseInt(lines, 10) || 4);
+    var h = "";
+    for (var i = 0; i < n; i++) {
+      h += '<div class="ds-skeleton-line"' +
+        (opts.height ? ' style="height:' + parseInt(opts.height, 10) + 'px"' : "") +
+        "></div>";
+    }
+    return '<div class="ds-skeleton" aria-busy="true" aria-label="加载中">' + h + "</div>";
+  }
+
   global.DS = {
     get: get, palette: palette, onChange: onChange, emit: emit,
     FB: FB, SEQ: SEQ,
     setBrand: setBrand, brand: brand, initBrand: initBrand,
-    PRESETS: PRESETS, colorKit: colorKit, bindThemeBridge: bindThemeBridge
+    PRESETS: PRESETS, colorKit: colorKit, bindThemeBridge: bindThemeBridge,
+    empty: emptyState, error: errorState, skeleton: skeletonState
   };
 })(typeof window !== "undefined" ? window : this);

@@ -54,7 +54,7 @@ button{font-family:inherit;cursor:pointer}
   border-radius:7px;padding:7px 10px;font-size:12.5px;white-space:nowrap;flex:0 0 auto}
 .btn-ghost:hover{background:rgba(255,255,255,.28)}
 #cmdkBtn{padding:7px 11px}
-@media (max-width:1240px){
+@media (max-width:1120px){
   .scope-chip{display:none}
   .topbar-right{gap:6px}
   .tenant-sel{width:130px;max-width:130px}

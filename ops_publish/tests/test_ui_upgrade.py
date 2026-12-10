@@ -335,5 +335,94 @@ class T4InteractionTests(unittest.TestCase):
             self.assertTrue(oc.get("primary"), "值班人不应为空")
 
 
+class R3UIConsistencyTests(unittest.TestCase):
+    """R3 收尾轮静态断言：断点四档收敛、D08 菜单一致性 CI、
+    R3.2 菜单图标映射、R3.3 暗色兜底、R3.5 三态 API、R3.6 a11y、P0 修复。"""
+
+    def _read(self, name):
+        with open(os.path.join(WEB_DIR, name), encoding="utf-8") as f:
+            return f.read()
+
+    def test_r34_breakpoints_four_tiers(self):
+        """R3.4：散点断点 850/860/1080/1240 清零（含 audit 遗漏的 health.css:117）。"""
+        banned = ("max-width:850px", "max-width:860px",
+                  "max-width:1080px", "max-width:1240px")
+        for name in ("ops-console.html", "console-ext.css", "workbench.css",
+                     "styles.css", "health.css"):
+            src = self._read(name).replace(" ", "")
+            for b in banned:
+                self.assertNotIn(b, src, "%s 仍有散点断点 %s" % (name, b))
+        self.assertIn("@media(max-width:900px)", self._read("ops-console.html"))
+        self.assertIn("@media(max-width:900px)", self._read("health.css"))
+        self.assertIn("@media(max-width:1120px)", self._read("workbench.css"))
+
+    def test_d08_menu_full_covers_menu(self):
+        """D08 CI 断言：侧栏 MENU 每个入口（含 merge 历史项）在 MENU_FULL 有鉴权点。"""
+        from service.iam import MENU, FULL_SUBS
+        full = set(FULL_SUBS.keys())
+        for m in MENU:
+            for s in m["sub"]:
+                self.assertIn((m["key"], s["key"]), full,
+                              "MENU 入口 %s/%s 缺 MENU_FULL 鉴权点" % (m["key"], s["key"]))
+                for old in (s.get("merge") or []):
+                    mod, _, sub = old.partition("/")
+                    self.assertIn((mod, sub), full,
+                                  "merge 历史入口 %s 缺 MENU_FULL 鉴权点" % old)
+
+    def test_r32_menu_icons_have_svg_mapping(self):
+        """R3.2：iam.py MENU 全部 icon emoji 在 app.js EMOJI2ICON 有 SVG 映射。"""
+        from service.iam import MENU
+        app = self._read("app.js")
+        m = re.search(r"const EMOJI2ICON = \{([\s\S]*?)\};", app)
+        self.assertTrue(m, "EMOJI2ICON 映射表缺失")
+        for mod in MENU:
+            em = (mod.get("icon") or "").replace("\ufe0f", "")
+            if em:
+                self.assertIn('"%s":' % em, m.group(1),
+                              "EMOJI2ICON 缺少菜单图标 %s" % em)
+
+    def test_r33_dark_tokens_fallback_block(self):
+        """R3.3：design-tokens.css 暗色兜底块（标题/表格/hover/浅底容器/v2 缺口）。"""
+        dt = self._read("design-tokens.css")
+        for pat in ('html[data-theme="dark"] h1', 'html[data-theme="dark"] tr:hover td',
+                    'html[data-theme="dark"] .tbox', 'html[data-theme="dark"] .chain .n',
+                    'html[data-theme="dark"] .v2-btn', 'html[data-theme="dark"] .v2-tb th',
+                    'html[data-theme="dark"] .v2-timeline li::before'):
+            self.assertIn(pat, dt, "暗色兜底块缺 %s" % pat)
+
+    def test_r35_ds_state_factories(self):
+        """R3.5：ds-tokens.js 暴露 DS.empty/DS.error/DS.skeleton 三态工厂。"""
+        ds = self._read("ds-tokens.js")
+        for factory in ("function emptyState(", "function errorState(",
+                        "function skeletonState("):
+            self.assertIn(factory, ds)
+        self.assertIn("empty: emptyState, error: errorState, skeleton: skeletonState", ds)
+
+    def test_r36_sidebar_a11y_and_skip_link(self):
+        """R3.6：侧栏键盘可达 + aria-current + portal skip-link。"""
+        app = self._read("app.js")
+        self.assertIn('head.setAttribute("role","button")', app)
+        self.assertIn('head.setAttribute("aria-expanded"', app)
+        self.assertIn('it.setAttribute("aria-current","page")', app)
+        self.assertIn('canvas.setAttribute("role","img")', app)
+        portal = self._read("portal.html")
+        self.assertIn('class="skip-link" href="#view"', portal)
+
+    def test_p0_1_submit_modal_guard(self):
+        """P0-1：submitModal 保存按钮防重（mOk 挂载 + disabled + finally 恢复）。"""
+        oc = self._read("ops-console.js")
+        html = self._read("ops-console.html")
+        self.assertIn('id="mOk"', html)
+        self.assertIn('var mOk = $("mOk")', oc)
+        self.assertIn('mOk.textContent = "保存中…"', oc)
+        self.assertIn('mOk.textContent = "保存"', oc)
+
+    def test_p0_5_viewport_meta(self):
+        """P0-5：两控制台补 viewport meta。"""
+        for name in ("ops-console.html", "cmdb-console.html"):
+            self.assertIn('<meta name="viewport" content="width=device-width,initial-scale=1">',
+                          self._read(name))
+
+
 if __name__ == "__main__":
     unittest.main()

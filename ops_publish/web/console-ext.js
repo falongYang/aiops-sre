@@ -105,8 +105,8 @@
   function tblHtml(cols, rows, C, actions) {
     if (!rows || !rows.length) return '<div class="cx-empty">暂无数据</div>';
     var h = '<div class="cx-scroll"><table class="cx-table"><thead><tr>' +
-      cols.map(function (c) { return "<th>" + esc0(c[1]) + "</th>"; }).join("") +
-      (actions && actions.length ? "<th>操作</th>" : "") + "</tr></thead><tbody>";
+      cols.map(function (c) { return '<th scope="col">' + esc0(c[1]) + "</th>"; }).join("") +
+      (actions && actions.length ? '<th scope="col">操作</th>' : "") + "</tr></thead><tbody>";
     rows.forEach(function (r, i) {
       h += "<tr>" + cols.map(function (c) {
         return "<td>" + (typeof c[2] === "function" ? c[2](r, i) : esc0(r[c[0]])) + "</td>";
@@ -859,7 +859,7 @@
                     tblHtml([["name", "策略"], ["category", "类别"], ["matched", "命中行数"]],
                             r.results || [], C, null)); }); },
               "ar-run": async function () {
-                if (!(await C.confirmModal("执行归档", "确认执行归档？归档并清理策略会从热表移除数据（可在归档表回迁）。", true))) return;
+                if (!(await C.confirmModal("执行归档", "确认执行归档？归档并清理策略会从热表移除数据（可在归档表回迁）。", true, "确认执行"))) return;
                 return post("archive/run", {}).then(function (r) {
                   C.toast(r.message || "归档完成"); refresh(); }); },
               "ap-create": function () { policyForm(null); },

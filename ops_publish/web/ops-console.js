@@ -90,25 +90,33 @@
     if (!r.ok) throw new Error(j.error || ("HTTP " + r.status));
     return j;
   }
+  /* R3.2：概览卡 emoji → icons.js SVG 图标名（渲染走 dsIco，保留 emoji 回退） */
   var CARD_ICONS = [
-    [/告警|事件|异常|故障/, "🔔"], [/日志|检索|采集|接入/, "📜"],
-    [/指标|采样|时序|监控点/, "📈"], [/系统|业务|台账|配置项|CI/, "🖥️"],
-    [/健康|可用|达标|评分/, "💚"], [/部门|机构|组织/, "🏢"],
-    [/用户|账号|人员|值班/, "👤"], [/角色|权限|策略/, "🔐"],
-    [/工单|处置|闭环|恢复/, "🎫"], [/任务|作业|调度|运行/, "⏱️"],
-    [/报表|报告|统计|分析/, "📊"], [/归档|存储|容量|数据湖/, "🗄️"],
-    [/渠道|通知|订阅|消息/, "✉️"], [/规则|配置|参数/, "⚙️"],
-    [/组件|服务|实例|节点/, "🧩"], [/变更|发布|部署/, "🚀"]
+    [/告警|事件|异常|故障/, "bell"], [/日志|检索|采集|接入/, "scroll"],
+    [/指标|采样|时序|监控点/, "trending-up"], [/系统|业务|台账|配置项|CI/, "monitor"],
+    [/健康|可用|达标|评分/, "heart"], [/部门|机构|组织/, "building"],
+    [/用户|账号|人员|值班/, "user"], [/角色|权限|策略/, "key"],
+    [/工单|处置|闭环|恢复/, "ticket"], [/任务|作业|调度|运行/, "clock"],
+    [/报表|报告|统计|分析/, "chart"], [/归档|存储|容量|数据湖/, "archive"],
+    [/渠道|通知|订阅|消息/, "mail"], [/规则|配置|参数/, "settings"],
+    [/组件|服务|实例|节点/, "puzzle"], [/变更|发布|部署/, "rocket"]
   ];
+  var CARD_FALLBACK = { bell: "🔔", scroll: "📜", "trending-up": "📈", monitor: "🖥️",
+    heart: "💚", building: "🏢", user: "👤", key: "🔐", ticket: "🎫", clock: "⏱️",
+    chart: "📊", archive: "🗄️", mail: "✉️", settings: "⚙️", puzzle: "🧩", rocket: "🚀" };
   function cardIcon(label) {
     for (var i = 0; i < CARD_ICONS.length; i++) {
       if (CARD_ICONS[i][0].test(String(label))) return CARD_ICONS[i][1];
     }
-    return "▦";
+    return "";
+  }
+  function dsIco(name, size) {
+    if (window.DS && DS.icon && name) return DS.icon(name, size || 16);
+    return CARD_FALLBACK[name] || "▦";
   }
   function cards(items) {
     return '<div class="cards cx-cards">' + (items || []).map(function (c) {
-      return '<div class="card"><div class="ci">' + cardIcon(c[0]) +
+      return '<div class="card"><div class="ci">' + dsIco(cardIcon(c[0]), 16) +
         '</div><div class="cb"><div class="l">' + esc(c[0]) + '</div><div class="v">' +
         esc(c[1] == null ? "-" : c[1]) + '</div><div class="s">' + esc(c[2] || "") +
         "</div></div></div>";
@@ -122,8 +130,8 @@
     opts = opts || {};
     if (!rows || !rows.length) return '<div class="empty">暂无数据</div>';
     var h = '<div class="scroll"><table><thead><tr>' + cols.map(function (c) {
-      return "<th>" + esc(c[1]) + "</th>";
-    }).join("") + (opts.actions ? "<th>操作</th>" : "") + "</tr></thead><tbody>";
+      return '<th scope="col">' + esc(c[1]) + "</th>";
+    }).join("") + (opts.actions ? '<th scope="col">操作</th>' : "") + "</tr></thead><tbody>";
     rows.forEach(function (r, i) {
       h += "<tr>" + cols.map(function (c) {
         var v = typeof c[2] === "function" ? c[2](r, i) : r[c[0]];
@@ -219,8 +227,10 @@
     old.replaceWith(fresh);
     bindActs(fresh, hs || {});
   }
+  /* P0-1（审计交互维度）：保存按钮防重——提交期间 disabled + 「保存中…」，失败恢复可重试 */
   async function submitModal() {
     if (!MODAL.submit) return;
+    var mOk = $("mOk");
     var v;
     if (MODAL.ctrl) {
       if (!MODAL.ctrl.validate()) return;
@@ -235,13 +245,19 @@
         v[f.k] = x;
       });
     }
+    if (mOk) { mOk.disabled = true; mOk.textContent = "保存中…"; }
     try { await MODAL.submit(v); closeModal(); }
     catch (ex) { toast(ex.message || String(ex), true); }
+    finally { if (mOk) { mOk.disabled = false; mOk.textContent = "保存"; } }
   }
 
   /* 应用内确认弹窗（替代原生 confirm：原生对话框会把整页压暗成黑底，关闭即“闪一下”）。
-     复用平台 .modal 遮罩（深绿半透明），不再触发浏览器原生黑底；Esc/点击遮罩取消，Enter 确认。 */
-  function confirmModal(title, message, danger) {
+     P1（审计可访问性 + 安全项）：优先委托 confirm-modal.js 全局单源实现
+     （有 focus trap / aria-modal / message 转义），本页已引入该脚本；
+     本地实现仅作脚本缺失时的兜底，message 统一 esc 转义，
+     danger 场景支持第四参 okLabel（回滚/归档/踢出不再误显「确认删除」）。 */
+  function confirmModal(title, message, danger, okLabel) {
+    if (window.confirmModal) return window.confirmModal(title, message, danger, okLabel);
     return new Promise(function (resolve) {
       var ov = document.createElement("div");
       ov.className = "modal";
@@ -250,12 +266,12 @@
         '<div class="mbox" style="width:min(440px,94vw)">' +
           '<header>' + esc(title || "确认操作") + '</header>' +
           '<div class="body" style="grid-template-columns:1fr">' +
-            '<div style="color:#17211c;font-size:13px;line-height:1.75;white-space:pre-wrap">' + (message || "") + '</div>' +
+            '<div style="color:#17211c;font-size:13px;line-height:1.75;white-space:pre-wrap">' + esc(message || "") + '</div>' +
           '</div>' +
           '<footer>' +
             '<button class="btn gray" data-r="0">取消</button>' +
             '<button class="btn" data-r="1"' + (danger ? ' style="background:#d94b3d;border-color:#d94b3d"' : '') + '>' +
-              (danger ? '确认删除' : '确认') + '</button>' +
+              (danger ? esc(okLabel || "确认删除") : '确认') + '</button>' +
           '</footer>' +
         '</div>';
       document.body.appendChild(ov);
@@ -1437,7 +1453,7 @@
                 })) : '<div class="empty">两版内容一致，无差异字段。</div>';
           },
           vroll: async function (d) {
-            if (!(await confirmModal("回滚", "确认回滚到所选版本？当前内容会先自动存为新版本。", true))) return;
+            if (!(await confirmModal("回滚", "确认回滚到所选版本？当前内容会先自动存为新版本。", true, "确认回滚"))) return;
             await api(P + "config/rollback", { body: { kind: kind, version: d.a } });
             toast("已回滚"); closeModal(); render();
           }

@@ -130,4 +130,4 @@
 .mbox .body .f textarea{min-height:64px;resize:vertical}
 .mbox .body .f input:focus,.mbox .body .f select:focus,.mbox .body .f textarea:focus{
   outline:none;border-color:var(--cx-green)}
-@media(max-width:860px){.mbox .body{grid-template-columns:1fr}}
+@media(max-width:900px){.mbox .body{grid-template-columns:1fr}}

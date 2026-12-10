@@ -20,6 +20,11 @@
     });
   }
 
+  /* R3.2：主题面板 emoji 图标迁移到 icons.js SVG（icons.js 未加载时回退 emoji） */
+  function ico(name, size, fb) {
+    return (global.DS && global.DS.icon) ? global.DS.icon(name, size) : (fb || "");
+  }
+
   function mode() {
     try { return global.localStorage.getItem(MODE_KEY) || "light"; } catch (e) { return "light"; }
   }
@@ -144,22 +149,22 @@
     mask.className = "tp-mask";
     mask.innerHTML =
       '<div class="tp-panel" role="dialog" aria-label="主题与外观设置">' +
-        '<div class="tp-head"><b>🎨 主题与外观</b>' +
+        '<div class="tp-head"><b>' + ico("palette", 16, "🎨") + " 主题与外观</b>" +
           '<button type="button" class="tp-x" id="tpClose" title="关闭">×</button></div>' +
         '<div class="tp-body">' +
           '<div class="tp-sec"><div class="tp-t">外观模式</div>' +
             '<div class="tp-d">跟随系统时随操作系统明暗偏好自动切换。</div>' +
             '<div class="tp-seg" id="tpMode">' +
-              '<button type="button" data-v="light">☀️ 浅色</button>' +
-              '<button type="button" data-v="dark">🌙 暗色</button>' +
-              '<button type="button" data-v="auto">🖥 跟随系统</button></div></div>' +
+              '<button type="button" data-v="light">' + ico("sun", 14, "☀️") + " 浅色</button>" +
+              '<button type="button" data-v="dark">' + ico("moon", 14, "🌙") + " 暗色</button>" +
+              '<button type="button" data-v="auto">' + ico("monitor", 14, "🖥") + " 跟随系统</button></div></div>" +
           '<div class="tp-sec"><div class="tp-t">主题色</div>' +
             '<div class="tp-d">选择预设或自定义任意颜色，图表、组件、按钮全站同步生效。</div>' +
             '<div class="tp-swatches" id="tpSwatches"></div>' +
             '<div id="tpCustom">' + customHtml() + "</div></div>" +
           '<div class="tp-sec"><div class="tp-t">显示偏好</div>' +
             '<div class="tp-d">界面密度、字号、斑马纹、圆角、动效等在显示偏好中心设置。</div>' +
-            '<button type="button" class="tp-link" id="tpUIKit">⚙ 打开显示偏好中心</button></div>' +
+            '<button type="button" class="tp-link" id="tpUIKit">' + ico("settings", 13, "⚙") + " 打开显示偏好中心</button></div>" +
         "</div>" +
         '<div class="tp-foot"><span class="st" id="tpSync"></span>' +
           '<button type="button" class="tp-ghost" id="tpReset">恢复默认</button>' +
