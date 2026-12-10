@@ -241,6 +241,27 @@ h1, h2, h3, h4 { color: var(--ds-ink); font-weight: 700; line-height: 1.3; }
   box-shadow: 0 6px 18px rgba(20, 50, 35, .10);
   transform: translateY(-2px);
 }
+/* T2.3：可下钻卡右下角提示箭头 + 键盘焦点可见 */
+.card .card-arrow {
+  position: absolute; right: 10px; bottom: 8px;
+  color: var(--ds-brand); font-size: 13px; font-weight: 700;
+  opacity: .55; transition: opacity var(--ds-ease);
+}
+.card[data-drill]:hover .card-arrow { opacity: 1; }
+.card[data-drill]:focus-visible {
+  outline: 2px solid var(--ds-brand); outline-offset: 2px;
+}
+/* T2.1：面包屑下钻参数上下文（当前视图的筛选口径） */
+.crumb-params { display: inline-flex; gap: 6px; margin-left: 10px; vertical-align: middle; }
+.crumb-param {
+  display: inline-block; padding: 2px 9px; border-radius: 999px;
+  font-size: 12px; font-weight: 600;
+  color: var(--ds-brand-700); background: var(--ds-brand-50);
+  border: 1px solid var(--ds-brand-600);
+}
+
+/* T3.1：FormEngine 表单渲染器（fe-*）样式由 form-engine.js 幂等注入，
+   各页面引入引擎即生效，无需重复维护多份 CSS。 */
 .card .cv { color: var(--ds-ink); letter-spacing: -.02em; }
 .card .ct { color: var(--ds-brand-600); font-weight: 600; }
 

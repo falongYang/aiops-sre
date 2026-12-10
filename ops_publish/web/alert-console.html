@@ -10,6 +10,21 @@
 <link rel="stylesheet" href="/static/platform-polish.css">
 <link rel="stylesheet" href="/static/ai-assistant.css">
   <link rel="stylesheet" href="/static/design-tokens.css">
+  <style>
+    /* T4.2 处置向导弹层 */
+    .v2-modal-ov{position:fixed;inset:0;background:rgba(12,26,19,.5);display:flex;
+      align-items:center;justify-content:center;z-index:60;padding:20px}
+    .v2-modal-box.wz-box{background:#fff;border-radius:12px;width:min(520px,100%);
+      max-height:86vh;overflow:auto;box-shadow:0 18px 60px rgba(0,0,0,.25)}
+    .wz-head{padding:14px 18px;border-bottom:1px solid var(--line);font-weight:650;
+      font-size:14px;display:flex;justify-content:space-between;align-items:center;color:#111}
+    .wz-x{cursor:pointer;color:var(--muted);font-size:20px;line-height:1;background:none;border:0}
+    .wz-box .wz-body{padding:14px 18px 4px}
+    .wz-sec{font-size:12.5px;font-weight:650;color:#111;margin-bottom:8px}
+    .wz-foot{padding:12px 18px;border-top:1px solid var(--line);display:flex;
+      justify-content:flex-end;gap:8px}
+    .wz-box .v2-field{display:flex;flex-direction:column;gap:4px;font-size:11.5px;color:var(--muted)}
+  </style>
 </head>
 <body>
 <div class="v2-wrap">
@@ -47,6 +62,8 @@
         <button type="button" class="v2-btn pri" id="searchBtn">查询</button></div>
       <div class="v2-field"><label>&nbsp;</label>
         <button type="button" class="v2-btn" id="exportBtn">⬇ 导出 CSV</button></div>
+      <div class="v2-field"><label>&nbsp;</label>
+        <button type="button" class="v2-btn" id="batchBtn">☑ 批量</button></div>
     </div>
   </div>
 
@@ -56,7 +73,14 @@
         <h2 style="margin:0;flex:1;font-size:13px">告警列表</h2>
         <span class="v2-muted" id="listCount" style="font-size:11px">—</span>
       </div>
-      <div id="alertList" style="max-height:calc(100vh - 260px);overflow:auto"><div class="v2-loading">加载中…</div></div>
+      <div id="alertList" style="max-height:calc(100vh - 300px);overflow:auto"><div class="v2-loading">加载中…</div></div>
+      <div id="batchBar" style="display:none;align-items:center;gap:8px;flex-wrap:wrap;
+        padding:8px 12px;border-top:1px solid var(--line);background:#f6faf7">
+        <span style="font-size:11px">已选 <b id="batchN">0</b> 条</span>
+        <button type="button" class="v2-btn sm" id="batchGo">批量认领</button>
+        <button type="button" class="v2-btn sm" id="batchSilence">批量静默60min</button>
+        <span class="v2-muted" style="font-size:10.5px">受限并发 3，逐条反馈失败项</span>
+      </div>
       <div class="v2-foot" style="padding:8px 12px;border-top:1px solid var(--line)">
         <span id="pageInfo">—</span>
         <span><button type="button" class="v2-btn sm" id="prevBtn">上一页</button>
@@ -74,6 +98,8 @@
 <script src="/static/ops-ui.js"></script>
 <script src="/static/v2.js"></script>
 <script src="/static/ui-kit.js"></script>
+<script src="/static/wz-steps.js"></script>
+<script src="/static/icons.js"></script>
 <script>
 var E = V2.esc;
 var S = { rows:[], total:0, page:1, limit:50, id:"", detail:null,
@@ -141,13 +167,16 @@ function renderList(){
   var box=$("alertList");
   if(!S.rows.length){ box.innerHTML='<div class="v2-empty">没有符合条件的告警</div>'; return; }
   // 固定列宽：5 列在窄侧栏内完整可见，长文本省略并可 hover 查看全文
-  box.innerHTML='<table class="v2-tb fit"><colgroup><col style="width:108px">'+
+  box.innerHTML='<table class="v2-tb fit"><colgroup>'+
+    '<col style="width:26px">'+
+    '<col style="width:108px">'+
     '<col style="width:58px"><col><col style="width:72px"><col style="width:64px"></colgroup>'+
-    '<thead><tr><th>时间</th><th>级别</th>'+
+    '<thead><tr><th></th><th>时间</th><th>级别</th>'+
     '<th>告警标题</th><th>系统</th><th>处置</th></tr></thead><tbody>'+
     S.rows.map(function(r){
       var cls = "v2-click" + (r.id===S.id ? " on" : "");
       return '<tr class="'+cls+'" data-id="'+E(r.id)+'">'+
+        '<td><input type="checkbox" class="wb-ck" value="'+E(r.id)+'"></td>'+
         '<td style="white-space:nowrap;font-size:10.5px;color:var(--muted)" title="'+E(r.time)+'">'+
           E(String(r.time||"").slice(5,16))+"</td>"+
         "<td>"+levelPill(r.level)+"</td>"+
@@ -156,8 +185,12 @@ function renderList(){
         "<td>"+E(r.system)+"</td><td>"+statusPill(r.status_name)+"</td></tr>";
     }).join("")+"</tbody></table>";
   box.querySelectorAll("[data-id]").forEach(function(tr){
-    tr.onclick=function(){ S.id=tr.dataset.id; markSelected(); loadDetail(S.id); };
+    tr.onclick=function(e){
+      if(e.target.classList&&e.target.classList.contains("wb-ck")) return;
+      S.id=tr.dataset.id; markSelected(); loadDetail(S.id);
+    };
   });
+  paintBatchBar();
 }
 function markSelected(){
   $("alertList").querySelectorAll("[data-id]").forEach(function(tr){
@@ -195,7 +228,9 @@ function renderDetail(d){
     h+='<div class="v2-empty" style="padding:8px">当前为只读账号，可查看与导出，不可执行处置动作</div>';
   }else{
     h+='<div class="v2-bar" style="flex-wrap:wrap">'+
-      '<button type="button" class="v2-btn sm pri" data-act="claim">认领</button>'+
+      '<button type="button" class="v2-btn sm pri" data-act="wizard">'+
+        (window.DS&&DS.icon?DS.icon("check-circle",13):"✓")+' 处置向导</button>'+
+      '<button type="button" class="v2-btn sm" data-act="claim">认领</button>'+
       '<button type="button" class="v2-btn sm" data-act="assign">指派</button>'+
       '<button type="button" class="v2-btn sm" data-act="resolve">标记恢复</button>'+
       '<button type="button" class="v2-btn sm" data-act="close">关闭</button>'+
@@ -303,6 +338,7 @@ function renderDetail(d){
   };
 }
 async function doAction(act){
+  if(act==="wizard"){ openWizard(); return; }
   if(act==="export"){
     var blob=new Blob([JSON.stringify(S.detail,null,2)],{type:"application/json"});
     var u=URL.createObjectURL(blob), a=document.createElement("a");
@@ -329,6 +365,242 @@ async function doAction(act){
   }catch(e){ V2.toast("处置失败："+e.message); }
 }
 
+/* ==================== T4.2 处置向导（五步闭环，每步可跳过） ==================== */
+var WZ_STEPS=[
+  {key:"claim", label:"认领/指派"},
+  {key:"rca",   label:"根因确认"},
+  {key:"silence",label:"抑制同类"},
+  {key:"ticket",label:"转工单"},
+  {key:"resolve",label:"标记恢复"}
+];
+var wz={step:0, results:[], busy:false, ctx:null};
+
+function wzModal(html){
+  // 独立遮罩（与详情面板互不嵌套），Esc 关闭
+  var ov=document.createElement("div");
+  ov.className="v2-modal-ov";
+  ov.innerHTML='<div class="v2-modal-box wz-box" role="dialog" aria-modal="true">'+html+"</div>";
+  document.body.appendChild(ov);
+  ov.addEventListener("click",function(e){ if(e.target===ov) wzClose(ov); });
+  document.addEventListener("keydown",function esc(e){
+    if(e.key==="Escape"){ wzClose(ov); document.removeEventListener("keydown",esc); }
+  });
+  return ov;
+}
+function wzClose(ov){ if(ov&&ov.parentNode) ov.parentNode.removeChild(ov); wz.busy=false; }
+
+function wzStepMeta(){
+  var a=(wz.ctx&&wz.ctx.alert)||{};
+  var done=wz.results.filter(function(r){return r.ok;}).length;
+  return {a:a, done:done, skipped:wz.step-done};
+}
+
+function wzPaint(ov){
+  var m=wzStepMeta(), i=wz.step, last=i>=WZ_STEPS.length;
+  var h='<div class="wz-head">🧭 告警处置向导 · '+E(m.a.title||m.a.id||"")+
+    '<button type="button" class="wz-x" data-wz="close">×</button></div>';
+  h+='<div id="wzBar"></div>';
+  if(!last){
+    h+='<div class="wz-body">';
+    if(i===0){
+      var pri=(S.oncall&&S.oncall.oncall&&S.oncall.oncall.primary)||{};
+      h+='<div class="wz-sec">第 1 步 · 确认处置人</div>'+
+        '<label class="v2-field">处置人（默认当值主值班）'+
+        '<input class="v2-in" id="wzOwner" value="'+E(pri.current||m.a.owner||"")+'"></label>'+
+        '<label class="v2-field" style="margin-top:8px">认领备注（可选）'+
+        '<input class="v2-in" id="wzNote1" placeholder="如：先看指标趋势再定级"></label>'+
+        (pri.current?'<div class="v2-muted" style="font-size:11px;margin-top:6px">当值主值班：'+
+          E(pri.current)+"（"+E(pri.name||"")+"） · 下一班 "+E(pri.next||"—")+"</div>":
+          '<div class="v2-muted" style="font-size:11px;margin-top:6px">未获取到值班信息，请手工填写处置人</div>');
+    }
+    if(i===1){
+      var causes=(wz.ctx&&wz.ctx.causes)||[];
+      h+='<div class="wz-sec">第 2 步 · 根因确认</div>'+
+        (causes.length?causes.map(function(c){
+          return '<div class="v2-cause"><b>'+E(c.cause)+"</b><br>"+E(c.advice)+"</div>";
+        }).join(""):'<div class="v2-empty" style="padding:8px">暂无根因建议，可跳过此步</div>')+
+        '<label class="v2-field" style="margin-top:8px">根因备注（写入时间线）'+
+        '<input class="v2-in" id="wzNote2" placeholder="如：主库磁盘 IO 打满导致超时"></label>';
+    }
+    if(i===2){
+      h+='<div class="wz-sec">第 3 步 · 抑制同类告警</div>'+
+        '<label class="v2-field">静默时长（分钟，0=不静默）'+
+        '<input class="v2-in" id="wzMin" type="number" value="60" min="0" max="1440"></label>'+
+        '<div class="v2-muted" style="font-size:11px;margin-top:6px">按系统静默，避免处置期间同类告警继续干扰；处置完成可手动解除。</div>';
+    }
+    if(i===3){
+      h+='<div class="wz-sec">第 4 步 · 转处置工单</div>'+
+        '<label class="v2-field">工单标题<input class="v2-in" id="wzTitle" value="处置：'+
+        E(m.a.title||"")+'"></label>'+
+        '<div class="v2-muted" style="font-size:11px;margin-top:6px">生成关联工单并绑定本告警，便于跟进与复盘留痕。</div>';
+    }
+    if(i===4){
+      h+='<div class="wz-sec">第 5 步 · 标记恢复</div>'+
+        '<label class="v2-field">处置结论（写入时间线）'+
+        '<input class="v2-in" id="wzNote5" placeholder="如：扩容后 P95 恢复正常"></label>'+
+        '<div class="v2-muted" style="font-size:11px;margin-top:6px">若告警仍在活跃，可跳过此步稍后恢复。</div>';
+    }
+    h+="</div>";
+  } else {
+    var okList=wz.results.filter(function(r){return r.ok;}).map(function(r){return r.label;});
+    var skipN=WZ_STEPS.length-okList.length;
+    h+='<div class="wz-body"><div class="wz-sec">处置完成</div>'+
+      '<div>已完成 <b style="color:var(--gd)">'+okList.length+"</b> 步"+
+      (skipN?" · 跳过 "+skipN+" 步":"")+"</div>"+
+      (okList.length?'<ul class="v2-timeline" style="margin-top:8px">'+
+        okList.map(function(l){return "<li><div class='b'>"+E(l)+"</div></li>";}).join("")+"</ul>":
+        '<div class="v2-muted" style="font-size:11px;margin-top:6px">全部跳过，未执行任何动作。</div>')+
+      '<div class="v2-muted" style="font-size:11px;margin-top:8px">点击「完成」回到告警详情，可继续查看时间线与工单关联。</div></div>';
+  }
+  h+='<div class="wz-foot">'+
+    '<button type="button" class="v2-btn sm ghost" data-wz="close">取消</button>'+
+    (last?'':'<button type="button" class="v2-btn sm" data-wz="skip">跳过此步</button>')+
+    (last?'<button type="button" class="v2-btn sm pri" data-wz="finish">完成</button>'
+         :'<button type="button" class="v2-btn sm pri" data-wz="next">'+
+           (i===WZ_STEPS.length-1?"执行并完成":"执行下一步")+"</button>")+
+    "</div>";
+  ov.querySelector(".wz-box").innerHTML=h;
+  if(window.WZ) WZ.steps(ov.querySelector("#wzBar"), WZ_STEPS, last?WZ_STEPS.length:wz.step, {small:true});
+  ov.querySelectorAll("[data-wz]").forEach(function(b){
+    b.onclick=function(){ wzAct(b.dataset.wz, ov); };
+  });
+}
+
+async function wzAct(k, ov){
+  if(wz.busy) return;
+  if(k==="close"||k==="finish"){ wzClose(ov); if(k==="finish"){ loadDetail(S.id); loadList(S.id); } return; }
+  var i=wz.step, m=wzStepMeta();
+  var next=function(ok, label, msg){
+    wz.results.push({ok:ok, label:label||WZ_STEPS[i].label, msg:msg||""});
+    wz.step++;
+    wzPaint(ov);
+  };
+  if(k==="skip"){ next(false, WZ_STEPS[i].label+"（跳过）"); return; }
+  // k === "next"：执行当前步动作，失败不推进（可重试或改跳过）
+  wz.busy=true;
+  try{
+    var id=m.a.id||S.id;
+    if(i===0){
+      var owner=($("wzOwner")||{}).value||"";
+      var note1=($("wzNote1")||{}).value||"";
+      var d0=await V2.api("/api/ext/v3/alert/action",{method:"POST",
+        body:{id:id, action:"claim", note:note1||"处置向导：认领"}});
+      if(owner){
+        var d1=await V2.api("/api/ext/v3/alert/action",{method:"POST",
+          body:{id:id, action:"assign", assignee:owner, note:note1}});
+        if(d1.message) V2.toast(d1.message);
+      }
+      next(true, "认领/指派 · "+owner, (d0.message||""));
+    } else if(i===1){
+      var note2=($("wzNote2")||{}).value||"";
+      if(!note2.trim()){ next(false, "根因确认（未填写，跳过）"); }
+      else{
+        await V2.api("/api/ext/v3/alert/action",{method:"POST",
+          body:{id:id, action:"note", note:note2}});
+        next(true, "根因确认", note2);
+      }
+    } else if(i===2){
+      var min=parseInt(($("wzMin")||{}).value||"0",10)||0;
+      if(!min){ next(false, "抑制同类（跳过）"); }
+      else{
+        var d2=await V2.api("/api/ext/v3/alert/action",{method:"POST",
+          body:{id:id, action:"silence", minutes:min, note:"处置向导：抑制同类"}});
+        next(true, "抑制同类 "+min+" 分钟", (d2&&d2.message)||"");
+      }
+    } else if(i===3){
+      var title=($("wzTitle")||{}).value||"";
+      var d3=await V2.api("/api/ext/v3/alert/action",{method:"POST",
+        body:{id:id, action:"ticket", note:title||"处置向导：转工单"}});
+      var tid=(d3&&d3.state&&d3.state.ticket_id)||"";
+      next(true, "转工单 · "+tid, "已创建关联工单");
+    } else if(i===4){
+      var note5=($("wzNote5")||{}).value||"";
+      var d5=await V2.api("/api/ext/v3/alert/action",{method:"POST",
+        body:{id:id, action:"resolve", note:note5||"处置向导：标记恢复"}});
+      next(true, "标记恢复", (d5.message||""));
+    }
+  }catch(e){
+    V2.toast("「"+WZ_STEPS[i].label+"」执行失败："+e.message+"（可重试或跳过）");
+  }
+  wz.busy=false;
+}
+
+async function openWizard(){
+  if(!S.canWrite){ V2.toast("只读账号不可执行处置向导"); return; }
+  if(!S.id){ V2.toast("请先选择一条告警"); return; }
+  // 拉取 360 详情作为向导上下文（根因建议/关联工单/静默）
+  try{
+    wz.ctx=await V2.api("/api/ext/v3/alert/detail?id="+encodeURIComponent(S.id));
+    wz.step=0; wz.results=[]; wz.busy=false;
+    var ov=wzModal("");
+    wzPaint(ov);
+  }catch(e){ V2.toast("向导初始化失败："+e.message); }
+}
+
+/* ==================== T4.4 批量勾选 + 受限并发批量处置 ==================== */
+/* 受限并发执行：失败项收集，返回 {done, failed}；fn 返回 Promise */
+async function batchRun(items, fn, concurrency){
+  concurrency=Math.max(1, Math.min(concurrency||3, items.length||1));
+  var cursor=0, failed=[], done=0;
+  async function worker(){
+    while(cursor<items.length){
+      var i=cursor++;
+      try{ await fn(items[i], i); done++; }
+      catch(e){ failed.push({item:items[i], error:e.message||String(e)}); }
+      if(window.__wzProg) window.__wzProg(done+failed.length, items.length);
+    }
+  }
+  var ws=[]; for(var w=0;w<concurrency;w++) ws.push(worker());
+  await Promise.all(ws);
+  return {done:done, failed:failed};
+}
+
+var batchOn=false;
+function paintBatchBar(){
+  var bar=$("batchBar");
+  if(!bar) return;
+  var n=$("alertList").querySelectorAll("input.wb-ck:checked").length;
+  $("batchN").textContent=String(n);
+  $("batchGo").disabled=!n||!S.canWrite;
+  $("batchSilence").disabled=!n||!S.canWrite;
+}
+function renderBatchUI(){
+  var bar=$("batchBar");
+  if(!bar){ return; }
+  bar.style.display=batchOn?"flex":"none";
+  if(!batchOn){ $("alertList").querySelectorAll("input.wb-ck").forEach(function(c){c.checked=false;}); }
+  renderList();
+  paintBatchBar();
+}
+async function batchGo(kind){
+  var ids=[];
+  $("alertList").querySelectorAll("input.wb-ck:checked").forEach(function(c){
+    ids.push({id:c.value, row:(S.rows||[]).filter(function(r){return r.id===c.value;})[0]||{}});
+  });
+  if(!ids.length) return;
+  var btn=$(kind==="silence"?"batchSilence":"batchGo");
+  var total=ids.length, prog=0;
+  btn.disabled=true;
+  window.__wzProg=function(done,t){ btn.textContent="执行中 "+done+"/"+t; };
+  try{
+    var r=await batchRun(ids, async function(x){
+      if(kind==="silence"){
+        await V2.api("/api/alert/silence",{method:"POST",
+          body:{scope_type:"system", scope_value:x.row.system||x.id,
+                window_minutes:60, reason:"批量静默（处置台）"}});
+      } else {
+        await V2.api("/api/ext/v3/alert/action",{method:"POST",
+          body:{id:x.id, action:"claim", note:"批量认领（处置台）"}});
+      }
+    }, 3);
+    V2.toast("批量"+(kind==="silence"?"静默":"认领")+"完成：成功 "+r.done+" / 失败 "+r.failed.length);
+    if(r.failed.length) console.warn("批量失败项：", r.failed);
+    loadList(S.id);
+  }catch(e){ V2.toast("批量操作失败："+e.message); }
+  window.__wzProg=null;
+  btn.disabled=false; btn.textContent=kind==="silence"?"批量静默60min":"批量认领";
+}
+
 $("searchBtn").onclick=function(){ S.page=1; S.id=""; loadList(); };
 $("fQ").onkeydown=function(e){ if(e.key==="Enter"){ S.page=1; S.id=""; loadList(); } };
 ["fHours","fLevel","fSystem","fStatus"].forEach(function(id){
@@ -340,6 +612,20 @@ $("exportBtn").onclick=function(){
   V2.download("/api/export?kind=alert&fmt=csv&hours="+$("fHours").value,"告警明细.csv")
     .then(function(){V2.toast("已导出告警 CSV");}).catch(function(e){V2.toast("导出失败："+e.message);});
 };
+var batchIcon=function(on){
+  return (window.DS&&DS.icon&&!on)?DS.icon("list",13)+" 批量":(on?"✕ 退出批量":"☑ 批量");
+};
+$("batchBtn").onclick=function(){
+  batchOn=!batchOn;
+  $("batchBtn").innerHTML=batchIcon(batchOn);
+  renderBatchUI();
+};
+if(window.DS&&DS.icon) $("batchBtn").innerHTML=batchIcon(false);
+$("batchGo").onclick=function(){ batchGo("claim"); };
+$("batchSilence").onclick=function(){ batchGo("silence"); };
+$("alertList").addEventListener("change",function(e){
+  if(e.target.classList&&e.target.classList.contains("wb-ck")) paintBatchBar();
+});
 bind(document);
 loadCaps().then(function(){ loadList(); });
 </script>

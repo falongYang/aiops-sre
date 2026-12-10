@@ -27,8 +27,10 @@
     /* P1 交互件收敛：Toast 时长统一 2600ms（与 OpsUI.toast 一致） */
     toastTimer = setTimeout(function () { t.style.display = "none"; }, 2600);
   }
-  /* P3 暗色闭环：接收门户 ops:theme 广播，跟随主题切换令牌（design-tokens.css 暗色块） */
-  window.addEventListener("message", function (e) {
+  /* P3 暗色闭环 + T1 品牌色：统一走 DS.bindThemeBridge 接收门户 ops:theme 广播
+   * （payload 含 theme + brand），自动切换 data-theme 并注入品牌色令牌 */
+  if (window.DS && DS.bindThemeBridge) DS.bindThemeBridge();
+  else window.addEventListener("message", function (e) {
     var d = e.data || {};
     if (d.type === "ops:theme") {
       document.documentElement.setAttribute("data-theme", d.theme === "dark" ? "dark" : "light");
@@ -161,46 +163,78 @@
   }
 
   /* ---------------- 通用表单弹窗 ---------------- */
-  var MODAL = { submit: null, fields: [] };
+  /* T3.2：FormEngine 统一渲染（fe-* 两列栅格 + 校验 + when 联动）；
+     引擎缺失时退回旧单列渲染（l-f 全行 / l 半行）。 */
+  var MODAL = { submit: null, fields: [], ctrl: null };
   function openForm(title, fields, values, submit) {
     values = values || {};
     MODAL.fields = fields; MODAL.submit = submit;
     $("mTitle").textContent = title;
-    $("mBody").innerHTML = fields.map(function (f) {
-      var v = values[f.k] != null ? values[f.k] : (f.def != null ? f.def : "");
-      var cls = f.full ? " full" : "";
-      var out = '<label class="f' + cls + '">' + esc(f.title) +
-        (f.help ? '<span style="font-weight:400">(' + esc(f.help) + ")</span>" : "");
-      if (f.type === "select") {
-        out += '<select id="f_' + f.k + '">' + (f.options || []).map(function (o) {
-          var val = typeof o === "object" ? o[0] : o, lab = typeof o === "object" ? o[1] : o;
-          return '<option value="' + esc(val) + '"' + (String(val) === String(v) ? " selected" : "") +
-            ">" + esc(lab) + "</option>";
-        }).join("") + "</select>";
-      } else if (f.type === "checkbox") {
-        out += '<select id="f_' + f.k + '"><option value="1"' + (v ? " selected" : "") +
-          '>启用</option><option value="0"' + (!v ? " selected" : "") + ">停用</option></select>";
-      } else if (f.type === "textarea") {
-        out += '<textarea id="f_' + f.k + '">' + esc(v) + "</textarea>";
-      } else {
-        out += '<input type="text" id="f_' + f.k + '" value="' + esc(v) + '"' +
-          (f.readonly ? " readonly" : "") + ">";
-      }
-      return out + "</label>";
-    }).join("");
+    if (window.FormEngine) {
+      // mBody 是两列 grid（.mbox .body），host 加 full 占满整行，
+      // 两列布局由 fe-grid 自己控制
+      var host = document.createElement("div");
+      host.className = "full";
+      $("mBody").appendChild(host);
+      MODAL.ctrl = FormEngine.render(host, fields, { values: values });
+    } else {
+      MODAL.ctrl = null;
+      $("mBody").innerHTML = fields.map(function (f) {
+        var v = values[f.k] != null ? values[f.k] : (f.def != null ? f.def : "");
+        var cls = f.full ? " full" : "";
+        var out = '<label class="f' + cls + '">' + esc(f.title) +
+          (f.help ? '<span style="font-weight:400">(' + esc(f.help) + ")</span>" : "");
+        if (f.type === "select") {
+          out += '<select id="f_' + f.k + '">' + (f.options || []).map(function (o) {
+            var val = typeof o === "object" ? o[0] : o, lab = typeof o === "object" ? o[1] : o;
+            return '<option value="' + esc(val) + '"' + (String(val) === String(v) ? " selected" : "") +
+              ">" + esc(lab) + "</option>";
+          }).join("") + "</select>";
+        } else if (f.type === "checkbox") {
+          out += '<select id="f_' + f.k + '"><option value="1"' + (v ? " selected" : "") +
+            '>启用</option><option value="0"' + (!v ? " selected" : "") + ">停用</option></select>";
+        } else if (f.type === "textarea") {
+          out += '<textarea id="f_' + f.k + '">' + esc(v) + "</textarea>";
+        } else {
+          out += '<input type="text" id="f_' + f.k + '" value="' + esc(v) + '"' +
+            (f.readonly ? " readonly" : "") + ">";
+        }
+        return out + "</label>";
+      }).join("");
+    }
     $("modal").classList.add("on");
   }
-  function closeModal() { $("modal").classList.remove("on"); MODAL.submit = null; }
+  function closeModal() { $("modal").classList.remove("on"); MODAL.submit = null; MODAL.ctrl = null; }
+  /* T3.3：信息类弹窗（版本历史 / 模板管理），复用同一 modal 外壳 */
+  function openInfo(title, html) {
+    $("mTitle").textContent = title;
+    $("mBody").innerHTML = html;
+    $("modal").classList.add("on");
+    MODAL.submit = null; MODAL.ctrl = null;
+  }
+  /* 弹窗内按钮委托：mBody 是常驻元素，先克隆替换以清空旧 listener，避免重复绑定 */
+  function bindModalActs(hs) {
+    var old = $("mBody");
+    var fresh = old.cloneNode(false);
+    old.replaceWith(fresh);
+    bindActs(fresh, hs || {});
+  }
   async function submitModal() {
     if (!MODAL.submit) return;
-    var v = {};
-    MODAL.fields.forEach(function (f) {
-      var el = $("f_" + f.k);
-      if (!el) return;
-      var x = el.value;
-      if (f.type === "checkbox" || f.type === "number") x = Number(x);
-      v[f.k] = x;
-    });
+    var v;
+    if (MODAL.ctrl) {
+      if (!MODAL.ctrl.validate()) return;
+      v = MODAL.ctrl.getValues();
+    } else {
+      v = {};
+      MODAL.fields.forEach(function (f) {
+        var el = $("f_" + f.k);
+        if (!el) return;
+        var x = el.value;
+        if (f.type === "checkbox" || f.type === "number") x = Number(x);
+        v[f.k] = x;
+      });
+    }
     try { await MODAL.submit(v); closeModal(); }
     catch (ex) { toast(ex.message || String(ex), true); }
   }
@@ -844,14 +878,20 @@
   R["ticket-list"] = async function (el) {
     var d = await api(P + "ticket/list");
     var ts = d.tickets || [];
-    var rowsHtml = ts.map(function (t) {
+    var rowsHtml = ts.map(function (t, i) {
       var nextBtns = (t.next || []).map(function (n) {
         return '<button class="mini" data-act="trans" data-id="' + esc(t.id) +
           '" data-to="' + esc(n) + '">→' + esc(n) + "</button>";
       }).join(" ");
+      // T4.1：来源告警回链 —— 告警派生工单一键回到告警处置台（保留上下文）
+      var bellIco = (window.DS && DS.icon) ? DS.icon("alert", 12) : "🔔 ";
+      var srcBtn = t.alert_id
+        ? '<button class="mini" data-act="gotoAlert" data-aid="' + esc(t.alert_id) +
+          '" title="打开来源告警 360 详情">' + bellIco + " " + esc(short(t.alert_id, 16)) + "</button>"
+        : '<span class="muted">—</span>';
       return "<tr><td>" + esc(t.id) + "</td><td>" + esc(t.title) + "</td><td>" + esc(t.system) +
-        "</td><td>" + badge(t.level) + "</td><td>" + esc(t.owner) + "</td><td>" + badge(t.status) +
-        "</td><td>" + nextBtns + "</td></tr>";
+        "</td><td>" + badge(t.level) + "</td><td>" + esc(t.owner) +
+        '</td><td style="min-width:210px"><div id="tkFlow' + i + '"></div></td><td>' + srcBtn + " " + nextBtns + "</td></tr>";
     }).join("");
     var body = ts.length ?
       ('<div class="scroll"><table><thead><tr><th>工单号</th><th>标题</th><th>系统</th>' +
@@ -871,6 +911,13 @@
         '<label class="f">级别<select id="tLv"><option>严重</option><option>紧急</option><option>一般</option><option>提示</option></select></label>' +
         '<label class="f">负责人<input id="tOwner" placeholder="如 张工"></label>' +
         '<button class="btn" data-act="create">创建工单</button><span id="tMsg" class="muted"></span></div>');
+    // T4.1：状态机节点条（当前节点及之前高亮，小尺寸嵌入行内）
+    if (window.WZ) {
+      ts.forEach(function (t, i) {
+        var host = el.querySelector("#tkFlow" + i);
+        if (host) WZ.flow(host, ["待处理", "处理中", "已恢复", "已关闭"], t.status, { small: true });
+      });
+    }
     bindActs(el, {
       create: async function () {
         await api(P + "ticket/create", { body: { title: $("tTitle").value, system: $("tSys").value,
@@ -880,6 +927,15 @@
       trans: async function (ds, b) {
         await api(P + "ticket/transition", { body: { id: b.dataset.id, to: b.dataset.to } });
         toast("状态已更新"); render();
+      },
+      gotoAlert: function (ds, b) {
+        // 经门户 ops:navigate 桥：回到告警处置台并带上告警 id 上下文
+        var payload = { type: "ops:navigate", src: location.pathname,
+                        module: "alert", sub: "console",
+                        params: { id: b.dataset.aid } };
+        try { window.parent.postMessage(payload, "*"); }
+        catch (ex) { toast("回链失败：" + ex.message, true); }
+        if (window.self === window.top) toast("独立窗口模式：请从门户内打开以回链来源告警");
       },
       fromAlert: async function () {
         var evs = await api(P + "alert/events?limit=5");
@@ -1289,13 +1345,17 @@
         return esc(short(String(v), 36));
       }];
     });
-    var acts = [{ label: "编辑", act: "edit" }];
+    var acts = [{ label: "编辑", act: "edit" }, { label: "历史", act: "version" }];
     if (meta.toggle) acts.push({ label: "启停", act: "toggle" });
     if (!meta.singleton) acts.push({ label: "删除", act: "del", red: true });
+    if (!meta.singleton) acts.push({ label: "存模板", act: "tpl-save" });
 
     var tools = '<input id="cfgQ" placeholder="搜索…" value="' + esc(q) + '" style="width:140px">' +
       '<button class="btn ghost" data-act="search">搜索</button>' +
       (meta.singleton ? "" : '<button class="btn" data-act="create">＋ 新建</button>') +
+      '<button class="btn ghost" data-act="tpl">模板</button>' +
+      '<button class="btn ghost" data-act="export">导出</button>' +
+      '<button class="btn ghost" data-act="import">导入</button>' +
       '<button class="btn ghost" data-act="reload">刷新</button>';
     if (kind === "slo_alert_policy") {
       tools += '<button class="btn ghost" data-act="evaluate">▶ 立即评估</button>';
@@ -1345,6 +1405,114 @@
         STATE.ctx.policyEval = r;
         toast("评估完成：命中 " + r.matched + " 次 / 新告警 " + r.triggered + " 条");
         render();
+      },
+      /* ---------- T3.3：版本历史 / 模板 / 导入导出 ---------- */
+      version: async function (ds) {
+        var r = rows[Number(ds.i)];
+        var eid = r.id || "";
+        var vs = (await api(P + "config/versions?kind=" + encodeURIComponent(kind) +
+          "&id=" + encodeURIComponent(eid))).versions || [];
+        if (!vs.length) { toast("该对象暂无历史版本（编辑一次后开始记录）"); return; }
+        var html = '<p class="hint">保存前自动快照，每对象保留最近 20 版；可对比相邻版本或回滚。</p>' +
+          vs.map(function (v, i) {
+            return '<div style="display:flex;gap:8px;align-items:center;padding:6px 0;' +
+              'border-bottom:1px solid var(--line)"><b>v' + (vs.length - i) + "</b>" +
+              '<span class="muted" style="flex:1">' + esc(v.ts) + " · " + esc(v.by) + "</span>" +
+              (i === vs.length - 1 ? "" :
+                '<button class="btn ghost" data-act="vdiff" data-a="' + esc(v.id) +
+                '" data-b="' + esc(vs[i + 1].id) + '">对比下一版</button>') +
+              '<button class="btn ghost" data-act="vroll" data-a="' + esc(v.id) + '">回滚到此</button></div>';
+          }).join("") + '<div id="vdiffOut"></div>';
+        openInfo("版本历史 · " + (r.name || r.key || eid || meta.title), html);
+        bindModalActs({
+          vdiff: async function (d) {
+            var dd = await api(P + "config/diff?kind=" + encodeURIComponent(kind) +
+              "&id=" + encodeURIComponent(eid) + "&a=" + encodeURIComponent(d.b) +
+              "&b=" + encodeURIComponent(d.a));
+            $("vdiffOut").innerHTML = (dd.diffs || []).length ?
+              table([["field", "字段"], ["from", "旧值"], ["to", "新值"]],
+                (dd.diffs || []).map(function (x) {
+                  return { field: x.field, from: short(JSON.stringify(x.from), 48),
+                    to: short(JSON.stringify(x.to), 48) };
+                })) : '<div class="empty">两版内容一致，无差异字段。</div>';
+          },
+          vroll: async function (d) {
+            if (!(await confirmModal("回滚", "确认回滚到所选版本？当前内容会先自动存为新版本。", true))) return;
+            await api(P + "config/rollback", { body: { kind: kind, version: d.a } });
+            toast("已回滚"); closeModal(); render();
+          }
+        });
+      },
+      "tpl-save": function (ds) {
+        var r = rows[Number(ds.i)];
+        var snap = {};
+        meta.fields.forEach(function (f) { snap[f.k] = r[f.k]; });
+        openForm("存为模板 · " + meta.title,
+          [{ k: "name", title: "模板名称", req: 1, full: 1 },
+           { k: "desc", title: "备注（可选）", full: 1 }], {}, async function (v) {
+            await api(P + "config/template/save",
+              { body: { kind: kind, name: v.name, item: snap } });
+            toast("模板已保存");
+          });
+      },
+      tpl: async function () {
+        var tps = (await api(P + "config/templates?kind=" +
+          encodeURIComponent(kind))).templates || [];
+        var html = tps.length ?
+          '<p class="hint">从模板快速新建：选中模板后进入预填表单，可再修改。</p>' +
+          tps.map(function (t) {
+            return '<div style="display:flex;gap:8px;align-items:center;padding:6px 0;' +
+              'border-bottom:1px solid var(--line)"><b>' + esc(t.name) + "</b>" +
+              '<span class="muted" style="flex:1">' +
+              esc(short(JSON.stringify(t.tpl), 64)) + "</span>" +
+              '<button class="btn ghost" data-act="tpl-apply" data-a="' + esc(t.name) +
+                '">用此新建</button>' +
+              '<button class="btn ghost" data-act="tpl-del" data-a="' + esc(t.name) +
+                '" style="color:#d94b3d">删除</button></div>';
+          }).join("") :
+          '<div class="empty">暂无模板；在配置列表行「存模板」即可创建。</div>';
+        openInfo("配置模板 · " + meta.title, html);
+        bindModalActs({
+          "tpl-apply": async function (d) {
+            var t = tps.filter(function (x) { return x.name === d.a; })[0] || {};
+            closeModal();
+            openForm("从模板新建 · " + meta.title + "（" + d.a + "）",
+              cfgFormFields(meta, false), cfgFormValues(meta, t.tpl || {}),
+              function (v) { return cfgSave(kind, v, null); });
+          },
+          "tpl-del": async function (d) {
+            if (!(await confirmModal("删除模板", "确认删除模板「" + d.a + "」？", true))) return;
+            await api(P + "config/template/delete", { body: { kind: kind, name: d.a } });
+            toast("模板已删除"); closeModal(); render();
+          }
+        });
+      },
+      export: async function () {
+        var data = await api(P + "config/export?kind=" + encodeURIComponent(kind));
+        var blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "config-" + kind + "-" + new Date().toISOString().slice(0, 10) + ".json";
+        a.click();
+        URL.revokeObjectURL(a.href);
+        toast("已导出 " + kind);
+      },
+      import: function () {
+        openForm("导入配置 · " + meta.title,
+          [{ k: "payload", title: "配置 JSON（粘贴「导出」生成的文件内容）",
+             type: "textarea", full: 1, req: 1,
+             help: "同主键对象会被覆盖；逐项校验，失败项跳过并汇总提示" }], {},
+          async function (v) {
+            var data;
+            try { data = JSON.parse(v.payload); }
+            catch (ex) { throw new Error("JSON 解析失败：" + ex.message); }
+            var r = await api(P + "config/import", { body: data });
+            var errs = r.errors || [];
+            toast("导入完成：" + Object.keys(r.imported || {}).length + " 类成功" +
+              (errs.length ? "，" + errs.length + " 项失败" : ""));
+            if (errs.length) console.warn("导入失败项：", errs);
+            render();
+          });
       }
     });
   }

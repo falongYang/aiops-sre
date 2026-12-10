@@ -32,8 +32,9 @@ function toast(msg, bad) {
   /* P1 交互件收敛：Toast 时长统一 2600ms（与 OpsUI.toast 一致） */
   setTimeout(() => d.remove(), 2600);
 }
-/* P3 暗色闭环：接收门户 ops:theme 广播，跟随主题切换令牌（design-tokens.css 暗色块） */
-window.addEventListener("message", (e) => {
+/* P3 暗色闭环 + T1 品牌色：统一走 DS.bindThemeBridge 接收门户 ops:theme 广播 */
+if (window.DS && DS.bindThemeBridge) DS.bindThemeBridge();
+else window.addEventListener("message", (e) => {
   const d = e.data || {};
   if (d.type === "ops:theme") {
     document.documentElement.setAttribute("data-theme", d.theme === "dark" ? "dark" : "light");
@@ -43,11 +44,22 @@ window.addEventListener("message", (e) => {
 function ok(fn) { return async (...a) => { try { await fn(...a); } catch (e) { toast(e.message, true); } }; }
 
 /* ---------------- 通用弹窗 ---------------- */
+/* T3.4：FormEngine 统一渲染（类型全集 + 校验 + 联动显隐）；
+   引擎缺失时退回旧朴素渲染。 */
 function modal(title, fields, onSubmit) {
   const root = $("modalRoot");
+  let ctrl = null;
   root.innerHTML = `<div class="overlay"><div class="modal">
     <div class="mh">${esc(title)}<span id="mClose">×</span></div>
-    <div class="mb">${fields.map(f => {
+    <div class="mb"></div>
+    <div class="mf"><button class="btn gray" id="mCancel">取消</button>
+      <button class="btn" id="mOk">确定</button></div></div></div>`;
+  const body = root.querySelector(".mb");
+  if (window.FormEngine) {
+    ctrl = FormEngine.render(body, fields.map(f =>
+      Object.assign({}, f, { help: f.help || f.hint || "" })), {});
+  } else {
+    body.innerHTML = fields.map(f => {
       const v = f.value == null ? "" : f.value;
       let input;
       if (f.type === "textarea") input = `<textarea data-f="${esc(f.name)}" placeholder="${esc(f.placeholder || "")}">${esc(v)}</textarea>`;
@@ -57,15 +69,20 @@ function modal(title, fields, onSubmit) {
       }).join("")}</select>`;
       else input = `<input data-f="${esc(f.name)}" type="${f.type || "text"}" value="${esc(v)}" placeholder="${esc(f.placeholder || "")}">`;
       return `<label class="f">${esc(f.label)}${input}${f.hint ? `<span class="small">${esc(f.hint)}</span>` : ""}</label>`;
-    }).join("")}</div>
-    <div class="mf"><button class="btn gray" id="mCancel">取消</button>
-      <button class="btn" id="mOk">确定</button></div></div></div>`;
+    }).join("");
+  }
   const close = () => { root.innerHTML = ""; };
   $("mClose").onclick = close; $("mCancel").onclick = close;
   root.querySelector(".overlay").onclick = (e) => { if (e.target.classList.contains("overlay")) close(); };
   $("mOk").onclick = async () => {
-    const vals = {};
-    root.querySelectorAll("[data-f]").forEach(el => { vals[el.dataset.f] = el.value; });
+    let vals;
+    if (ctrl) {
+      if (!ctrl.validate()) return;
+      vals = ctrl.getValues();
+    } else {
+      vals = {};
+      root.querySelectorAll("[data-f]").forEach(el => { vals[el.dataset.f] = el.value; });
+    }
     $("mOk").disabled = true; $("mOk").textContent = "提交中…";
     try { await onSubmit(vals); close(); }
     catch (e) { toast(e.message, true); $("mOk").disabled = false; $("mOk").textContent = "确定"; }

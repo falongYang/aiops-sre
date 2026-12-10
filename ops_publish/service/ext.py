@@ -347,6 +347,17 @@ class PlatformService(CoreMixin, AlertMixin, SysMixin, SREMixin, ConfigCenterMix
                          "metric_domains": sorted({d[2] for d in METRIC_DEFS}),
                          "change_types": ["配置变更", "版本升级", "服务重启", "下线迁移",
                                           "扩容", "数据库变更"]}
+        # 统一下钻映射（T2）：module/sub → 侧栏入口（合并子键重定向）+ 标题。
+        # 前端 DrillSpec 导航时以本表为准，不再依赖命名猜测（pickDetailSub 退役）。
+        if path == "/api/ext/catalog/drillmap":
+            from service.iam import MENU_SECTIONS, MENU_TITLES, MENU_ALIASES
+            entries = {}
+            for target, keys in MENU_SECTIONS.items():
+                for k in keys:
+                    entries[k] = {"target": target,
+                                  "title": MENU_TITLES.get(k, target)}
+            return 200, {"entries": entries, "aliases": MENU_ALIASES,
+                         "titles": MENU_TITLES}
         # ---------- 告警 ----------
         if path == "/api/ext/alert/sources":
             return 200, {"sources": self.alert_sources(tenant), "kinds": ALERT_INGEST_KINDS}
@@ -503,6 +514,16 @@ class PlatformService(CoreMixin, AlertMixin, SysMixin, SREMixin, ConfigCenterMix
         if path == "/api/ext/config/list":
             return 200, self.config_list(tenant, g("kind"), g("q"),
                                          int(_num(g("limit"), 500)))
+        # T3.3：版本历史 / 模板 / 导入导出
+        if path == "/api/ext/config/versions":
+            return 200, {"versions": self.config_versions(tenant, g("kind"), g("id"))}
+        if path == "/api/ext/config/diff":
+            return 200, self.config_diff(tenant, g("kind"), g("id"), g("a"), g("b"))
+        if path == "/api/ext/config/templates":
+            return 200, {"templates": self.config_templates(tenant, g("kind"))}
+        if path == "/api/ext/config/export":
+            kinds = [g("kind")] if g("kind") else None
+            return 200, self.config_export(tenant, kinds)
         # ---------- 通知 ----------
         if path == "/api/ext/notify/channels":
             return 200, self.notify_channels(tenant)
@@ -772,6 +793,17 @@ class PlatformService(CoreMixin, AlertMixin, SysMixin, SREMixin, ConfigCenterMix
             return 200, self.config_delete(tenant, p.get("kind"), p.get("id"))
         if path == "/api/ext/config/toggle":
             return 200, self.config_toggle(tenant, p.get("kind"), p.get("id"), user)
+        # T3.3：版本回滚 / 模板 / 导入
+        if path == "/api/ext/config/rollback":
+            return 200, self.config_rollback(tenant, p.get("kind"),
+                                             p.get("version") or p.get("id"), user)
+        if path == "/api/ext/config/import":
+            return 200, self.config_import(tenant, p, user)
+        if path == "/api/ext/config/template/save":
+            return 200, self.config_save_template(tenant, p.get("kind"), p.get("name"),
+                                                  p.get("item") or {}, user)
+        if path == "/api/ext/config/template/delete":
+            return 200, self.config_delete_template(tenant, p.get("kind"), p.get("name"))
         # ---------- 系统管理 ----------
         if path == "/api/ext/sys/user":
             return 200, self.save_user(tenant, p, user)

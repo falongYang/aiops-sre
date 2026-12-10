@@ -69,3 +69,12 @@ CREATE TABLE IF NOT EXISTS lake_gold(
     health DOUBLE,
     KEY idx_lake_gold_tenant(tenant)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS user_prefs(
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    username VARCHAR(64),
+    `key` VARCHAR(64),
+    value TEXT,
+    updated DOUBLE,
+    UNIQUE KEY uq_user_prefs(username, `key`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

@@ -260,10 +260,12 @@
       else global.open(global.location.href, "_blank");
     });
   }
+  /* T1 品牌色：主题 + 品牌色统一由 DS.bindThemeBridge 接收处理；
+   * v2 系能力页额外的 ou-dark class toggle 保留独立监听 */
+  if (global.DS && DS.bindThemeBridge) DS.bindThemeBridge();
   global.addEventListener("message", function (e) {
     var d = e.data || {};
     if (d.type === "ops:theme") {
-      document.documentElement.setAttribute("data-theme", d.theme || "light");
       document.body.classList.toggle("ou-dark", d.theme === "dark");
     }
   });

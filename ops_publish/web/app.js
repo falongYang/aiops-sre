@@ -70,14 +70,14 @@ function showApp(){
   renderSidebar();
   renderQuick();
   if(!window.__sbInit){ sbInit(); window.__sbInit=true; }
-  // 支持 #模块/子菜单 深链接（便于分享与直接打开指定视图）
-  const hash = (location.hash || "").replace(/^#/, "").split("/");
-  const hm = hash[0], hs = hash[1];
+  loadRemotePrefs();
+  // 支持 #模块/子菜单?k=v 深链接（便于分享与直接打开指定视图，params 为下钻筛选上下文）
+  const h=parseHash();
   // 旧深链接（合并前的 module/sub）通过别名解析到合并入口，仍可直接打开
-  const target = (ME.menu_aliases||{})[hm+"/"+hs] || (hm+"/"+hs);
+  const target = (ME.menu_aliases||{})[h.module+"/"+h.sub] || (h.module+"/"+h.sub);
   const tp = target.split("/");
   const hMenu = (ME.menu||[]).find(m=>m.key===tp[0]);
-  if(hs && hMenu && hMenu.sub.some(s=>s.key===tp[1])) openSub(hm, hs);
+  if(h.sub && hMenu && hMenu.sub.some(s=>s.key===tp[1])) openSub(h.module, h.sub, false, h.params);
   else openSub("workbench","overview");
 }
 
@@ -116,17 +116,26 @@ function renderTopbar(){
     b.onclick=()=>shareCurrent();
     bar.insertBefore(b, bar.firstChild);
   }
-  // 暗色主题切换（第二轮 Q6）：持久化 + 向 iframe 子页传播 ops:theme
+  // 暗色主题切换（快捷明暗；完整外观设置见「外观」面板）
   if(bar && !document.getElementById("themeBtn")){
     const tb=document.createElement("button");
     tb.id="themeBtn"; tb.className="btn-ghost"; tb.title="切换亮色 / 暗色主题";
     tb.setAttribute("aria-label","切换亮色 / 暗色主题");
     tb.innerHTML='<span aria-hidden="true">🌙</span> 主题';
     tb.onclick=()=>{
-      const next=document.documentElement.dataset.theme==="dark"?"light":"dark";
-      applyTheme(next);
+      const cur=document.documentElement.dataset.theme==="dark"?"dark":"light";
+      applyThemeMode(cur==="dark"?"light":"dark");
     };
     bar.appendChild(tb);
+  }
+  // 外观设置面板（T1：多主题色 + RGB 自由调节 + 明暗模式）
+  if(bar && !document.getElementById("settingsBtn") && window.ThemePanel){
+    const sb=document.createElement("button");
+    sb.id="settingsBtn"; sb.className="btn-ghost"; sb.title="主题与外观设置（主题色 / 明暗 / 显示偏好）";
+    sb.setAttribute("aria-label","打开主题与外观设置");
+    sb.innerHTML='<span aria-hidden="true">🎨</span> 外观';
+    sb.onclick=()=>ThemePanel.open();
+    bar.appendChild(sb);
   }
   // 站内信铃铛（V4）
   if(bar && !document.getElementById("bellBtn")){
@@ -311,32 +320,99 @@ document.getElementById("logoutBtn").addEventListener("click", async ()=>{
   ME=null; showLogin();
 });
 
-// ---------- 主题（第二轮 Q6）----------
-function applyTheme(theme){
+// ---------- 主题（T1：明暗 × 品牌色双维，模式持久化 + 账号漫游）----------
+// mode：light / dark / auto（跟随系统）；实际生效值经 resolveTheme 折算为 light/dark
+function themeMode(){
+  try{ return localStorage.getItem("ops.theme.mode") || localStorage.getItem("opsui.theme") || "light"; }catch(e){ return "light"; }
+}
+function resolveTheme(m){
+  m = m || themeMode();
+  if(m === "auto"){
+    try{ return matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; }catch(e){ return "light"; }
+  }
+  return m === "dark" ? "dark" : "light";
+}
+function applyTheme(theme, opts){
+  opts = opts || {};
   theme = theme === "dark" ? "dark" : "light";
   document.documentElement.dataset.theme = theme;
-  try{ localStorage.setItem("opsui.theme", theme); }catch(e){}
+  try{ localStorage.setItem("ops.theme", theme); localStorage.setItem("opsui.theme", theme); }catch(e){}
+  // 品牌色按当前明暗重新派生：内联 CSS 变量优先级高于暗色选择器，须重算注入
+  if(window.DS && DS.brand()){ try{ DS.setBrand(DS.brand(), {dark: theme==="dark", persist:false}); }catch(e){} }
+  if(window.DS && DS.emit){ try{ DS.emit(); }catch(e){} }
   const btn = document.getElementById("themeBtn");
   if(btn) btn.innerHTML = theme === "dark"
     ? '<span aria-hidden="true">☀️</span> 主题'
     : '<span aria-hidden="true">🌙</span> 主题';
-  // P3 暗色闭环：令牌变化通知 JS 侧（图表色板订阅 DS.onChange 后可跟随重绘）
-  if(window.DS && DS.emit){ try{ DS.emit(); }catch(e){} }
-  // 向所有 iframe 子页传播，复用既有 ops:theme 协议
+  broadcastTheme();
+  if(opts.savePrefs !== false) saveThemePrefs();
+}
+function applyThemeMode(modeSel, opts){
+  try{ localStorage.setItem("ops.theme.mode", modeSel); }catch(e){}
+  applyTheme(resolveTheme(modeSel), opts);
+}
+// 门户统一主题出口：ThemePanel / 顶栏按钮 / 深链共用（theme-panel.js 优先委托此函数）
+window.applyThemeUI = function(theme, hex){
+  if(hex !== undefined && hex !== null && window.DS){ try{ DS.setBrand(hex, {dark: theme==="dark"}); }catch(e){} }
+  applyTheme(theme);
+};
+function broadcastTheme(){
+  const theme = document.documentElement.dataset.theme || "light";
+  const brand = (window.DS && DS.brand()) || null;
   document.querySelectorAll("iframe").forEach(fr=>{
-    try{ fr.contentWindow && fr.contentWindow.postMessage({type:"ops:theme", theme:theme}, "*"); }catch(e){}
+    try{ fr.contentWindow && fr.contentWindow.postMessage({type:"ops:theme", theme, brand}, "*"); }catch(e){}
   });
 }
+// 明暗 / 品牌色变化合并保存到账号偏好（/api/prefs，跨设备漫游；离线时静默）
+let __prefsTimer = null;
+function saveThemePrefs(){
+  clearTimeout(__prefsTimer);
+  __prefsTimer = setTimeout(async ()=>{
+    try{
+      await api("/api/prefs", {method:"POST", headers:{"Content-Type":"application/json"},
+        body: JSON.stringify({prefs:{theme: themeMode(), brand: (window.DS && DS.brand()) || null}})});
+      if(window.ThemePanel && ThemePanel.syncStatus) ThemePanel.syncStatus();
+    }catch(e){ /* 未登录 / 离线：沿用本地存储 */ }
+  }, 800);
+}
+// auto 模式：跟随系统明暗偏好即时切换
+try{
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", ()=>{
+    if(themeMode() === "auto") applyTheme(resolveTheme("auto"));
+  });
+}catch(e){}
 (function initTheme(){
   let saved = "light";
-  try{ saved = localStorage.getItem("opsui.theme") || "light"; }catch(e){}
+  try{ saved = localStorage.getItem("ops.theme") || localStorage.getItem("opsui.theme") || "light"; }catch(e){}
   // 支持 ?theme=dark 深链（便于视觉验收与分享）；显式查询参数优先于本地偏好
   try{
     const q = new URLSearchParams(location.search).get("theme");
     if(q === "dark" || q === "light") saved = q;
   }catch(e){}
   document.documentElement.dataset.theme = saved === "dark" ? "dark" : "light";
+  // 首屏应用本地品牌色（避免登录后闪色；账号漫游值在登录成功后再合并）
+  if(window.DS && DS.initBrand){ try{ DS.initBrand(); }catch(e){} }
 })();
+// 登录后合并账号偏好：后端为准（多设备一致的来源），?theme= 深链仍最优先
+async function loadRemotePrefs(){
+  let deepLink = false;
+  try{ deepLink = ["dark","light"].includes(new URLSearchParams(location.search).get("theme")); }catch(e){}
+  try{
+    const r = await api("/api/prefs");
+    const p = r.prefs || {};
+    if(p.theme && typeof p.theme === "string"){ try{ localStorage.setItem("ops.theme.mode", p.theme); }catch(e){} }
+    if(window.DS && DS.colorKit){
+      if(p.brand && DS.colorKit.isValidHex(p.brand)){
+        try{ localStorage.setItem("ops.brand.v1", p.brand); }catch(e){}
+        DS.setBrand(p.brand, {dark: resolveTheme(p.theme) === "dark"});
+      }else if(p.brand === null){
+        try{ localStorage.removeItem("ops.brand.v1"); }catch(e){}
+        DS.setBrand(null, {dark: resolveTheme(p.theme) === "dark"});
+      }
+    }
+    if(!deepLink) applyTheme(resolveTheme(p.theme || themeMode()), {savePrefs:false});
+  }catch(e){ /* 会话失效由 api() 统一处理；离线沿用本地 */ }
+}
 
 // ---------- 登录 ----------
 // 演示账号一键填入（只填表单，不自动提交；真实登录流程不变）
@@ -372,17 +448,26 @@ function subTitle(m, s){
   return (it && it.title) || (mod && mod.title + " / " + s) || (m+"/"+s);
 }
 function pushRecent(){
-  const list=lsRead(RECENT_KEY, []).filter(x=>!(x.m===CUR.module && x.s===CUR.sub));
-  list.unshift({m:CUR.module, s:CUR.sub, t:subTitle(CUR.module,CUR.sub)});
+  // T2.1：导航记录带下钻参数；同视图不同口径分别留痕，回放/收藏都能还原上下文
+  const p=CUR.params||{};
+  const pkey=JSON.stringify(p);
+  const list=lsRead(RECENT_KEY, []).filter(x=>!(x.m===CUR.module && x.s===CUR.sub && JSON.stringify(x.p||{})===pkey));
+  const label=subTitle(CUR.module,CUR.sub)+
+    (Object.keys(p).filter(k=>p[k]).length?" · "+Object.keys(p).filter(k=>p[k]).map(k=>p[k]).join("/"):"");
+  list.unshift({m:CUR.module, s:CUR.sub, p, t:label});
   lsWrite(RECENT_KEY, list.slice(0,8));
 }
 function favList(){ return lsRead(FAV_KEY, []); }
-function isFav(){ return favList().some(x=>x.m===CUR.module && x.s===CUR.sub); }
+function isFav(){
+  const pkey=JSON.stringify(CUR.params||{});
+  return favList().some(x=>x.m===CUR.module && x.s===CUR.sub && JSON.stringify(x.p||{})===pkey);
+}
 function toggleFav(){
   const list=favList();
-  const i=list.findIndex(x=>x.m===CUR.module && x.s===CUR.sub);
+  const pkey=JSON.stringify(CUR.params||{});
+  const i=list.findIndex(x=>x.m===CUR.module && x.s===CUR.sub && JSON.stringify(x.p||{})===pkey);
   if(i>=0){ list.splice(i,1); toast("已取消收藏"); }
-  else{ list.push({m:CUR.module,s:CUR.sub,t:subTitle(CUR.module,CUR.sub)}); toast("已加入我的收藏"); }
+  else{ list.push({m:CUR.module,s:CUR.sub,p:CUR.params||{},t:subTitle(CUR.module,CUR.sub)}); toast("已加入我的收藏"); }
   lsWrite(FAV_KEY, list);
   const b=document.getElementById("favBtn");
   if(b) b.textContent = isFav() ? "★ 已收藏" : "☆ 收藏本页";
@@ -395,12 +480,13 @@ function renderSbExtras(el){
   if(!el) el=document.querySelector(".sb-extras");
   if(!el) return;
   const fav=favList();
-  const recent=lsRead(RECENT_KEY,[]).filter(x=>!fav.some(f=>f.m===x.m && f.s===x.s)).slice(0,5);
+  const favKeys=new Set(fav.map(x=>x.m+"/"+x.s+"/"+JSON.stringify(x.p||{})));
+  const recent=lsRead(RECENT_KEY,[]).filter(x=>!favKeys.has(x.m+"/"+x.s+"/"+JSON.stringify(x.p||{}))).slice(0,5);
   const sec=(title, items, icon)=> items.length ? `<div class="sb-sec"><div class="sb-sec-t">${icon} ${title}</div>`+
-    items.map(x=>`<div class="sb-sec-i" data-m="${escHtml(x.m)}" data-s="${escHtml(x.s)}" title="${escHtml(x.t||x.s)}">${escHtml(x.t||x.s)}</div>`).join("")+`</div>` : "";
+    items.map(x=>`<div class="sb-sec-i" data-m="${escHtml(x.m)}" data-s="${escHtml(x.s)}" data-p="${escHtml(JSON.stringify(x.p||{}))}" title="${escHtml(x.t||x.s)}">${escHtml(x.t||x.s)}</div>`).join("")+`</div>` : "";
   el.innerHTML=sec("我的收藏",fav,"★")+sec("最近访问",recent,"🕘");
   el.querySelectorAll(".sb-sec-i").forEach(it=>{
-    it.onclick=()=>openSub(it.dataset.m,it.dataset.s);
+    it.onclick=()=>{ let p={}; try{ p=JSON.parse(it.dataset.p||"{}"); }catch(e){} openSub(it.dataset.m,it.dataset.s,false,p); };
   });
 }
 function favStarHtml(){
@@ -675,18 +761,63 @@ function renderQuick(){
 }
 
 // ---------- 打开子菜单 ----------
+// ---------- 深链 / 历史栈（T2.1）----------
+// hash 形如 #module/sub?k=v；params 由 DrillSpec 下发，随历史栈前进/后退回放
+function parseHash(){
+  const raw=(location.hash||"").replace(/^#/,"");
+  const qIdx=raw.indexOf("?");
+  const path=qIdx<0?raw:raw.slice(0,qIdx);
+  const query=qIdx<0?"":raw.slice(qIdx+1);
+  const parts=path.split("/");
+  const params={};
+  if(query) query.split("&").forEach(kv=>{
+    const i=kv.indexOf("="); if(i<=0) return;
+    try{ params[decodeURIComponent(kv.slice(0,i))]=decodeURIComponent(kv.slice(i+1)); }catch(e){}
+  });
+  return {module:parts[0]||"", sub:parts[1]||"", params};
+}
+function hashOf(module, sub, params){
+  let h=module+"/"+sub;
+  if(params){
+    const q=Object.keys(params).filter(k=>params[k]!=null && params[k]!=="")
+      .map(k=>encodeURIComponent(k)+"="+encodeURIComponent(params[k])).join("&");
+    if(q) h+="?"+q;
+  }
+  return h;
+}
+// popstate 回放标志：回放导航只 replaceState，不再压栈
+let __navFromPop=false, __navReady=false;
+window.addEventListener("popstate", ()=>{
+  const h=parseHash();
+  if(!h.module || !h.sub) return;
+  __navFromPop=true;
+  openSub(h.module, h.sub, false, h.params);
+});
+
 function openSub(module, sub, keepOpen, params, noAlias){
   // 菜单合并后的兼容层：收藏 / 深链接 / 快捷入口里的旧 module/sub 自动指向合并入口，
   // 但「本页分区」切换传 noAlias=true，仍可直达被合并的原始能力页。
   const raw={module,sub};
   const alias = (!noAlias && ME && ME.menu_aliases) ? ME.menu_aliases[raw.module+"/"+raw.sub] : null;
   if(alias){ const p=alias.split("/"); module=p[0]; sub=p[1]; }
-  CUR={module,sub,raw};
+  const prev=CUR;
+  CUR={module,sub,raw,params:(params||{})};
   pushRecent();
   renderSbExtras();
   BATCH_ON=false;
   const oldBar=document.getElementById("batchBar"); if(oldBar) oldBar.remove();
-  try{ history.replaceState(null,"",location.pathname+"#"+module+"/"+sub); }catch(e){}
+  // 历史栈：目标视图或参数变化时压栈，浏览器后退可回放上一视图；
+  // 首次导航 / popstate 回放 / 同视图刷新仅替换当前记录
+  const changed = !prev || prev.module!==module || prev.sub!==sub ||
+    JSON.stringify(prev.params||{})!==JSON.stringify(CUR.params);
+  const newHash=hashOf(module, sub, CUR.params);
+  try{
+    if(!__navReady || __navFromPop || !changed)
+      history.replaceState(null,"",location.pathname+"#"+newHash);
+    else
+      history.pushState(null,"",location.pathname+"#"+newHash);
+  }catch(e){}
+  __navFromPop=false; __navReady=true;
   document.querySelectorAll(".quick-item").forEach(b=>
     b.classList.toggle("on", b.dataset.m===module && b.dataset.s===sub));
   document.querySelectorAll(".sub-item").forEach(el=>{
@@ -700,8 +831,13 @@ function openSub(module, sub, keepOpen, params, noAlias){
   const rawTitle = (ME.menu_titles||{})[raw.module+"/"+raw.sub];
   const shown = rawTitle && rawTitle!==(subItem&&subItem.title) ? rawTitle
               : (subItem?subItem.title:(rawTitle||sub));
+  // 参数上下文（T2.1）：下钻携带的筛选条件以 chip 呈现在面包屑，一眼可见当前口径
+  const pk=Object.keys(CUR.params||{}).filter(k=>CUR.params[k]!=null && CUR.params[k]!=="");
+  const paramChips = pk.length ? `<span class="crumb-params">`+
+    pk.map(k=>`<span class="crumb-param">${escHtml(k)}: ${escHtml(String(CUR.params[k]))}</span>`).join("")+
+    `</span>` : "";
   const crumb=document.getElementById("crumb");
-  crumb.innerHTML = `${menuItem?menuItem.title:(raw.module)} <span style="color:var(--green)">/</span> ${shown}`+favStarHtml();
+  crumb.innerHTML = `${menuItem?menuItem.title:(raw.module)} <span style="color:var(--green)">/</span> ${shown}`+paramChips+favStarHtml();
   bindFavStar();
   renderView(module, sub, params);
 }
@@ -734,15 +870,17 @@ function renderSectionBar(){
 }
 
 // ---------- 页面能力层：自由排版 / 字段排序 / 卡片下钻 / 权限 ----------
-// 汇总卡片下钻目标：优先用后端声明的 drill，否则回退到本模块的「详情/列表/分析」子菜单
-function pickDetailSub(mod, v){
-  if(v && v.drill && v.drill.sub) return v.drill.sub;
-  const menu=(ME.menu||[]).find(m=>m.key===mod);
-  if(!menu || !menu.sub.length) return CUR.sub;
-  const prefer=["detail","list","analysis","board","manage","records","runs","search"];
-  const hit=menu.sub.find(s=>prefer.includes(s.key));
-  return (hit || menu.sub[menu.sub.length-1]).key;
-}
+// T2.3：卡片下钻目标完全由后端 DrillSpec 契约下发（views.py _apply_summary_drills），
+// 前端不再保留命名猜测逻辑（模块明细子菜单猜测函数已退役）。
+// 键盘可达：聚焦的可下钻卡支持 Enter / Space 激活（与整卡点击同路径）
+document.addEventListener("keydown", (e)=>{
+  if(e.key!=="Enter" && e.key!==" ") return;
+  const el=document.activeElement;
+  if(el && el.classList && el.classList.contains("card") && el.getAttribute("data-drill")){
+    e.preventDefault();
+    el.click();
+  }
+});
 function attachUI(container, v, opts){
   opts=opts||{};
   const U=window.OpsUI;
@@ -764,6 +902,12 @@ function attachUI(container, v, opts){
 // ---------- 渲染视图 ----------
 // 渲染序号：快速切换菜单时，先发起的请求可能后返回，用序号丢弃过期响应，避免视图被旧数据覆盖
 let RENDER_SEQ = 0;
+// T1.4：当前视图的 Canvas 图表引用；主题/品牌色变化时整体重绘（视图切换时被覆盖）
+let __liveCharts = [];
+if(window.DS && DS.onChange && !window.__dsChartBound){
+  window.__dsChartBound = true;
+  DS.onChange(()=>{ __liveCharts.forEach(it=>{ if(it.canvas && it.canvas.isConnected) drawChart(it.canvas, it.ch); }); });
+}
 async function renderView(module, sub, params){
   const seq = ++RENDER_SEQ;
   const viewEl=document.getElementById("view");
@@ -916,17 +1060,20 @@ async function renderView(module, sub, params){
     html+=`</div>`;
   }
 
-  // 概要卡片：整卡点击即可下钻到明细，无需额外「下钻」按钮
+  // 概要卡片：后端 DrillSpec 契约下发（T2），整卡点击 / Enter 键即可下钻；
+  // drill:null 为纯指标卡，不渲染下钻交互（前端不再做命名猜测）
   if(v.summary && v.summary.length){
     html+=`<div class="cards ov-cards">`;
     v.summary.forEach((c,i)=>{
-      const dd=window.OpsUI ? window.OpsUI.esc(JSON.stringify(
-        {sub:pickDetailSub(module,v), q:c.label||""})) : "";
-      html+=`<div class="card" data-ou-card="1" data-ou-id="sum-${i}" data-drill="${dd}"`+
-        ` title="点击查看 ${c.label||""} 明细"><div class="ci">${overviewIcon(c.label||"", module)}</div>
+      const d=c.drill;
+      const spec=(d && d.module && d.sub) ? window.OpsUI.esc(JSON.stringify(d)) : "";
+      const attrs=spec ? ` data-drill="${spec}" tabindex="0" role="button"` : "";
+      const hint=spec ? ` title="点击查看 ${c.label||""} 明细"` : "";
+      const arrow=spec ? `<span class="card-arrow" aria-hidden="true">↗</span>` : "";
+      html+=`<div class="card${spec?" drillable":""}" data-ou-card="1" data-ou-id="sum-${i}"${attrs}${hint}><div class="ci">${overviewIcon(c.label||"", module)}</div>
         <div class="cb"><div class="cl">${c.label||""}</div>
         <div class="cv">${c.value??""}</div>
-        <div class="ct">${c.trend||""} ${c.sub?("· "+c.sub):""}</div></div></div>`;
+        <div class="ct">${c.trend||""} ${c.sub?("· "+c.sub):""}</div></div>${arrow}</div>`;
     });
     html+=`</div>`;
   }
@@ -975,9 +1122,10 @@ async function renderView(module, sub, params){
   const _cmBtn=document.getElementById("chartsMovedBtn");
   if(_cmBtn) _cmBtn.onclick=()=>openSub("report","charts");
 
-  // 画图
+  // 画图（T1.4：记录 canvas 引用，品牌色 / 明暗切换时经 DS.onChange 全量重绘）
   if(v.charts && v.charts.length){
     const box=document.getElementById("charts");
+    __liveCharts=[];
     v.charts.forEach((ch,i)=>{
       const cb=document.createElement("div");
       cb.className="chart-box";
@@ -987,6 +1135,7 @@ async function renderView(module, sub, params){
       cb.appendChild(cv);
       box.appendChild(cb);
       drawChart(cv, ch);
+      __liveCharts.push({canvas:cv, ch});
     });
   }
   // 挂载：自动/自由排版切换、字段升降级排序、卡片点击下钻、操作按钮权限
@@ -1046,19 +1195,16 @@ document.addEventListener("click", async (e)=>{
     openSub(d.module, d.sub, false, {[d.param]: val});
     return;
   }
-  // 卡片 / 文字点击下钻：统一 data-drill 契约，不再要求独立「下钻」按钮
+  // 卡片 / 文字点击下钻：统一后端 DrillSpec 契约 {module, sub, params}；
+  // 契约不完整（缺 module/sub）一律不下钻，杜绝猜测式导航
   const dEl = e.target.closest("[data-drill]");
   if(dEl && !dEl.classList.contains("drill")){
     if(document.querySelector(".ou-dragging")) return; // 自由排版拖拽中不触发
-    let p; const raw=dEl.getAttribute("data-drill")||"";
-    try{ p=JSON.parse(raw); }catch(_){ p=raw; }
-    if(typeof p === "string") p={sub:p};
+    let p={}; const raw=dEl.getAttribute("data-drill")||"";
+    try{ p=JSON.parse(raw); }catch(_){ p={}; }
     p=p||{};
-    const mod=p.module||CUR.module;
-    const sub=p.sub||pickDetailSub(mod, null);
-    const prm=Object.assign({}, p.params||{});
-    if(p.q) prm.q=p.q;
-    openSub(mod, sub, false, prm);
+    if(!p.module || !p.sub) return;
+    openSub(p.module, p.sub, false, Object.assign({}, p.params||{}));
     return;
   }
   // 视图级操作（导出/预览/刷新/表单）
@@ -1183,39 +1329,6 @@ function openForm(title, fields, onSubmit){
   box.innerHTML = `<div class="modal-head">${title}<span class="modal-close" id="modalClose">×</span></div>`;
   const body = document.createElement("div");
   body.className = "modal-body";
-  (fields||[]).forEach(f=>{
-    const wrap = document.createElement("div");
-    wrap.className = "fld";
-    const lab = document.createElement("label");
-    lab.textContent = f.label || f.name;
-    wrap.appendChild(lab);
-    let input;
-    if(f.type === "select"){
-      input = document.createElement("select");
-      (f.options||[]).forEach(o=>{
-        const op = document.createElement("option");
-        op.value = (typeof o === "object") ? o.value : o;
-        op.textContent = (typeof o === "object") ? o.label : o;
-        if(String(op.value) === String(f.value)) op.selected = true;
-        input.appendChild(op);
-      });
-    } else if(f.type === "textarea"){
-      input = document.createElement("textarea");
-      input.value = f.value != null ? f.value : "";
-    } else if(f.type === "hidden"){
-      input = document.createElement("input");
-      input.type = "hidden";
-      input.value = f.value != null ? f.value : "";
-    } else {
-      input = document.createElement("input");
-      input.type = (f.type === "number") ? "number" : "text";
-      input.value = f.value != null ? f.value : "";
-    }
-    input.dataset.name = f.name;
-    if(f.required) input.required = true;
-    wrap.appendChild(input);
-    body.appendChild(wrap);
-  });
   box.appendChild(body);
   const foot = document.createElement("div");
   foot.className = "modal-foot";
@@ -1224,18 +1337,71 @@ function openForm(title, fields, onSubmit){
   overlay.appendChild(box);
   document.getElementById("modalRoot").appendChild(overlay);
 
+  // T3.2：FormEngine 统一渲染（类型全集 + required/min/max/pattern 校验 +
+  // when 联动显隐，隐藏字段不提交）；引擎缺失时退回旧朴素渲染
+  let ctrl = null;
+  if (window.FormEngine) {
+    const host = document.createElement("div");
+    body.appendChild(host);
+    ctrl = FormEngine.render(host, fields, {});
+    if (ctrl.submitLabel && ctrl.submitLabel !== "确定") {
+      const ob = document.getElementById("modalOk");
+      if (ob) ob.textContent = ctrl.submitLabel;
+    }
+  } else {
+    (fields||[]).forEach(f=>{
+      const wrap = document.createElement("div");
+      wrap.className = "fld";
+      const lab = document.createElement("label");
+      lab.textContent = f.label || f.name;
+      wrap.appendChild(lab);
+      let input;
+      if(f.type === "select"){
+        input = document.createElement("select");
+        (f.options||[]).forEach(o=>{
+          const op = document.createElement("option");
+          op.value = (typeof o === "object") ? o.value : o;
+          op.textContent = (typeof o === "object") ? o.label : o;
+          if(String(op.value) === String(f.value)) op.selected = true;
+          input.appendChild(op);
+        });
+      } else if(f.type === "textarea"){
+        input = document.createElement("textarea");
+        input.value = f.value != null ? f.value : "";
+      } else if(f.type === "hidden"){
+        input = document.createElement("input");
+        input.type = "hidden";
+        input.value = f.value != null ? f.value : "";
+      } else {
+        input = document.createElement("input");
+        input.type = (f.type === "number") ? "number" : "text";
+        input.value = f.value != null ? f.value : "";
+      }
+      input.dataset.name = f.name;
+      if(f.required) input.required = true;
+      wrap.appendChild(input);
+      body.appendChild(wrap);
+    });
+  }
+
   const close = ()=>{ overlay.remove(); };
   document.getElementById("modalClose").onclick = close;
   document.getElementById("modalCancel").onclick = close;
   overlay.onclick = (ev)=>{ if(ev.target === overlay) close(); };
   document.getElementById("modalOk").onclick = async ()=>{
-    const vals = {};
-    body.querySelectorAll("[data-name]").forEach(el=>{
-      if(el.type === "hidden"){ vals[el.dataset.name] = el.value; return; }
-      const v = el.value;
-      vals[el.dataset.name] = (el.type === "number") ? (v === "" ? "" : parseFloat(v)) : v;
-    });
     const okBtn = document.getElementById("modalOk");
+    let vals;
+    if (ctrl) {
+      if (!ctrl.validate()) return;
+      vals = ctrl.getValues();
+    } else {
+      vals = {};
+      body.querySelectorAll("[data-name]").forEach(el=>{
+        if(el.type === "hidden"){ vals[el.dataset.name] = el.value; return; }
+        const v = el.value;
+        vals[el.dataset.name] = (el.type === "number") ? (v === "" ? "" : parseFloat(v)) : v;
+      });
+    }
     okBtn.disabled = true; okBtn.textContent = "提交中…";
     try{ await onSubmit(vals); overlay.remove(); }
     catch(err){ toast("提交失败：" + err.message, true); okBtn.disabled = false; okBtn.textContent = "确定"; }
@@ -1411,7 +1577,8 @@ function bindFrameBar(box){
       if(st){ st.textContent="已就绪"; st.classList.add("ok"); }
       try{
         fr.contentWindow.postMessage({type:"ops:theme",
-          theme:document.documentElement.dataset.theme||"light"},"*");
+          theme:document.documentElement.dataset.theme||"light",
+          brand:(window.DS && DS.brand())||null},"*");
       }catch(e){}
     });
   }

@@ -627,6 +627,11 @@ class ConfigCenterMixin:
             for pk in ("key", "model_key", "rel_key"):
                 if pk in d and old.get(pk) and str(d[pk]) != str(old[pk]):
                     d[pk] = old[pk]
+        # T3.3：编辑已有对象时先记录旧版本快照（版本历史与 diff 的数据源）
+        prev = self.entity(tenant, kind, eid) if c["store"] == "entity" \
+            else (self._table_get(tenant, kind, eid) or None)
+        if prev:
+            self._config_snapshot(tenant, kind, prev, user)
         if c["store"] == "entity":
             out = self.save_entity(tenant, kind, d, user)
         else:
@@ -635,6 +640,137 @@ class ConfigCenterMixin:
                             "%s / %s" % (c["title"], d.get("name") or d.get("key") or eid),
                             tenant=tenant, module="config", target=kind)
         return {"ok": True, "item": self._view_item(kind, out)}
+
+    # ==================== T3.3：版本历史 / 模板 / 导入导出 ====================
+    VERSION_KIND = "__config_version"
+    TEMPLATE_GRP = "config_template"
+
+    def _config_snapshot(self, tenant, kind, prev, user=""):
+        """把旧配置对象存为版本快照；每 (kind, eid) 保留最近 20 份。
+
+        注意：快照的归属 kind 存 data.cfg_kind（不能叫 kind——
+        ext_entities 的 kind 列会在 _ent_view 展开时覆盖同名 data 键）。
+        """
+        eid = _s(prev.get("id"))
+        snap = dict(prev)
+        snap.pop("data", None)
+        vid = "cv-%s-%s-%d" % (kind, eid or "-", int(_now() * 1000))
+        self.save_entity(tenant, self.VERSION_KIND, {
+            "id": vid, "cfg_kind": kind, "eid": eid,
+            "name": _s(prev.get("name") or prev.get("key") or eid),
+            "snap": snap, "by": user or "system"}, user)
+        self._config_prune_versions(tenant, kind, eid)
+
+    def _config_prune_versions(self, tenant, kind, eid, keep=20):
+        rows = [r for r in self.entities(tenant, self.VERSION_KIND)
+                if r.get("cfg_kind") == kind and _s(r.get("eid")) == _s(eid)]
+        rows.sort(key=lambda r: -_ts(r.get("updated")))
+        for r in rows[keep:]:
+            self.repo.cmdb_delete("ext_entities", r["id"])
+
+    # diff 时跳过的系统元数据（保存时间戳/归属等非业务字段）
+    _META_SKIP = {"updated", "created", "created_by", "tenant", "status"}
+
+    def config_versions(self, tenant, kind, eid, limit=20):
+        rows = [r for r in self.entities(tenant, self.VERSION_KIND)
+                if r.get("cfg_kind") == kind and _s(r.get("eid")) == _s(eid)]
+        rows.sort(key=lambda r: -_ts(r.get("updated")))
+        # snap 留在服务端做 diff，列表不回传大 JSON
+        return [{"id": r["id"], "ts": _ts_str(r.get("updated")), "by": _s(r.get("by")),
+                 "name": _s(r.get("name"))} for r in rows[:limit]]
+
+    def config_diff(self, tenant, kind, eid, va, vb):
+        """字段级 diff：va/vb 为版本 id，按 snap 逐字段比较。"""
+        vers = {r["id"]: r for r in self.entities(tenant, self.VERSION_KIND)
+                if r.get("cfg_kind") == kind and _s(r.get("eid")) == _s(eid)}
+        if va not in vers or vb not in vers:
+            raise ValueError("版本不存在")
+        sa, sb = vers[va].get("snap") or {}, vers[vb].get("snap") or {}
+        diffs = []
+        for k in sorted(set(sa) | set(sb)):
+            if k in self._META_SKIP:
+                continue
+            if _dumps(sa.get(k)) != _dumps(sb.get(k)):
+                diffs.append({"field": k, "from": sa.get(k), "to": sb.get(k)})
+        return {"kind": kind, "eid": _s(eid),
+                "a": {"id": va, "ts": _ts_str(vers[va].get("updated")), "by": _s(vers[va].get("by"))},
+                "b": {"id": vb, "ts": _ts_str(vers[vb].get("updated")), "by": _s(vers[vb].get("by"))},
+                "diffs": diffs}
+
+    def config_rollback(self, tenant, kind, version_id, user=""):
+        ver = self.entity(tenant, self.VERSION_KIND, version_id)
+        if not ver or ver.get("cfg_kind") != kind:
+            raise ValueError("版本不存在")
+        snap = dict(ver.get("snap") or {})
+        eid = _s(ver.get("eid"))
+        if not eid:
+            raise ValueError("该版本缺少对象标识，无法回滚")
+        snap["id"] = eid  # 回滚走 config_save：先快照当前值（可再回滚回来）
+        return self.config_save(tenant, kind, snap, user)
+
+    def config_templates(self, tenant, kind):
+        """配置模板：存 sys_config(grp=config_template, key='kind:name')，value 为 JSON。"""
+        out = []
+        for r in self.repo.list_configs(self.TEMPLATE_GRP):
+            k, _, name = r["key"].partition(":")
+            if k != kind:
+                continue
+            out.append({"name": name, "kind": kind, "tpl": _loads(r["value"], {})})
+        return out
+
+    def config_save_template(self, tenant, kind, name, item, user=""):
+        if kind not in self.CONFIG_MAP:
+            raise ValueError("未知配置类型: %s" % kind)
+        name = _s(name).strip()
+        if not name:
+            raise ValueError("模板名称不能为空")
+        snap = {k: v for k, v in dict(item or {}).items() if k != "id"}
+        self.repo.set_config(self.TEMPLATE_GRP, "%s:%s" % (kind, name),
+                             _dumps(snap), "json", 0,
+                             "配置模板（%s）" % self.CONFIG_MAP[kind]["title"])
+        self.repo.add_audit(user or "system", "模板保存",
+                            "%s / %s" % (self.CONFIG_MAP[kind]["title"], name),
+                            tenant=tenant, module="config", target=kind)
+        return {"ok": True, "name": name}
+
+    def config_delete_template(self, tenant, kind, name):
+        self.repo.del_config(self.TEMPLATE_GRP, "%s:%s" % (kind, _s(name)))
+        return {"ok": True}
+
+    def config_export(self, tenant, kinds=None):
+        """导出：全部或指定 kind 的配置项（含字段定义，供导入端校验）。"""
+        out = {}
+        for kind, c in self.CONFIG_MAP.items():
+            if kinds and kind not in kinds:
+                continue
+            items = self._table_list(tenant, kind) if c["store"] == "table" \
+                else self.entities(tenant, kind)
+            out[kind] = {"title": c["title"], "store": c["store"],
+                         "items": [self._view_item(kind, x) for x in items]}
+        return {"tenant": tenant, "exported_at": _ts_str(_now()),
+                "configs": out}
+
+    def config_import(self, tenant, data, user=""):
+        """导入：{configs: {kind: {items: [...]}}}，逐项走 config_save（同主键覆盖）。"""
+        cfgs = (data or {}).get("configs") or {}
+        stats, errors = {}, []
+        for kind, payload in cfgs.items():
+            if kind not in self.CONFIG_MAP:
+                errors.append("未知类型 %s 已跳过" % kind)
+                continue
+            n = 0
+            for item in (payload or {}).get("items") or []:
+                try:
+                    self.config_save(tenant, kind, dict(item), user)
+                    n += 1
+                except Exception as ex:
+                    errors.append("%s: %s" % (kind, ex))
+            if n:
+                stats[kind] = n
+        self.repo.add_audit(user or "system", "配置导入",
+                            "共导入 %d 类 / %d 项" % (len(stats), sum(stats.values())),
+                            tenant=tenant, module="config")
+        return {"ok": True, "imported": stats, "errors": errors}
 
     def _table_save(self, tenant, kind, eid, d, user):
         repo = self.repo
