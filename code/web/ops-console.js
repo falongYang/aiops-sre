@@ -878,14 +878,19 @@
   R["ticket-list"] = async function (el) {
     var d = await api(P + "ticket/list");
     var ts = d.tickets || [];
-    var rowsHtml = ts.map(function (t) {
+    var rowsHtml = ts.map(function (t, i) {
       var nextBtns = (t.next || []).map(function (n) {
         return '<button class="mini" data-act="trans" data-id="' + esc(t.id) +
           '" data-to="' + esc(n) + '">→' + esc(n) + "</button>";
       }).join(" ");
+      // T4.1：来源告警回链 —— 告警派生工单一键回到告警处置台（保留上下文）
+      var srcBtn = t.alert_id
+        ? '<button class="mini" data-act="gotoAlert" data-aid="' + esc(t.alert_id) +
+          '" title="打开来源告警 360 详情">🔔 ' + esc(short(t.alert_id, 16)) + "</button>"
+        : '<span class="muted">—</span>';
       return "<tr><td>" + esc(t.id) + "</td><td>" + esc(t.title) + "</td><td>" + esc(t.system) +
-        "</td><td>" + badge(t.level) + "</td><td>" + esc(t.owner) + "</td><td>" + badge(t.status) +
-        "</td><td>" + nextBtns + "</td></tr>";
+        "</td><td>" + badge(t.level) + "</td><td>" + esc(t.owner) +
+        '</td><td style="min-width:210px"><div id="tkFlow' + i + '"></div></td><td>' + srcBtn + " " + nextBtns + "</td></tr>";
     }).join("");
     var body = ts.length ?
       ('<div class="scroll"><table><thead><tr><th>工单号</th><th>标题</th><th>系统</th>' +
@@ -905,6 +910,13 @@
         '<label class="f">级别<select id="tLv"><option>严重</option><option>紧急</option><option>一般</option><option>提示</option></select></label>' +
         '<label class="f">负责人<input id="tOwner" placeholder="如 张工"></label>' +
         '<button class="btn" data-act="create">创建工单</button><span id="tMsg" class="muted"></span></div>');
+    // T4.1：状态机节点条（当前节点及之前高亮，小尺寸嵌入行内）
+    if (window.WZ) {
+      ts.forEach(function (t, i) {
+        var host = el.querySelector("#tkFlow" + i);
+        if (host) WZ.flow(host, ["待处理", "处理中", "已恢复", "已关闭"], t.status, { small: true });
+      });
+    }
     bindActs(el, {
       create: async function () {
         await api(P + "ticket/create", { body: { title: $("tTitle").value, system: $("tSys").value,
@@ -914,6 +926,15 @@
       trans: async function (ds, b) {
         await api(P + "ticket/transition", { body: { id: b.dataset.id, to: b.dataset.to } });
         toast("状态已更新"); render();
+      },
+      gotoAlert: function (ds, b) {
+        // 经门户 ops:navigate 桥：回到告警处置台并带上告警 id 上下文
+        var payload = { type: "ops:navigate", src: location.pathname,
+                        module: "alert", sub: "console",
+                        params: { id: b.dataset.aid } };
+        try { window.parent.postMessage(payload, "*"); }
+        catch (ex) { toast("回链失败：" + ex.message, true); }
+        if (window.self === window.top) toast("独立窗口模式：请从门户内打开以回链来源告警");
       },
       fromAlert: async function () {
         var evs = await api(P + "alert/events?limit=5");

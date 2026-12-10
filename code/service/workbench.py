@@ -334,6 +334,7 @@ class WorkbenchMixin:
                 "status": self._wb_status_dist(systems),
             },
             "modules": modules,
+            "oncall": self._wb_oncall(tenant, open_tickets, breached, pending_clusters),
             "insights": insights,
             "todos": todos,
             "activity": [{
@@ -841,6 +842,36 @@ class WorkbenchMixin:
         if slope < -0.1:
             return "缓慢下降"
         return "基本平稳"
+
+    # ---------------- T4.3：值班工作台（以人为中心的聚合） ----------------
+    def _wb_oncall(self, tenant, open_tickets, breached, pending_clusters):
+        """值班视角聚合：当值人 / 待办量 / 燃尽风险 / 簇数。
+
+        供工作台「我的值班」卡：值班人员打开工作台即知当前谁当值、
+        有多少积压需要接手、多少 SLO 处于风险态。
+        """
+        oc = _safe(lambda: self.sre_oncall_current(tenant), {}) or {}
+        pri, bak = oc.get("primary") or {}, oc.get("backup") or {}
+        now = _now()
+        shift_end = ""
+        if pri.get("shift_hours"):
+            # 本班次结束时刻（对齐自然小时边界）
+            try:
+                span = max(1, int(pri["shift_hours"])) * 3600
+                shift_end = _fmt_ts(now - (now % span) + span, "%H:%M")
+            except Exception:
+                shift_end = ""
+        return {
+            "primary": pri.get("current") or "—",
+            "primary_group": pri.get("name") or "",
+            "primary_next": pri.get("next") or "—",
+            "backup": bak.get("current") or "—",
+            "shift_hours": _i(pri.get("shift_hours"), 24),
+            "shift_end": shift_end,
+            "my_todos": _i(len(open_tickets or []), 0),
+            "burn_risk": _i(len(breached or []), 0),
+            "clusters": _i(len(pending_clusters or []), 0),
+        }
 
     # ---------------- 待办 ----------------
     def _wb_todos(self, tickets, impacts, clusters, subs, disabled_src,

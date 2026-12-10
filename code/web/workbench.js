@@ -7,6 +7,27 @@
   var G = "#009B4D", AMBER = "#FF9F40", RED = "#E84C3D", BLUE = "#4A90D9";
   var tipEl = null, resizeTimer = null, autoTimer = null, lastCtx = null, autoOn = false;
 
+  /* T4.3 值班工作台样式（幂等注入）：以人为中心的聚合入口 */
+  if (!document.getElementById("wb-duty-style")) {
+    var ds = document.createElement("style");
+    ds.id = "wb-duty-style";
+    ds.textContent =
+      ".wb-duty{margin:14px 0;padding:14px 16px;border:1px solid #d8e2da;border-radius:12px;" +
+      "background:linear-gradient(90deg,#f2faf5,#fbfdfc);display:flex;flex-wrap:wrap;" +
+      "gap:12px;align-items:center}" +
+      ".wb-duty-head{font-size:14px;font-weight:650;color:#123c27;min-width:200px}" +
+      ".wb-duty-sub{display:block;font-size:11px;color:#6b7a71;font-weight:400;margin-top:3px}" +
+      ".wb-duty-cells{display:flex;gap:10px;flex:1;min-width:260px;justify-content:flex-end}" +
+      ".wb-duty-cell{border:1px solid #d8e2da;border-radius:10px;background:#fff;padding:8px 14px;" +
+      "cursor:pointer;text-align:center;transition:all .15s;min-width:96px}" +
+      ".wb-duty-cell:hover{border-color:#009B4D;box-shadow:0 2px 10px rgba(0,155,77,.14)}" +
+      ".wb-duty-cell b{display:block;font-size:20px;color:#123c27;line-height:1.15}" +
+      ".wb-duty-cell span{font-size:10.5px;color:#6b7a71}" +
+      ".wb-duty-cell.hot b{color:#E84C3D}" +
+      "@media(max-width:860px){.wb-duty-cells{justify-content:flex-start}}";
+    document.head.appendChild(ds);
+  }
+
   function esc(s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
@@ -19,6 +40,26 @@
     return '<span class="wb-qm" data-tip="' + esc(text) + '">?</span>';
   }
   function toneColor(t) { return t === "bad" ? RED : t === "warn" ? AMBER : G; }
+
+  // ---------------- T4.3 值班卡（以人为中心的聚合入口） ----------------
+  function dutyCell(label, v, mod, sub) {
+    var hot = n(v) > 0;
+    return '<button type="button" class="wb-duty-cell' + (hot ? " hot" : "") +
+      '" data-mod="' + esc(mod) + '" data-sub="' + esc(sub) + '" title="点击进入处理">' +
+      "<b>" + esc(v == null ? 0 : v) + "</b><span>" + esc(label) + "</span></button>";
+  }
+  function dutyHtml(oc) {
+    if (!oc || !oc.primary) return "";
+    return '<div class="wb-duty"><div class="wb-duty-head">🧑‍🔧 我的值班 · ' + esc(oc.primary) +
+      '<span class="wb-duty-sub">主值班（' + esc(oc.primary_group || "") + '）· 下一班 ' +
+      esc(oc.primary_next || "—") + " · 备值班 " + esc(oc.backup || "—") +
+      " · 本班次至 " + esc(oc.shift_end || "—") + "</span></div>" +
+      '<div class="wb-duty-cells">' +
+      dutyCell("待处理工单", oc.my_todos, "alert", "ticket") +
+      dutyCell("燃尽风险 SLO", oc.burn_risk, "sre", "slo") +
+      dutyCell("待处理告警簇", oc.clusters, "alert", "smart") +
+      "</div></div>";
+  }
 
   // ---------------- 悬浮解释框（全局单例） ----------------
   function tip() {
@@ -297,6 +338,7 @@
       '<button type="button" class="wb-btn ghost" id="wbPrint">打印 / 导出</button>' +
       '<button type="button" class="wb-btn" id="wbRefresh">刷新数据</button></div></div>' +
       '<div class="wb-kpis">' + (d.kpis || []).map(function (k) { return kpiHtml(k, F); }).join("") + '</div>' +
+      dutyHtml(d.oncall) +
       '<div class="wb-row a">' + healthHtml(d.health || {}, F) + trendHtml(d.trend || {}, d.anomalies, d.analysis || {}, F) + '</div>' +
       '<div class="wb-sec-h"><h3>运行分析</h3><span>环比 · 异常 · 分布 · 相关性，全部结论可解释</span></div>' +
       '<div class="wb-analysis">' + analysisHtml(d, F) + '</div>' +

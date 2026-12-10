@@ -283,5 +283,57 @@ class ConfigCenterT3Tests(unittest.TestCase):
         self.assertEqual(len(rows), 20, "裁剪应物理删除超额版本")
 
 
+class T4InteractionTests(unittest.TestCase):
+    """T4 业务流交互静态断言：处置向导 / 状态机节点条 / 值班工作台 / 批量规范。"""
+
+    def _read(self, name):
+        with open(os.path.join(WEB_DIR, name), encoding="utf-8") as f:
+            return f.read()
+
+    def test_wizard_five_steps_skippable(self):
+        ac = self._read("alert-console.html")
+        self.assertIn("WZ_STEPS", ac, "处置向导应有五步定义")
+        for s in ("认领/指派", "根因确认", "抑制同类", "转工单", "标记恢复"):
+            self.assertIn(s, ac, "向导缺少步骤「%s」" % s)
+        self.assertIn('data-wz="skip"', ac, "每步必须可跳过")
+        self.assertIn("WZ_STEPS.length", ac, "末步完成后应进入汇总态")
+
+    def test_step_bar_component_reusable(self):
+        wz = self._read("wz-steps.js")
+        self.assertIn("WZ.steps", wz, "向导步骤条组件")
+        self.assertIn("WZ.flow", wz, "状态机节点条组件")
+        oc = self._read("ops-console.js")
+        self.assertIn('WZ.flow(host, ["待处理", "处理中", "已恢复", "已关闭"]', oc,
+                      "工单行应使用状态机节点条")
+        self.assertIn("wz-steps.js", self._read("ops-console.html"),
+                      "ops-console.html 应引入 wz-steps.js")
+
+    def test_batch_limited_concurrency_and_progress(self):
+        ac = self._read("alert-console.html")
+        self.assertIn("async function batchRun", ac, "受限并发批量执行器")
+        self.assertIn("concurrency||3", ac, "批量并发默认 3")
+        self.assertIn("failed.push", ac, "批量失败项应收集可重试")
+        self.assertIn("执行中 ", ac, "批量操作应显示进度")
+
+    def test_workbench_oncall_card(self):
+        wb = self._read("workbench.js")
+        self.assertIn("wb-duty", wb, "工作台应有「我的值班」聚合卡")
+        self.assertIn("dutyHtml(d.oncall)", wb, "值班卡应挂载到工作台渲染")
+        self.assertIn("data-mod", wb, "值班卡格子应可点击导航")
+
+    def test_workbench_oncall_payload(self):
+        with tempfile.TemporaryDirectory() as d:
+            from service.db import Repo
+            from service.ext import PlatformService
+            repo = Repo("sqlite://%s/wb.db" % d)
+            svc = PlatformService(repo, None)
+            data = svc.workbench_v2("hq")
+            oc = data.get("oncall") or {}
+            for k in ("primary", "backup", "shift_end", "my_todos",
+                      "burn_risk", "clusters"):
+                self.assertIn(k, oc, "值班聚合缺少字段 %s" % k)
+            self.assertTrue(oc.get("primary"), "值班人不应为空")
+
+
 if __name__ == "__main__":
     unittest.main()
