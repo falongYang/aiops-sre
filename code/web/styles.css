@@ -41,11 +41,11 @@ button{font-family:inherit;cursor:pointer}
 /* 顶栏：PC 单行布局。所有子元素禁止收缩 + 禁止换行，
    否则宽屏下按钮文字会被挤成竖排（如「退出」变成「退/出」）。 */
 .topbar{height:56px;background:var(--green);color:#fff;display:flex;align-items:center;
-  justify-content:space-between;padding:0 18px;flex-shrink:0;gap:14px}
+  justify-content:flex-start;padding:0 18px;flex-shrink:0;gap:14px}
 .brand{display:flex;align-items:center;gap:10px;flex:0 0 auto;min-width:0}
 .brand .logo.small{background:rgba(255,255,255,.2)}
 .brand-name{font-weight:700;font-size:16px;color:#fff;white-space:nowrap}
-.topbar-right{display:flex;align-items:center;gap:8px;flex:0 0 auto;min-width:0}
+.topbar-right{display:flex;align-items:center;gap:8px;flex:0 0 auto;min-width:0;margin-left:auto}
 .topbar-right>*{flex:0 0 auto;white-space:nowrap}
 .tenant-sel{height:34px;width:150px;max-width:150px;border-radius:7px;border:none;
   padding:0 10px;font-size:13px;background:#fff;color:var(--ink)}
