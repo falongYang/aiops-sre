@@ -781,7 +781,7 @@ function renderQuick(){
   const list=ME.quick||[];
   bar.innerHTML = '<span class="quick-lab">快捷入口</span>' + list.map(q=>
     `<button class="quick-item" data-m="${q.module}" data-s="${q.sub}"`+
-    `${(q.module===CUR.module&&q.sub===CUR.sub)?' aria-current="page"':""}>${q.icon||"•"} ${q.title}</button>`
+    `${(q.module===CUR.module&&q.sub===CUR.sub)?' aria-current="page"':""}>${menuIcon(q.icon,13)||"•"} ${q.title}</button>`
   ).join("") + `<span class="quick-meta">可见主菜单 ${ME.menu_modules||0} 个 · 子菜单 ${ME.menu_subs||0} 个 · 权限点 ${ME.perm_total||0} 项</span>`;
   bar.querySelectorAll(".quick-item").forEach(b=>{
     b.onclick=()=>openSub(b.dataset.m,b.dataset.s);

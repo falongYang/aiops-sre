@@ -215,5 +215,25 @@ ok("code/web 旧品牌绿清零（豁免大屏 / ops-console 独占 / 语义色 
 });
 console.log("    · 豁免 " + exempt.length + " 处：" + exempt.join("，"));
 
+/* ---------- 6. 主题一致性与顶栏布局（反馈修复：iframe 绿按钮/快捷入口 emoji/品牌居中） ---------- */
+ok("bindThemeBridge 先 initBrand（iframe 首次打开继承已选品牌，不再默认绿）", () => {
+  const src = fs.readFileSync(path.join(web, "ds-tokens.js"), "utf8");
+  const body = src.split("function bindThemeBridge")[1] || "";
+  const head = body.slice(0, body.indexOf("addEventListener"));
+  assert.match(head, /initBrand\s*\(/);
+});
+ok("快捷入口图标走 menuIcon（emoji → SVG 品牌色）", () => {
+  const src = fs.readFileSync(path.join(web, "app.js"), "utf8");
+  const quick = src.split("function renderQuick")[1].split("function ")[0];
+  assert.match(quick, /menuIcon\s*\(\s*q\.icon/);
+});
+ok("顶栏品牌区左对齐 + 右侧工具区自适应靠右", () => {
+  const css = fs.readFileSync(path.join(web, "styles.css"), "utf8");
+  const topbar = css.split(".topbar{")[1].split("}")[0];
+  assert.match(topbar, /justify-content:flex-start/);
+  const right = css.split(".topbar-right{")[1].split("}")[0];
+  assert.match(right, /margin-left:auto/);
+});
+
 console.log("PASS: UI R4.1 全站主题色系统 " + pass + " 项断言全部通过");
 dom0.window.close();

@@ -310,6 +310,10 @@
    * payload: {type:"ops:theme", theme:"light|dark", brand:"#RRGGBB"|null}
    * ------------------------------------------------------------------ */
   function bindThemeBridge() {
+    /* 先按本地存储的品牌/暗色初始化，再监听后续广播：
+     * 否则 iframe / 独立页在切主题后首次打开时收不到历史广播，
+     * 会停留在默认品牌绿（R4 修复：主题色与外观色不一致）。 */
+    initBrand();
     global.addEventListener("message", function (e) {
       var d = e.data;
       if (!d || d.type !== "ops:theme") return;
