@@ -66,11 +66,12 @@ ok("JSDOM：sprite 注入幂等（重复调用不重复注入）", () => {
 });
 
 /* ---------- P5：emoji 图标 aria-hidden 修复 ---------- */
-ok("app.js 顶栏 emoji 图标全部 aria-hidden", () => {
-  for (const em of ["🔗", "🌙", "🔔", "☀️", "🔍"]) {
-    assert.ok(appJs.includes('<span aria-hidden="true">' + em + "</span>"),
-      "emoji " + em + " 未加 aria-hidden");
+ok("app.js 顶栏图标已 SVG 化并 aria-hidden", () => {
+  for (const name of ["search", "link", "moon", "palette", "bell"]) {
+    assert.match(appJs, new RegExp('dsIco\\("' + name + '",\\s*14\\)'));
   }
+  assert.ok((appJs.match(/<span aria-hidden="true">/g) || []).length >= 4,
+    "顶栏按钮图标缺 aria-hidden 容器");
 });
 ok("app.js 顶栏按钮补 aria-label", () => {
   assert.match(appJs, /aria-label","生成只读分享链接/);

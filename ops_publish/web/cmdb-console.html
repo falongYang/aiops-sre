@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="/static/ops-ui.css">
 <style>
 :root{
-  --green:#009B4D; --green2:#2EB872; --green-l:#e8f6ee; --bg:#f4f7f5;
+  --green:var(--ds-brand,#0A7F4B); --green2:var(--ds-brand-2,#2AB381); --green-l:var(--ds-brand-50,#EEF6F2); --bg:#f4f7f5;
   --panel:#fff; --line:#e2e9e5; --text:#17211c; --muted:#6b7a72;
   --amber:#e9871a; --red:#d94b3d; --blue:#3b7fd4; --shadow:0 1px 3px rgba(20,50,35,.07);
 }
@@ -66,7 +66,7 @@ td{padding:7px 9px;border-bottom:1px solid var(--ds-line-2);vertical-align:middl
 tr:hover td{background:var(--ds-surface-2)}
 .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;color:#4a5a52}
 .tags{display:flex;gap:4px;flex-wrap:wrap}
-.tag{background:var(--green-l);color:#087a3d;border:1px solid #c9e9d7;border-radius:4px;
+.tag{background:var(--green-l);color:var(--ds-brand-600,#006A34);border:1px solid var(--ds-brand-200,#C0EDD6);border-radius:4px;
   padding:1px 6px;font-size:10.5px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:11px}
 .mcard{background:#fff;border:1px solid var(--line);border-radius:9px;padding:12px 13px;
@@ -85,8 +85,8 @@ tr:hover td{background:var(--ds-surface-2)}
 .rule .rn{font-weight:650;color:#111;font-size:12.5px}
 .rule .rd{color:var(--muted);font-size:11.5px;line-height:1.6;margin-top:3px}
 .rule .rs{font-size:10.5px;color:var(--green);margin-top:3px}
-.split{display:grid;grid-template-columns:1fr 300px;gap:14px}
-@media(max-width:1000px){.split{grid-template-columns:1fr}}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,360px);gap:14px}
+@media(max-width:1280px){.split{grid-template-columns:minmax(0,1fr)}}
 #topoSvg{width:100%;height:560px;background:#fbfdfc;border:1px solid var(--line);border-radius:9px;cursor:grab}
 #topoSvg:active{cursor:grabbing}
 .node{cursor:pointer}
@@ -295,6 +295,7 @@ tr:hover td{background:var(--ds-surface-2)}
 <script src="/static/confirm-modal.js"></script>
 <script src="/static/icons.js"></script>
 <script src="/static/form-engine.js"></script>
+<script src="/static/ds-tokens.js"></script>
 <script src="/static/cmdb-console.js"></script>
 <script src="/static/platform-polish.js"></script>
 <script src="/static/ai-assistant.js"></script>

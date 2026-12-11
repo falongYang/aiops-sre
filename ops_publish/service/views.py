@@ -190,6 +190,12 @@ OPS_CONSOLE_SUBS = {
     ("sre", "postmortems"): "sre-postmortems",
     ("sre", "deployments"): "sre-deployments",
     ("sre", "config"): "sre-config",
+    ("sre", "service"): "sre-service",
+    # ITSM 服务台：独立页面，由运维控制台内嵌 itsm-console
+    ("itsm", "tickets"): "itsm-tickets",
+    ("itsm", "board"): "itsm-board",
+    ("itsm", "queues"): "itsm-queues",
+    ("itsm", "stats"): "itsm-stats",
     ("config", "objects"): "config-center",
     # 三类归档原为三个独立菜单，合并到配置中心「归档策略」一个入口（cat 区分数据类别）
     ("config", "archive"): "archive-policy",
@@ -216,6 +222,9 @@ OPS_CONSOLE_TITLES = {
     "sre-glossary": "平台术语字典", "sre-policies": "燃尽告警策略",
     "sre-oncall": "值班排班", "sre-postmortems": "事故复盘",
     "sre-deployments": "部署与变更", "sre-config": "SRE 算法参数",
+    "sre-service": "SRE 服务与策略",
+    "itsm-tickets": "ITSM 工单列表", "itsm-board": "ITSM 工单看板",
+    "itsm-queues": "ITSM 队列与 SLA", "itsm-stats": "ITSM 服务统计",
     "config-center": "配置对象管理",
 }
 

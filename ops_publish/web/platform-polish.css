@@ -3,7 +3,7 @@
    企业绿主题，零依赖，可由门户与各能力页共用
    ========================================================================== */
 :root{
-  --pt-green:#009B4D; --pt-green-d:#007a3c; --pt-green-l:#e6f6ee;
+  --pt-green:var(--ds-brand,#0A7F4B); --pt-green-d:var(--ds-brand-600,#006A34); --pt-green-l:var(--ds-brand-50,#EEF6F2);
   --pt-line:#e0eae4; --pt-muted:#71857a; --pt-ink:#16241c;
 }
 
@@ -11,7 +11,7 @@
 .pt-tools{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;position:relative;font-size:12px}
 .pt-search{height:26px;width:152px;border:1px solid var(--pt-line);border-radius:6px;
   padding:0 8px;font-size:12px;background:#fff;color:var(--pt-ink);outline:none}
-.pt-search:focus{border-color:var(--pt-green);box-shadow:0 0 0 3px rgba(0,155,77,.10)}
+.pt-search:focus{border-color:var(--pt-green);box-shadow:0 0 0 3px color-mix(in srgb, var(--pt-green,#0A7F4B) 10%, transparent)}
 .pt-search::placeholder{color:#9aaba1}
 .pt-count{color:var(--pt-muted);font-size:11px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .pt-hint{color:#9aaba1;font-size:11px;white-space:nowrap}
@@ -76,7 +76,7 @@ body.pt-locked{overflow:hidden}
 /* ---------- 悬浮按钮 ---------- */
 #ptFabWrap{position:fixed;right:20px;bottom:22px;z-index:9990;display:flex;
   flex-direction:column;gap:8px}
-.pt-fab{width:38px;height:38px;border-radius:50%;border:1px solid #bfe3ce;background:#fff;
+.pt-fab{width:38px;height:38px;border-radius:50%;border:1px solid var(--ds-brand-200,#C0EDD6);background:#fff;
   color:var(--pt-green-d);box-shadow:0 4px 14px rgba(0,60,30,.16);cursor:pointer;
   font-size:16px;display:none;align-items:center;justify-content:center;padding:0}
 .pt-fab.show{display:flex}
@@ -86,7 +86,7 @@ body.pt-locked{overflow:hidden}
 .pt-focus .topbar,.pt-focus .sidebar,.pt-focus #quickBar,.pt-focus .crumb{display:none!important}
 .pt-focus .content{padding-top:6px}
 #ptExitFocus{position:fixed;top:10px;right:12px;z-index:10002;display:none;
-  border:1px solid #bfe3ce;background:#fff;color:var(--pt-green-d);border-radius:8px;
+  border:1px solid var(--ds-brand-200,#C0EDD6);background:#fff;color:var(--pt-green-d);border-radius:8px;
   padding:6px 12px;font-size:12px;cursor:pointer;box-shadow:0 4px 14px rgba(0,60,30,.18)}
 .pt-focus #ptExitFocus{display:block}
 

@@ -5,7 +5,7 @@
  * ECharts 色板）与 CSS 共享同一套语义色；未加载 CSS 或取值为空（JSDOM 等）
  * 时回退到内置兜底值，保证任何环境都能渲染。
  * 暴露全局：
- *   DS.get(name)    —— 读 --ds-<name>（如 DS.get("brand") → "#009B4D"）
+ *   DS.get(name)    —— 读 --ds-<name>（如 DS.get("brand") → "#008844"）
  *   DS.palette(n)   —— 图表序列色板（前两位跟随 brand / brand-2，其余固定序列色）
  *   DS.onChange(fn) —— 注册令牌变化回调（主题 / 品牌色切换后重绘图表用）
  * 品牌色引擎（T1.2：多主题色 + RGB 自由调节）：
@@ -20,15 +20,19 @@
 
   /* 内置兜底（与 design-system.css :root 保持一致） */
   var FB = {
-    "brand": "#009B4D", "brand-2": "#2EB872", "brand-600": "#007A3C",
-    "brand-700": "#05632F", "brand-50": "#E6F6EE",
+    "brand": "#008844", "brand-2": "#2AB381", "brand-600": "#006E38",
+    "brand-700": "#005A2D", "brand-50": "#EEF6F2",
+    "brand-100": "#DEF2E8", "brand-200": "#C0EDD6", "brand-300": "#7BEAB2",
+    "brand-400": "#0AC466", "brand-500": "#008844", "brand-800": "#004B25",
+    "brand-900": "#002C16", "brand-950": "#00140A",
+    "on-brand": "#000000", "brand-soft": "color-mix(in srgb, #008844 12%, transparent)",
     "ok": "#009B4D", "warn": "#E9871A",
     "danger": "#D94B3D", "info": "#3B7FD4",
     "ink": "#16241C", "muted": "#6B7A72", "bg": "#F4F7F5", "surface": "#FFFFFF"
   };
 
   /* 图表序列色：前两位为品牌主/次色，其余为固定序列色（保证 10 系列内区分度） */
-  var SEQ = ["#009B4D", "#2EB872", "#7FD1A6", "#4A90D9", "#FF9F40",
+  var SEQ = ["#008844", "#2AB381", "#7FD1A6", "#4A90D9", "#FF9F40",
              "#E84C3D", "#F2C94C", "#9B59B6", "#1ABC9C", "#34495E"];
 
   var listeners = [];
@@ -99,15 +103,24 @@
     else              { r=c; b=x; }
     return { r: (r+m)*255, g: (g+m)*255, b: (b+m)*255 };
   }
-  /* WCAG 相对亮度：用于自动选择品牌色之上的黑/白前景 */
+  /* WCAG 相对亮度 / 对比度：用于自动选择品牌色之上的黑/白前景 */
+  var INK = "#000000", WHITE = "#FFFFFF";
+  var BRAND_LEVELS = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950];
   function relLum(rgb) {
     var f = function (v) { v/=255; return v <= .03928 ? v/12.92 : Math.pow((v+.055)/1.055, 2.4); };
     return .2126*f(rgb.r) + .7152*f(rgb.g) + .0722*f(rgb.b);
   }
+  function contrast(a, b) {
+    var ra = hexToRgb(a), rb = hexToRgb(b);
+    if (!ra || !rb) return 1;
+    var l1 = relLum(ra), l2 = relLum(rb);
+    var hi = Math.max(l1, l2), lo = Math.min(l1, l2);
+    return (hi + .05) / (lo + .05);
+  }
   function contrastText(hex) {
     var rgb = hexToRgb(hex);
-    if (!rgb) return "#FFFFFF";
-    return relLum(rgb) > 0.42 ? "#16241C" : "#FFFFFF";
+    if (!rgb) return WHITE;
+    return relLum(rgb) > 0.42 ? "#16241C" : WHITE;
   }
   function shade(hex, dh, ds, dl) {
     var rgb = hexToRgb(hex); if (!rgb) return hex;
@@ -115,10 +128,99 @@
     var o = hslToRgb(h.h + dh, clamp(h.s + ds, 6, 100), clamp(h.l + dl, 3, 97));
     return rgbToHex(o.r, o.g, o.b);
   }
+  function brandInk(hex) { return contrast(WHITE, hex) >= contrast(INK, hex) ? WHITE : INK; }
+
+  /* 11 级品牌阶：以主色 HSL 亮度为锚，600 档同时满足「白底正文」与
+   * 「on-brand 前景」两重对比度；不足时微调明度 / 饱和度后重新求解。 */
+  function findLight600(h, s, l500, onBrand) {
+    if (onBrand === WHITE) {
+      var lw = l500 - 6;
+      for (var i = 0; i < 44 && contrast(mk(h, Math.min(100, s*1.04), lw), WHITE) < 4.52; i++) lw -= 0.5;
+      return { l: lw, s: Math.min(100, s*1.04) };
+    }
+    for (var sf = 1.04; sf >= 0.45; sf -= 0.02) {
+      var ss = Math.min(100, s*sf);
+      for (var d = 1; d <= 26; d += 0.05) {
+        var c = mk(h, ss, l500 - d);
+        if (contrast(INK, c) >= 4.52 && contrast(c, WHITE) >= 4.52) return { l: l500 - d, s: ss };
+      }
+    }
+    return { l: Math.max(l500 - 26, 5), s: Math.min(100, s*1.04) };
+  }
+  function mk(h, s, l) {
+    var o = hslToRgb(h, clamp(s, 4, 100), clamp(l, 2, 98));
+    return rgbToHex(o.r, o.g, o.b);
+  }
+  function buildScale(hex, dark) {
+    var rgb = hexToRgb(hex); if (!rgb) return null;
+    var hsl = rgbToHsl(rgb.r, rgb.g, rgb.b), h = hsl.h, s = hsl.s;
+    var L = {}, out = {}, brand2, soft;
+    if (!dark) {
+      var l500 = hsl.l;
+      /* 黑白两种前景分别求解：500 与 600 都需达到 AA；取双承载对比更高的方案。
+       * 深色主色若只按 500 选黑，600 加深后会跌破 4.5，故必须按两档联合择优。 */
+      var solve = function (on) {
+        var l5 = l500;
+        for (var g5 = 0; g5 < 40 && contrast(on, mk(h, s, l5)) < 4.52; g5++)
+          l5 += on === INK ? 0.5 : -0.5;
+        var b6 = findLight600(h, s, l5, on);
+        var c5 = contrast(on, mk(h, s, l5));
+        var c6 = contrast(on, mk(h, b6.s, b6.l));
+        return { on: on, l5: l5, l6: b6.l, s6: b6.s, min: Math.min(c5, c6), max: Math.max(c5, c6) };
+      };
+      var sw = solve(WHITE), sb = solve(INK);
+      var pick = sw.min >= sb.min ? sw : sb;
+      l500 = pick.l5;
+      var b6 = { l: pick.l6, s: pick.s6 };
+      var onBrand = pick.on;
+      L[500] = l500; L[600] = b6.l;
+      L[700] = b6.l - 6; L[800] = L[700] - 6; L[900] = L[800] - 6; L[950] = L[900] - 5;
+      L[400] = l500 + 10; L[300] = Math.max(l500 + 20, 70);
+      L[200] = Math.max(l500 + 32, 84); L[100] = Math.max(l500 + 40, 91);
+      L[50] = Math.max(l500 + 46, 95);
+      L[50] = Math.min(97, L[50]); L[100] = Math.min(95, L[100]);
+      L[200] = Math.min(91, L[200]); L[300] = Math.min(84, L[300]); L[400] = Math.min(78, L[400]);
+      L[700] = Math.max(19, L[700]); L[800] = Math.max(13, L[800]);
+      L[900] = Math.max(8, L[900]); L[950] = Math.max(4, L[950]);
+      var sat = { 50:.30, 100:.42, 200:.55, 300:.72, 400:.9, 500:1, 600:1.04, 700:1.06, 800:1.06, 900:1.06, 950:1.06 };
+      BRAND_LEVELS.forEach(function (lv) {
+        out[lv] = lv === 600 ? mk(h, b6.s, b6.l) : mk(h, Math.min(100, s * (sat[lv] || 1)), L[lv]);
+      });
+      out.onBrand = onBrand;
+      brand2 = mk(h + 8, Math.min(100, s * .62), clamp(l500 + 13, 10, 90));
+      soft = "color-mix(in srgb, " + out[500] + " 12%, transparent)";
+    } else {
+      var s500 = Math.min(100, s * .587), s600 = Math.min(100, s * .593);
+      var l5 = clamp(hsl.l + 18.6, 48, 62);
+      for (var gd = 0; gd < 24 && contrast(mk(h, s500, l5), "#121A15") < 4.6; gd++) l5 += 1.2;
+      var onB = brandInk(mk(h, s500, l5));
+      var l6 = Math.max(30, l5 - 7.6);
+      for (var gb = 0; gb < 24 &&
+        Math.min(contrast(onB, mk(h, s500, l5)), contrast(onB, mk(h, s600, l6))) < 4.55; gb++) {
+        if (onB === INK) { l5 += 0.5; l6 += 0.5; } else { l5 -= 0.5; l6 -= 0.5; }
+      }
+      var L2 = { 50:15.3, 100:18.6, 200:23.5, 300:29.5, 400:37, 500:l5, 600:l6,
+                 700:l5 - 14.9, 800:l5 - 22.4, 900:l5 - 29.4, 950:l5 - 35.9 };
+      var sat2 = { 50:.529, 100:.56, 200:.62, 300:.68, 400:.74, 500:.587, 600:.593, 700:.605, 800:.616, 900:.616, 950:.616 };
+      BRAND_LEVELS.forEach(function (lv) {
+        out[lv] = mk(h, Math.min(100, s * (sat2[lv] || 1)), L2[lv]);
+      });
+      out.onBrand = onB;
+      brand2 = mk(h + 8, Math.min(100, s * .75), clamp(l5 + 4, 10, 90));
+      soft = "color-mix(in srgb, " + out[500] + " 26%, transparent)";
+    }
+    out.brand2 = brand2; out.soft = soft; out.dark = !!dark;
+    return out;
+  }
 
   var colorKit = {
     hexToRgb: hexToRgb, rgbToHex: rgbToHex, rgbToHsl: rgbToHsl,
-    hslToRgb: hslToRgb, relLum: relLum, contrastText: contrastText, shade: shade,
+    hslToRgb: hslToRgb, relLum: relLum, contrast: contrast, contrastText: contrastText,
+    brandInk: brandInk, shade: shade,
+    scale: function (hex, dark) {
+      var sc = buildScale(hex, dark);
+      return sc ? BRAND_LEVELS.map(function (lv) { return sc[lv]; }) : null;
+    },
     isValidHex: function (hex) { return !!hexToRgb(hex); }
   };
 
@@ -126,7 +228,7 @@
    * 预设主题注册表（可扩展；租户级下发预留：key 唯一）
    * ------------------------------------------------------------------ */
   var PRESETS = [
-    { key: "green",  name: "企业绿", hex: "#009B4D" },
+    { key: "green",  name: "企业绿", hex: "#008844" },
     { key: "blue",   name: "科技蓝", hex: "#2563EB" },
     { key: "indigo", name: "靛青蓝", hex: "#4F6BED" },
     { key: "violet", name: "紫罗兰", hex: "#7C3AED" },
@@ -155,40 +257,23 @@
    * 以对应模式重新注入；CSS 内字面量仅作首屏兜底。
    * ------------------------------------------------------------------ */
   function inject(hex, dark) {
-    var rgb = hexToRgb(hex);
-    if (!rgb) return;
-    var h = rgbToHsl(rgb.r, rgb.g, rgb.b);
+    var sc = buildScale(hex, dark);
+    if (!sc) return;
     var root = document.documentElement;
     var set = function (k, v) { try { root.style.setProperty(k, v); } catch (e) {} };
-    var brand, brand2, b600, b700, b50, fg;
-    if (dark) {
-      /* 暗色：主色提亮保证可读，浅背景档反转为低亮度深底 */
-      brand = shade(hex, 0, Math.max(0, 8 - (100 - h.s) * 0), Math.max(0, 60 - h.l));
-      brand2 = shade(brand, 8, 0, 6);
-      b600 = shade(brand, 0, 0, -9);
-      b700 = shade(brand, 0, 0, -17);
-      b50 = shade(hex, 0, Math.max(0, 24 - h.s * .4), Math.max(0, 13 - h.l));
-      fg = contrastText(brand);
-    } else {
-      brand = hex;
-      brand2 = shade(hex, 8, -4, 10);
-      b600 = shade(hex, 0, 2, -8);
-      b700 = shade(hex, 0, 3, -16);
-      b50 = shade(hex, 0, -30, Math.min(41, 94 - h.l));
-      fg = contrastText(hex);
-    }
-    set("--ds-brand", brand);
-    set("--ds-brand-2", brand2);
-    set("--ds-brand-600", b600);
-    set("--ds-brand-700", b700);
-    set("--ds-brand-50", b50);
-    set("--ds-brand-fg", fg);
-    set("--ds-ok", brand);
+    set("--ds-brand", sc[500]);
+    set("--ds-brand-2", sc.brand2);
+    BRAND_LEVELS.forEach(function (lv) { set("--ds-brand-" + lv, sc[lv]); });
+    set("--ds-on-brand", sc.onBrand);
+    set("--ds-brand-fg", sc.onBrand);
+    set("--ds-brand-soft", sc.soft);
   }
   function clearInjected() {
     var root = document.documentElement;
-    ["--ds-brand","--ds-brand-2","--ds-brand-600","--ds-brand-700",
-     "--ds-brand-50","--ds-brand-fg","--ds-ok"].forEach(function (k) {
+    var keys = ["--ds-brand", "--ds-brand-2", "--ds-on-brand",
+      "--ds-brand-fg", "--ds-brand-soft", "--ds-ok"];
+    BRAND_LEVELS.forEach(function (lv) { keys.push("--ds-brand-" + lv); });
+    keys.forEach(function (k) {
       try { root.style.removeProperty(k); } catch (e) {}
     });
   }

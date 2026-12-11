@@ -6,7 +6,7 @@ const S = {
   tagResult: null, aiBatch: null, ciFocus: ""
 };
 const $ = (id) => document.getElementById(id);
-const GREEN = "#009B4D";
+const green = () => (window.DS ? (DS.get("brand") || "#0A7F4B") : "#0A7F4B");
 const DIMS = ["业务域", "技术栈", "重要等级", "环境", "责任团队", "合规等级"];
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g,
   (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
@@ -145,13 +145,13 @@ function renderModels() {
     ["配置项来源", Object.keys(S.ov.by_source || {}).length, "种子/发现/人工/AI"]
   ].map(([l, v, s]) => `<div class="card"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${esc(s)}</div></div>`).join("");
   $("modelGrid").innerHTML = S.models.map(m => `
-    <div class="mcard" style="border-left-color:${esc(m.color || GREEN)}">
+    <div class="mcard" style="border-left-color:${esc(m.color || green())}">
       <div class="top"><span class="ico">${esc(m.icon || "•")}</span>
         <span class="nm">${esc(m.name)}</span>
         ${m.builtin ? `<span class="badge gray">内置</span>` : `<span class="badge">自定义</span>`}</div>
       <div class="meta">标识 <span class="mono">${esc(m.model_key)}</span> · 分类 ${esc(m.category)}<br>
         属性 ${(m.attrs || []).length} 项 · 实例 ${counts[m.model_key] || 0} 个<br>
-        颜色 <span class="mono">${esc(m.color || GREEN)}</span></div>
+        颜色 <span class="mono">${esc(m.color || green())}</span></div>
       <div class="ops"><button class="mini" data-edit="${esc(m.id)}">编辑</button>
         <button class="mini red" data-del="${esc(m.id)}" ${m.builtin ? "disabled title='内置模型不可删除'" : ""}>删除</button></div>
     </div>`).join("") || `<div class="empty">暂无模型</div>`;
@@ -163,7 +163,7 @@ function renderModels() {
     })));
   $("relTypeTable").innerHTML = `<thead><tr><th>关系</th><th>标识</th><th>源模型约束</th>
     <th>目标模型约束</th><th>方向</th><th>实例数</th><th>操作</th></tr></thead><tbody>` +
-    S.relTypes.map(r => `<tr><td><span class="badge" style="background:${esc(r.color || GREEN)}18;color:${esc(r.color || GREEN)};border-color:${esc(r.color || GREEN)}55">${esc(r.name)}</span></td>
+    S.relTypes.map(r => `<tr><td><span class="badge" style="background:${esc(r.color || green())}18;color:${esc(r.color || green())};border-color:${esc(r.color || green())}55">${esc(r.name)}</span></td>
       <td class="mono">${esc(r.rel_key)}</td><td class="small">${esc((r.from_models || []).join("、"))}</td>
       <td class="small">${esc((r.to_models || []).join("、"))}</td>
       <td>${r.directed ? "有向" : "无向"}</td><td>${rc[r.rel_key] || 0}</td>
@@ -184,7 +184,7 @@ function modelFields(m) {
     {name: "name", label: "模型名称", value: m ? m.name : ""},
     {name: "category", label: "分类", value: m ? m.category : "自定义"},
     {name: "icon", label: "图标", value: m ? m.icon : "🧩"},
-    {name: "color", label: "颜色", value: m ? m.color : GREEN, hint: "十六进制，如 #009B4D"},
+    {name: "color", label: "颜色", value: m ? m.color : green(), hint: "十六进制，如 #008844"},
     {name: "attrs", label: "属性定义（JSON 数组）", type: "textarea",
      value: JSON.stringify(m ? (m.attrs || []) : [
        {key: "sn", title: "序列号", type: "text", required: false}], null, 2),
@@ -307,7 +307,7 @@ function drawSvg() {
     const p = S.pos[n.id], bad = ["预警", "告警", "离线"].includes(n.status);
     const label = cut(n.name, 11);
     return `<g class="node" data-node="${esc(n.id)}" transform="translate(${p.x - w / 2},${p.y - h / 2})">
-      <rect width="${w}" height="${h}" rx="9" fill="#fff" stroke="${bad ? "#d94b3d" : esc(n.color || GREEN)}"
+      <rect width="${w}" height="${h}" rx="9" fill="#fff" stroke="${bad ? "#d94b3d" : esc(n.color || green())}"
         stroke-width="1.6"></rect>
       <text x="11" y="19" font-size="14">${esc(n.icon || "•")}</text>
       <text x="31" y="18" font-size="11.5" font-weight="600" fill="#17211c">${esc(label)}</text>
@@ -317,7 +317,7 @@ function drawSvg() {
   $("edges").innerHTML = eg; $("nodes").innerHTML = ng;
   applyTransform();
   $("topoLegend").innerHTML = [...new Map(t.nodes.map(n => [n.model_key, n])).values()]
-    .map(n => `<span><i style="background:${esc(n.color || GREEN)}"></i>${esc(n.model_name)}</span>`).join("") +
+    .map(n => `<span><i style="background:${esc(n.color || green())}"></i>${esc(n.model_name)}</span>`).join("") +
     ` <span class="small">节点 ${t.stats.nodes} · 关系 ${t.stats.edges} · 全库 ${t.stats.cis} CI / ${t.stats.rels} 关系</span>`;
   const focusTxt = (t.focus && t.focus.length) ? t.focus.join("、")
     : (t.mode === "global" ? "全局分层" : "-");
@@ -465,7 +465,7 @@ function renderAiCands(res) {
   S.aiBatch = res.batch_id;
   const cs = res.candidates || [];
   $("aiDiscoverInfo").innerHTML = `引擎 <b>${esc(res.engine)}</b> · 新增 CI ${res.counts.cis} · 关系 ${res.counts.rels} · 已存在 ${res.counts.duplicate}
-    ${res.applied ? ` · <span style="color:#087a3d">已直接入库 ${res.applied.applied} 条</span>` :
+    ${res.applied ? ` · <span style="color:var(--ds-brand-600,#006A34)">已直接入库 ${res.applied.applied} 条</span>` :
       ` &nbsp;<button class="mini" id="btnAiAdopt">一键采纳候选</button>`}`;
   $("aiCandTable").innerHTML = `<thead><tr><th>动作</th><th>对象</th><th>类型</th>
     <th>依据</th><th>置信度</th></tr></thead><tbody>` +

@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SRE 服务与策略 · 智能运维监控平台</title>
+<link rel="stylesheet" href="/static/design-tokens.css">
+<link rel="stylesheet" href="/static/v2.css">
+<link rel="stylesheet" href="/static/sre-console.css">
+</head>
+<body>
+<div class="v2-wrap sre-wrap">
+  <div class="v2-head">
+    <div>
+      <div class="v2-crumb">SRE 可靠性 <b>/</b> 服务与策略</div>
+      <h1>SRE 服务与策略</h1>
+      <div class="sub">严重度矩阵、多级升级、服务目录、SLO 预算与复盘模板统一入口；读取真实 SRE 扩展接口，写操作走确认弹窗与防重复提交。</div>
+    </div>
+    <div class="right">
+      <span class="v2-tag" id="sreHeadSource">—</span>
+      <span class="v2-tag blue" id="sreHeadMetric">—</span>
+      <span class="v2-tag gray" id="sreHeadUpdated">—</span>
+    </div>
+  </div>
+
+  <div class="v2-tabs sre-tabs" id="sreTabs" role="tablist" aria-label="SRE 分区分页">
+    <button type="button" id="tab-matrix" data-sec="matrix" role="tab" aria-selected="true" aria-controls="sec-matrix" class="on">严重度矩阵</button>
+    <button type="button" id="tab-escalation" data-sec="escalation" role="tab" aria-selected="false" aria-controls="sec-escalation" tabindex="-1">升级策略</button>
+    <button type="button" id="tab-catalog" data-sec="catalog" role="tab" aria-selected="false" aria-controls="sec-catalog" tabindex="-1">服务目录</button>
+    <button type="button" id="tab-slo" data-sec="slo" role="tab" aria-selected="false" aria-controls="sec-slo" tabindex="-1">SLO 卡片</button>
+    <button type="button" id="tab-postmortem" data-sec="postmortem" role="tab" aria-selected="false" aria-controls="sec-postmortem" tabindex="-1">复盘模板</button>
+  </div>
+
+  <div id="sreView">
+    <section class="sre-sec" id="sec-matrix" data-sec="matrix" role="tabpanel" aria-labelledby="tab-matrix">
+      <div class="v2-loading">正在加载严重度矩阵…</div>
+    </section>
+    <section class="sre-sec" id="sec-escalation" data-sec="escalation" role="tabpanel" aria-labelledby="tab-escalation" hidden>
+      <div class="v2-loading">切换到此分区后加载升级策略。</div>
+    </section>
+    <section class="sre-sec" id="sec-catalog" data-sec="catalog" role="tabpanel" aria-labelledby="tab-catalog" hidden>
+      <div class="v2-loading">切换到此分区后加载服务目录。</div>
+    </section>
+    <section class="sre-sec" id="sec-slo" data-sec="slo" role="tabpanel" aria-labelledby="tab-slo" hidden>
+      <div class="v2-loading">切换到此分区后加载 SLO 卡片。</div>
+    </section>
+    <section class="sre-sec" id="sec-postmortem" data-sec="postmortem" role="tabpanel" aria-labelledby="tab-postmortem" hidden>
+      <div class="v2-loading">切换到此分区后加载复盘模板。</div>
+    </section>
+  </div>
+</div>
+
+<div id="sreToast" class="sre-toast" role="status" aria-live="polite"></div>
+
+<div class="sre-mask" id="sreModalMask" hidden>
+  <div class="sre-modal" role="dialog" aria-modal="true" aria-labelledby="sreModalTitle">
+    <div class="sre-modal-head">
+      <h2 id="sreModalTitle">详情</h2>
+      <button type="button" class="sre-modal-x" id="sreModalX" data-act="modal-close" aria-label="关闭弹窗">×</button>
+    </div>
+    <div class="sre-modal-body" id="sreModalBody"></div>
+    <div class="sre-modal-foot" id="sreModalFoot"></div>
+  </div>
+</div>
+
+<script src="/static/ds-tokens.js"></script>
+<script src="/static/icons.js"></script>
+<script src="/static/confirm-modal.js"></script>
+<script src="/static/sre-console.js"></script>
+</body>
+</html>

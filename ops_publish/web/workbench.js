@@ -4,7 +4,8 @@
 (function () {
   "use strict";
 
-  var G = "#009B4D", AMBER = "#FF9F40", RED = "#E84C3D", BLUE = "#4A90D9";
+  var AMBER = "#FF9F40", RED = "#E84C3D", BLUE = "#4A90D9";
+  function brandColor() { return window.DS ? (DS.get("brand") || "#0A7F4B") : "#0A7F4B"; }
   var tipEl = null, resizeTimer = null, autoTimer = null, lastCtx = null, autoOn = false;
 
   /* T4.3 值班工作台样式（幂等注入）：以人为中心的聚合入口 */
@@ -20,12 +21,41 @@
       ".wb-duty-cells{display:flex;gap:10px;flex:1;min-width:260px;justify-content:flex-end}" +
       ".wb-duty-cell{border:1px solid #d8e2da;border-radius:10px;background:#fff;padding:8px 14px;" +
       "cursor:pointer;text-align:center;transition:all .15s;min-width:96px}" +
-      ".wb-duty-cell:hover{border-color:#009B4D;box-shadow:0 2px 10px rgba(0,155,77,.14)}" +
+      ".wb-duty-cell:hover{border-color:var(--ds-brand,#0A7F4B);box-shadow:0 2px 10px color-mix(in srgb, var(--ds-brand,#0A7F4B) 14%, transparent)}" +
       ".wb-duty-cell b{display:block;font-size:20px;color:#123c27;line-height:1.15}" +
       ".wb-duty-cell span{font-size:10.5px;color:#6b7a71}" +
       ".wb-duty-cell.hot b{color:#E84C3D}" +
       "@media(max-width:860px){.wb-duty-cells{justify-content:flex-start}}";
     document.head.appendChild(ds);
+  }
+
+  /* R4 服务台 / 可靠性卡片样式（幂等注入） */
+  if (!document.getElementById("wb-ops-style")) {
+    var os = document.createElement("style");
+    os.id = "wb-ops-style";
+    os.textContent =
+      ".wb-ops{margin:14px 0;display:grid;grid-template-columns:1.15fr 1fr;gap:14px}" +
+      ".wb-ops-card{border:1px solid #d8e2da;border-radius:12px;background:#fff;padding:14px 16px;min-width:0}" +
+      ".wb-ops-h{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:650;color:#123c27}" +
+      ".wb-ops-h .x{margin-left:auto;font-size:11px;font-weight:400;color:#6b7a71}" +
+      ".wb-ops-cells{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}" +
+      ".wb-ops-cell{flex:1;min-width:86px;border:1px solid #e3ebe6;border-radius:10px;background:#fafcfb;" +
+      "padding:9px 12px;cursor:pointer;text-align:center;transition:all .15s}" +
+      ".wb-ops-cell:hover{border-color:var(--ds-brand,#0A7F4B);box-shadow:0 2px 10px color-mix(in srgb,var(--ds-brand,#0A7F4B) 12%,transparent)}" +
+      ".wb-ops-cell b{display:block;font-size:20px;line-height:1.15;color:#123c27}" +
+      ".wb-ops-cell span{font-size:10.5px;color:#6b7a71}" +
+      ".wb-ops-cell.hot b{color:#E84C3D}" +
+      ".wb-ops-list{margin-top:12px;border-top:1px dashed #e3ebe6;padding-top:8px}" +
+      ".wb-ops-item{display:flex;gap:8px;align-items:center;padding:6px 4px;border-radius:8px;cursor:pointer;" +
+      "font-size:12px;color:#374151}" +
+      ".wb-ops-item:hover{background:#f2faf5}" +
+      ".wb-ops-item .p{font-size:10px;font-weight:600;color:#E84C3D;min-width:26px}" +
+      ".wb-ops-item .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}" +
+      ".wb-ops-item .s{font-size:10px;color:#9ca3af}" +
+      ".wb-ops-empty{font-size:11.5px;color:#9ca3af;margin-top:10px}" +
+      ".wb-ops-tag{display:inline-block;font-size:10px;padding:1px 6px;border-radius:6px;background:#eef7f1;color:#0A7F4B}" +
+      "@media(max-width:980px){.wb-ops{grid-template-columns:1fr}}";
+    document.head.appendChild(os);
   }
 
   function esc(s) {
@@ -39,7 +69,7 @@
     if (!text) return "";
     return '<span class="wb-qm" data-tip="' + esc(text) + '">?</span>';
   }
-  function toneColor(t) { return t === "bad" ? RED : t === "warn" ? AMBER : G; }
+  function toneColor(t) { return t === "bad" ? RED : t === "warn" ? AMBER : brandColor(); }
 
   // ---------------- T4.3 值班卡（以人为中心的聚合入口） ----------------
   function dutyCell(label, v, mod, sub) {
@@ -140,7 +170,7 @@
 
   function healthHtml(h, F) {
     var dims = (h.dimensions || []).map(function (d) {
-      var col = n(d.score) >= 80 ? G : n(d.score) >= 65 ? AMBER : RED;
+      var col = n(d.score) >= 80 ? brandColor() : n(d.score) >= 65 ? AMBER : RED;
       return '<div class="wb-dim"><div class="wb-dim-top"><span class="wb-dim-name">' + esc(d.label) +
         '<span class="wb-dim-w">' + Math.round(n(d.weight) * 100) + '%</span></span>' +
         '<span class="wb-dim-score">' + d.score + '</span></div>' +
@@ -317,6 +347,69 @@
       '<div class="wb-fgrid">' + items + '</div></div>';
   }
 
+  // ---------------- R4 服务台 / 可靠性卡片 ----------------
+  function opsCell(label, v, url, hot) {
+    return '<button type="button" class="wb-ops-cell' + (hot && n(v) > 0 ? " hot" : "") +
+      '" data-url="' + esc(url) + '" title="点击进入处理">' +
+      "<b>" + esc(v == null ? 0 : v) + "</b><span>" + esc(label) + "</span></button>";
+  }
+  function itsmList(items) {
+    if (!items || !items.length) return '<div class="wb-ops-empty">暂无待处理工单</div>';
+    return '<div class="wb-ops-list">' + items.map(function (it) {
+      return '<div class="wb-ops-item" data-url="' + esc(it.url || "/itsm-console?tab=tickets&solo=ITSM") + '">' +
+        '<span class="p">' + esc(it.priority || "—") + '</span>' +
+        '<span class="t">' + esc(it.code || "") + " " + esc(it.title || "") + '</span>' +
+        '<span class="s">' + esc(it.sla === "breached" ? "SLA 超时" : it.sla === "at_risk" ? "SLA 风险" : "") + '</span></div>';
+    }).join("") + "</div>";
+  }
+  function sreList(kind, items) {
+    if (!items || !items.length) {
+      return '<div class="wb-ops-empty">' +
+        (kind === "p1" ? "当前无 P1 事故" : kind === "esc" ? "无待确认升级" : "无 SLO 风险") + "</div>";
+    }
+    return '<div class="wb-ops-list">' + items.map(function (it) {
+      if (kind === "p1") {
+        return '<div class="wb-ops-item" data-url="/sre-console?sec=escalation&solo=SRE">' +
+          '<span class="p">' + esc(it.severity || "P1") + '</span>' +
+          '<span class="t">' + esc(it.title || it.ref || "") + '</span>' +
+          '<span class="s">' + esc(it.service || "") + '</span></div>';
+      }
+      if (kind === "esc") {
+        return '<div class="wb-ops-item" data-url="/sre-console?sec=escalation&solo=SRE">' +
+          '<span class="p">' + (it.overdue ? "超时" : "第" + esc(it.step || 1) + "级") + '</span>' +
+          '<span class="t">' + esc(it.incident_ref || "") + '</span>' +
+          '<span class="s">' + esc(it.role || it.policy_name || "") + '</span></div>';
+      }
+      return '<div class="wb-ops-item" data-url="/sre-console?sec=slo&solo=SRE">' +
+        '<span class="p">' + esc((it.risk_slos || []).length) + '</span>' +
+        '<span class="t">' + esc(it.service || "") + " " + esc(it.name || "") + '</span>' +
+        '<span class="s">' + esc(it.owner || "") + '</span></div>';
+    }).join("") + "</div>";
+  }
+  function opsHtml(d) {
+    var i = d.itsm, s = d.sre;
+    if (!i && !s) return "";
+    i = i || {}; s = s || {};
+    return '<div class="wb-ops">' +
+      '<div class="wb-ops-card"><div class="wb-ops-h">🗂️ ITSM 服务台' +
+      '<span class="x">待办 / 积压 / SLA 风险 / 今日关闭</span></div>' +
+      '<div class="wb-ops-cells">' +
+      opsCell("我的待办", i.my_todo, "/itsm-console?tab=tickets&mine=1&solo=ITSM", true) +
+      opsCell("队列积压", i.queue_backlog, "/itsm-console?tab=queues&solo=ITSM", true) +
+      opsCell("SLA 风险", i.sla_risk, "/itsm-console?tab=tickets&overdue=1&solo=ITSM", true) +
+      opsCell("今日关闭", i.closed_today, "/itsm-console?tab=stats&solo=ITSM", false) +
+      "</div>" + itsmList(i.todo_items) + "</div>" +
+      '<div class="wb-ops-card"><div class="wb-ops-h">🛡️ SRE 可靠性' +
+      '<span class="x">左列事故，右侧升级与 SLO 风险</span></div>' +
+      '<div class="wb-ops-cells">' +
+      opsCell("P1 事故", s.p1_incidents, "/sre-console?sec=escalation&solo=SRE", true) +
+      opsCell("升级待确认", s.pending_escalations, "/sre-console?sec=escalation&solo=SRE", true) +
+      opsCell("SLO 风险", s.slo_risks, "/sre-console?sec=slo&solo=SRE", true) +
+      "</div>" +
+      sreList("p1", s.p1_items) + sreList("esc", s.escalation_items) +
+      sreList("slo", s.slo_items) + "</div></div>";
+  }
+
   // ---------------- 主渲染 ----------------
   function render(host, d, ctx) {
     lastCtx = ctx || {};
@@ -339,6 +432,7 @@
       '<button type="button" class="wb-btn" id="wbRefresh">刷新数据</button></div></div>' +
       '<div class="wb-kpis">' + (d.kpis || []).map(function (k) { return kpiHtml(k, F); }).join("") + '</div>' +
       dutyHtml(d.oncall) +
+      opsHtml(d) +
       '<div class="wb-row a">' + healthHtml(d.health || {}, F) + trendHtml(d.trend || {}, d.anomalies, d.analysis || {}, F) + '</div>' +
       '<div class="wb-sec-h"><h3>运行分析</h3><span>环比 · 异常 · 分布 · 相关性，全部结论可解释</span></div>' +
       '<div class="wb-analysis">' + analysisHtml(d, F) + '</div>' +
@@ -365,6 +459,11 @@
 
     // 导航：卡片 / KPI / 洞察 / 待办统一事件委托（用 onclick 赋值，避免刷新后重复绑定）
     host.onclick = function (e) {
+      var direct = e.target.closest ? e.target.closest("[data-url]") : null;
+      if (direct && direct.dataset.url) {
+        window.location.href = direct.dataset.url;
+        return;
+      }
       var el = e.target.closest ? e.target.closest("[data-mod]") : null;
       if (!el || !el.dataset.mod || !lastCtx.go) return;
       lastCtx.go(el.dataset.mod, el.dataset.sub);

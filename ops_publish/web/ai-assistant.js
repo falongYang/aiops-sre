@@ -30,14 +30,14 @@
       el = document.createElement("div"); el.id = "aiToast";
       el.style.cssText = "position:fixed;z-index:10020;left:50%;bottom:30px;transform:translateX(-50%);" +
         "max-width:420px;padding:8px 15px;border-radius:8px;font-size:12px;box-shadow:0 6px 22px rgba(0,50,25,.2);" +
-        "background:#edf8f1;color:#007a3c;border:1px solid #bfe3ce;transition:opacity .2s;opacity:0;" +
+        "background:var(--ds-brand-50,#EEF6F2);color:var(--ds-brand-600,#006A34);border:1px solid var(--ds-brand-200,#C0EDD6);transition:opacity .2s;opacity:0;" +
         "pointer-events:none";
       document.body.appendChild(el);
     }
     el.textContent = String(msg || "");
-    el.style.background = bad ? "#fdecec" : "#edf8f1";
-    el.style.color = bad ? "#c0392b" : "#007a3c";
-    el.style.borderColor = bad ? "#f3c1c1" : "#bfe3ce";
+    el.style.background = bad ? "#fdecec" : "var(--ds-brand-50,#EEF6F2)";
+    el.style.color = bad ? "#c0392b" : "var(--ds-brand-600,#006A34)";
+    el.style.borderColor = bad ? "#f3c1c1" : "var(--ds-brand-200,#C0EDD6)";
     el.style.opacity = "1";
     clearTimeout(el.__t);
     el.__t = setTimeout(function () { el.style.opacity = "0"; }, 2600);

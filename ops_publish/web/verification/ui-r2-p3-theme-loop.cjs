@@ -64,7 +64,7 @@ ok("ops-console.js / cmdb-console.js 主题切换联动 DS.emit", () => {
 ok("app.js applyTheme 切换后触发 DS.emit", () =>
   assert.match(appJs, /if\(window\.DS && DS\.emit\)\{ try\{ DS\.emit\(\); \}catch\(e\)\{\} \}/));
 ok("app.js applyTheme 仍向 iframe 广播 ops:theme（回归）", () =>
-  assert.match(appJs, /postMessage\(\{type:"ops:theme", theme:theme\}, "\*"\)/));
+  assert.match(appJs, /postMessage\(\{type:"ops:theme", theme, brand\}, "\*"\)/));
 ok("app.js 图表色板惰性化 getPalette()", () => {
   assert.match(appJs, /const getPalette = \(\) => \(window\.DS \? DS\.palette\(\)/);
   assert.match(appJs, /const PAL=getPalette\(\);/);

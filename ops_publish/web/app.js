@@ -2,8 +2,8 @@
 /* P2：图表色板经 ds-tokens.js 统一消费 --ds-* 令牌（缺脚本时回退原固定值）
  * P3：改为惰性求值（函数），主题切换后重新读取令牌，图表可跟随暗色重绘 */
 const getPalette = () => (window.DS ? DS.palette() :
-  ["#009B4D","#2EB872","#7FD1A6","#4A90D9","#FF9F40","#E84C3D","#F2C94C","#9B59B6","#1ABC9C","#34495E"]);
-const GREEN = "#009B4D";
+  ["#0A7F4B","#2AB381","#7FD1A6","#4A90D9","#FF9F40","#E84C3D","#F2C94C","#9B59B6","#1ABC9C","#34495E"]);
+const green = () => (window.DS ? (DS.get("brand") || "#0A7F4B") : "#0A7F4B");
 
 let ME = null;
 let CUR = {module:null, sub:null};
@@ -194,7 +194,7 @@ function bellToggle(){
   const top = window.__bellTop || [];
   let h = '<div style="display:flex;align-items:center;margin-bottom:6px">'+
     '<b style="flex:1;font-size:13px">📬 站内信</b>'+
-    '<a href="javascript:;" id="bellReadAll" style="color:#007a3c;margin-right:8px">全部已读</a>'+
+    '<a href="javascript:;" id="bellReadAll" style="color:var(--ds-brand-600,#006A34);margin-right:8px">全部已读</a>'+
     '<a href="javascript:;" id="bellSub" style="color:#4a90d9">订阅设置</a></div>';
   if(!top.length) h += '<div style="color:#889;padding:16px 0;text-align:center">暂无消息</div>';
   else h += top.map(m=>{
@@ -249,7 +249,7 @@ async function bellSubDialog(panel){
       '此处级别为站内信接收下限。</div>'+
     '<div style="margin-top:10px;text-align:right">'+
     '<button id="bellSubCancel" style="margin-right:6px;padding:4px 10px;border:1px solid #ccd;border-radius:6px;background:#fff;cursor:pointer">取消</button>'+
-    '<button id="bellSubSave" style="padding:4px 10px;border:1px solid #009B4D;border-radius:6px;background:#009B4D;color:#fff;cursor:pointer">保存</button></div>';
+    '<button id="bellSubSave" style="padding:4px 10px;border:1px solid var(--ds-brand,#0A7F4B);border-radius:6px;background:var(--ds-brand,#0A7F4B);color:var(--ds-on-brand,#000);cursor:pointer">保存</button></div>';
   document.body.appendChild(dlg);
   dlg.querySelector("#bellSubCancel").onclick = ()=>dlg.remove();
   dlg.querySelector("#bellSubSave").onclick = async ()=>{
@@ -272,14 +272,14 @@ function toast(msg, isError){
     el.id = "opsToast";
     el.style.cssText = "position:fixed;z-index:10001;left:50%;bottom:38px;transform:translateX(-50%);"+
       "max-width:520px;padding:9px 16px;border-radius:8px;font-size:12.5px;box-shadow:0 6px 24px rgba(0,50,25,.18);"+
-      "background:#edf8f1;color:#007a3c;border:1px solid #bfe3ce;transition:opacity .2s";
+      "background:var(--ds-brand-50,#EEF6F2);color:var(--ds-brand-600,#006A34);border:1px solid var(--ds-brand-200,#C0EDD6);transition:opacity .2s";
     document.body.appendChild(el);
     __toastEl = el;
   }
   el.textContent = String(msg || "");
-  el.style.background = isError ? "#fdecec" : "#edf8f1";
-  el.style.color = isError ? "#c0392b" : "#007a3c";
-  el.style.borderColor = isError ? "#f3c1c1" : "#bfe3ce";
+  el.style.background = isError ? "#fdecec" : "var(--ds-brand-50,#EEF6F2)";
+  el.style.color = isError ? "#c0392b" : "var(--ds-brand-600,#006A34)";
+  el.style.borderColor = isError ? "#f3c1c1" : "var(--ds-brand-200,#C0EDD6)";
   el.style.opacity = "1";
   clearTimeout(el.__timer);
   el.__timer = setTimeout(()=>{ el.style.opacity="0"; setTimeout(()=>{ if(el.parentNode) el.remove(); __toastEl=null; },220); }, 2600);
@@ -1202,7 +1202,7 @@ function renderCell(col, val, row){
     else if(typeof val==="string" && val.endsWith("%")) pct=parseFloat(val);
     else pct = parseFloat(val)||0;
     pct=Math.max(0,Math.min(100,pct));
-    const color = pct>=90?GREEN : pct>=75?"#FF9F40":"#E84C3D";
+    const color = pct>=90?green() : pct>=75?"#FF9F40":"#E84C3D";
     return `<span class="bar"><i style="width:${pct}%;background:${color}"></i></span> <span style="font-size:12px;color:var(--muted)">${pct.toFixed(0)}%</span>`;
   }
   return val;
@@ -1212,7 +1212,7 @@ const ACT_STYLES = {
   red:   "background:#fdecec;color:#c0392b;border:1px solid #f3c1c1",
   amber: "background:#fff3e6;color:#c9740b;border:1px solid #ffd9a8",
   blue:  "background:#eaf2fd;color:#2b6cb0;border:1px solid #c3d9f5",
-  green: "background:#e6f6ee;color:#007a3c;border:1px solid #a9ddc2",
+  green: "background:var(--ds-brand-50,#EEF6F2);color:var(--ds-brand-600,#006A34);border:1px solid var(--ds-brand-200,#C0EDD6)",
   gray:  "background:#f2f5f3;color:#5b6b62;border:1px solid #d9e2dc",
 };
 function renderActions(row){
@@ -1544,7 +1544,7 @@ function drawBar(ctx,W,H,ch){
     const x=padL + i*(cw/n) + (cw/n-bw)/2;
     const h=chh*(v/max);
     const y=padT+chh-h;
-    ctx.fillStyle=ch.colors&&ch.colors[i]?ch.colors[i]:GREEN;
+    ctx.fillStyle=ch.colors&&ch.colors[i]?ch.colors[i]:green();
     ctx.fillRect(x,y,bw,h);
     ctx.fillStyle="#333"; ctx.font="10px sans-serif";
     ctx.fillText(v, x+bw/2, y-4);
@@ -1585,12 +1585,12 @@ function drawLine(ctx,W,H,ch){
   const max=Math.max(1,...vals), min=Math.min(0,...vals);
   const padL=8,padB=30,padT=10,padR=8;
   const cw=W-padL-padR, chh=H-padB-padT;
-  ctx.strokeStyle=GREEN; ctx.lineWidth=2; ctx.beginPath();
+  ctx.strokeStyle=green(); ctx.lineWidth=2; ctx.beginPath();
   vals.forEach((v,i)=>{
     const x=padL + (vals.length<=1?cw/2:i*cw/(vals.length-1));
     const y=padT+chh-((v-min)/(max-min||1))*chh;
     if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
-    ctx.fillStyle=GREEN; ctx.arc(x,y,2.5,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle=green(); ctx.arc(x,y,2.5,0,Math.PI*2); ctx.fill();
   });
   ctx.stroke();
   ctx.fillStyle="#333"; ctx.font="10px sans-serif"; ctx.textAlign="center";

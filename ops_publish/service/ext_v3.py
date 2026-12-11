@@ -734,12 +734,37 @@ class V3Mixin(object):
             ev = self.repo._q("SELECT * FROM ext_alert_events WHERE tenant=? AND id=? LIMIT 1",
                               (tenant, aid))
             a = dict(ev[0]) if ev else {}
-            tk = self.tickets.create(tenant, "告警处置：" + str(a.get("title") or aid)[:60],
-                                     str(a.get("system") or ""), str(a.get("level") or "一般"),
-                                     user or "admin", aid)
-            tid = tk.get("id") if isinstance(tk, dict) else getattr(tk, "id", "")
+            tid = ""
+            code = priority = ""
+            itsm = getattr(self, "itsm", None)
+            if itsm is not None:
+                try:
+                    result = itsm.from_alert(tenant, user or "system", {
+                        "alert_id": aid,
+                        "title": "告警处置：" + str(a.get("title") or aid)[:60],
+                        "level": str(a.get("level") or "一般"),
+                        "system": str(a.get("system") or "-"),
+                        "impact_scope": str(a.get("system") or "告警影响面"),
+                        "description": str(a.get("message") or ""),
+                        "ci_id": a.get("ci_id") or "",
+                    })
+                    tid = result.get("ticket_id") or ""
+                    code = result.get("code") or ""
+                    priority = result.get("priority") or ""
+                    if not tid:
+                        raise ValueError("ITSM 未返回工单")
+                except Exception:
+                    # ITSM 不可用时保留旧工单路径，保证告警处置不中断
+                    tid, code, priority = "", "", ""
+            if tid:
+                extra = "已生成 ITSM 工单 %s（%s / %s）" % (tid, code, priority)
+            else:
+                tk = self.tickets.create(tenant, "告警处置：" + str(a.get("title") or aid)[:60],
+                                         str(a.get("system") or ""), str(a.get("level") or "一般"),
+                                         user or "admin", aid)
+                tid = tk.get("id") if isinstance(tk, dict) else getattr(tk, "id", "")
+                extra = "已生成工单 %s" % tid
             patch.update({"status": "assigned", "ticket_id": tid})
-            extra = "已生成工单 %s" % tid
         else:
             extra = "已添加备注"
         state = self.save_entity(tenant, "alert_state", patch, user)

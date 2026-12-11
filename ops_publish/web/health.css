@@ -1,11 +1,11 @@
 /* 业务系统健康度：与工作台 / 分析报表一致的绿白主题，黑色标题 */
-.hp-wrap{--hp-green:#009B4D;--hp-green2:#2EB872;--hp-l:#e8f6ee;--hp-line:#e2e9e5;
+.hp-wrap{--hp-green:var(--ds-brand);--hp-green2:var(--ds-brand-2);--hp-l:var(--ds-brand-50);--hp-line:#e2e9e5;
   --hp-muted:#6b7a72;--hp-amber:#e9871a;--hp-red:#d94b3d;color:#17211c;font-size:13px}
 .hp-wrap *{box-sizing:border-box}
 .hp-head{display:flex;align-items:flex-start;gap:14px;flex-wrap:wrap;margin:0 0 14px}
 .hp-head h2{font-size:20px;font-weight:800;color:#000;margin:0}
 .hp-head p{font-size:12px;color:var(--hp-muted);margin:5px 0 0;line-height:1.65;max-width:980px}
-.hp-badge{margin-left:auto;background:var(--hp-l);color:var(--hp-green);border:1px solid #bfe3cf;
+.hp-badge{margin-left:auto;background:var(--hp-l);color:var(--hp-green);border:1px solid var(--ds-brand-200,#C0EDD6);
   border-radius:20px;padding:5px 13px;font-size:12px;font-weight:700;white-space:nowrap}
 .hp-seg{display:inline-flex;background:#eef3f0;border:1px solid var(--hp-line);border-radius:9px;
   padding:3px;gap:2px;margin:0 0 14px}
@@ -17,9 +17,9 @@
 .hp-toolbar input,.hp-toolbar select{border:1px solid var(--hp-line);border-radius:7px;padding:6px 10px;
   font-size:12px;color:#000;background:#fff;min-width:110px}
 .hp-toolbar label{font-size:12px;color:var(--hp-muted);display:flex;align-items:center;gap:4px}
-.hp-btn{background:var(--hp-green);color:#fff;border:1px solid var(--hp-green);border-radius:7px;
+.hp-btn{background:var(--hp-green);color:var(--ds-on-brand,#000);border:1px solid var(--hp-green);border-radius:7px;
   padding:6px 14px;font-size:12px;font-weight:600;cursor:pointer}
-.hp-btn:hover{background:#008a44}
+.hp-btn:hover{background:var(--ds-brand-600)}
 .hp-btn.ghost{background:#fff;color:var(--hp-green)}
 .hp-mini{border:1px solid var(--hp-line);background:#fff;color:var(--hp-green);border-radius:6px;
   padding:3px 9px;font-size:12px;cursor:pointer;margin-right:5px}

@@ -36,7 +36,7 @@
       '.fe-fld input,.fe-fld select,.fe-fld textarea{border:1px solid #d6e2da;border-radius:8px;' +
       "padding:7px 10px;font-size:13px;background:#fff;color:inherit;width:100%;box-sizing:border-box}" +
       '.fe-fld input:focus,.fe-fld select:focus,.fe-fld textarea:focus{outline:none;' +
-      "border-color:#009B4D;box-shadow:0 0 0 2px rgba(0,155,77,.12)}" +
+      "border-color:var(--ds-brand,#0A7F4B);box-shadow:0 0 0 2px color-mix(in srgb, var(--ds-brand,#0A7F4B) 12%, transparent)}" +
       '.fe-bad input,.fe-bad select,.fe-bad textarea{border-color:#d94b3d}' +
       '.fe-fld input:disabled,.fe-fld select:disabled,.fe-fld textarea:disabled{background:#f2f5f3;' +
       "color:#80908a;cursor:not-allowed}" +

@@ -1,8 +1,8 @@
 :root { color-scheme: light; font: 16px/1.5 system-ui, sans-serif; color: #152c27; background: #eef3f1; }
-main { max-width: 920px; margin: 2rem auto; padding: 0 1rem; }
+main { max-width: none; margin: 2rem auto; padding: 0 var(--ds-content-pad-x, clamp(20px, 2.5vw, 44px)); }
 h1, h2 { margin: .3rem 0 .7rem; }
-section { background: white; margin: 1rem 0; padding: 1rem; border: 1px solid #cbdad4; border-radius: .6rem; }
-a { color: #126047; }
+section { background: white; max-width: var(--ds-form-max, 1200px); margin: 1rem auto; padding: 1rem; border: 1px solid #cbdad4; border-radius: .6rem; }
+a { color: var(--ds-brand-600, #006A34); }
 select, button { font: inherit; padding: .3rem .6rem; }
 li { overflow-wrap: anywhere; }
 form { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; margin: .75rem 0; }
@@ -17,7 +17,7 @@ article { border-bottom: 1px solid #cbdad4; padding: .5rem 0; }
 .muted { color: #50675e; }
 button, summary, select { min-height: 44px; }
 button:disabled { opacity: .55; cursor: wait; }
-:focus-visible { outline: 3px solid #126047; outline-offset: 3px; }
+:focus-visible { outline: 3px solid var(--ds-brand, #0A7F4B); outline-offset: 3px; }
 article, p { overflow-wrap: anywhere; }
 @media (max-width: 600px) {
   main { margin: 1rem auto; }

@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="/static/ops-ui.css">
 <style>
   :root{
-    --green:#009B4D; --green-2:#2EB872; --bg:#0e1b16; --bg-2:#13241d;
+    --green:var(--ds-brand,#0A7F4B); --green-2:var(--ds-brand-2,#2AB381); --bg:#0e1b16; --bg-2:#13241d;
     --panel:#16302a; --line:#23463c; --txt:#e8f3ee; --muted:#8fb3a6;
   }
   *{box-sizing:border-box;}
@@ -19,7 +19,7 @@
   .topbar h1{font-size:18px;margin:0;color:var(--green);letter-spacing:1px;white-space:nowrap;}
   .topbar .meta{color:var(--muted);font-size:12px;flex:1;text-align:right;}
   .topbar .ou-seg button{background:#0d1a15;}
-  .topbar .ou-seg button.on{background:var(--green);color:#fff;}
+  .topbar .ou-seg button.on{background:var(--green);color:var(--ds-on-brand,#000);}
   .topbar .ou-back{background:#0d1a15;border-color:var(--line);}
   .wrap{padding:18px;height:calc(100% - 60px);overflow:auto;
     background:repeating-linear-gradient(45deg,#0e1b16,#0e1b16 14px,#0f1d17 14px,#0f1d17 28px);}
@@ -40,7 +40,7 @@
   .err{color:#ff9b8a;padding:16px;}
   .hint{color:var(--muted);padding:14px;font-size:12px;}
   .badge{font-size:11px;padding:2px 8px;border-radius:10px;}
-  .b-pub{background:#0c3b25;color:#5fe0a0;border:1px solid #1f7d52;}
+  .b-pub{background:color-mix(in srgb, var(--green,#0A7F4B) 18%, #0e1b16);color:color-mix(in srgb, var(--green-2,#2AB381) 70%, #fff);border:1px solid color-mix(in srgb, var(--green,#0A7F4B) 42%, #0e1b16);}
   .b-draft{background:#33414b;color:#cdd7dd;}
   /* 表格行联动 */
   .linkbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px;
@@ -53,8 +53,8 @@
     color:var(--muted);border-radius:6px;padding:2px 8px;font-size:11px;}
   .linkbar .lb-clear:hover{color:var(--txt);border-color:var(--green);}
   tr.linkable{cursor:pointer;}
-  tr.linkable:hover{background:rgba(46,184,114,.18);}
-  tr.linked-active,tr.linked-active:hover{background:rgba(0,155,77,.32)!important;color:#fff;}
+  tr.linkable:hover{background:color-mix(in srgb, var(--green-2,#2AB381) 18%, transparent);}
+  tr.linked-active,tr.linked-active:hover{background:color-mix(in srgb, var(--green,#0A7F4B) 32%, transparent)!important;color:#fff;}
   @media(max-width:1100px){ .grid .panel{grid-column:span 12 !important;} }
 </style>
   <link rel="stylesheet" href="/static/design-tokens.css">
@@ -72,8 +72,10 @@
 <div class="wrap" id="wrap"><div class="empty">加载中…</div></div>
 
 <script src="/static/ops-ui.js"></script>
+<script src="/static/ds-tokens.js"></script>
 <script src="/static/screen-common.js"></script>
 <script>
+if(window.DS){DS.initBrand();DS.bindThemeBridge();}
 const SC=window.ScreenCommon, esc=SC.esc, api=SC.http;
 const id=new URLSearchParams(location.search).get("id");
 let CURRENT=null;

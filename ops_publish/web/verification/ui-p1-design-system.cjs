@@ -19,7 +19,7 @@ console.log("UI P1 · 设计系统底座验收");
 
 // 1. 权威 token 齐全且取值正确
 const REQUIRED = {
-  "--ds-brand": "#009B4D", "--ds-brand-600": "#007A3C", "--ds-brand-50": "#E6F6EE",
+  "--ds-brand": "#008844", "--ds-brand-600": "#006E38", "--ds-brand-50": "#EEF6F2",
   "--ds-ok": "#009B4D", "--ds-warn": "#E9871A", "--ds-danger": "#D94B3D", "--ds-info": "#3B7FD4",
   "--ds-ink": "#16241C", "--ds-muted": "#6B7A72", "--ds-line": "#E2E9E5",
   "--ds-bg": "#F4F7F5", "--ds-surface": "#FFFFFF",

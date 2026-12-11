@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="/static/console-ext.css">
 <style>
 :root{
-  --green:#009B4D; --green2:#2EB872; --green-l:#e8f6ee; --bg:#f4f7f5;
+  --green:var(--ds-brand); --green2:var(--ds-brand-2); --green-l:var(--ds-brand-50); --bg:var(--ds-bg);
   --panel:#fff; --line:#e2e9e5; --text:#17211c; --muted:#6b7a72;
   --amber:#e9871a; --red:#d94b3d; --blue:#3b7fd4; --shadow:0 1px 3px rgba(20,50,35,.07);
 }
@@ -36,23 +36,24 @@ nav .mains button.main{background:#f5f8f6;border:1px solid transparent;padding:7
   white-space:nowrap;font-family:inherit;transition:.15s}
 nav .mains button.main:hover{color:var(--green);background:var(--green-l)}
 nav .mains button.main.on{color:#fff;background:var(--green);border-color:var(--green);
-  box-shadow:0 3px 10px rgba(0,155,77,.22)}
+  box-shadow:0 3px 10px color-mix(in srgb,var(--ds-brand) 22%,transparent)}
 nav .subs{display:flex;gap:5px;flex-wrap:wrap;padding:8px 18px 10px;background:var(--ds-surface-2);
   border-top:1px solid var(--line)}
 nav .subs button{background:#fff;border:1px solid var(--line);padding:5px 11px;
   cursor:pointer;color:var(--muted);font-size:12px;font-weight:600;border-radius:7px;
   white-space:nowrap;font-family:inherit;transition:.15s}
-nav .subs button:hover{color:var(--green);border-color:#bfe3ce;background:var(--green-l)}
+nav .subs button:hover{color:var(--green);border-color:var(--ds-brand-200);background:var(--green-l)}
 nav .subs button.on{color:#fff;background:var(--green);border-color:var(--green);
-  box-shadow:0 2px 8px rgba(0,155,77,.2)}
+  box-shadow:0 2px 8px color-mix(in srgb,var(--ds-brand) 20%,transparent)}
 .qm{display:inline-block;min-width:14px;height:14px;line-height:14px;padding:0 3px;text-align:center;
   border-radius:50%;background:var(--green);color:#fff;font-size:10px;font-weight:700;cursor:help;
   margin-left:5px;vertical-align:middle;font-family:inherit}
-.qm:hover{background:#008a44}
-#glosstip{position:fixed;z-index:120;max-width:360px;background:#11271c;color:#eaf6ee;padding:10px 12px;
+.qm:hover{background:var(--ds-brand-600)}
+#glosstip{position:fixed;z-index:120;max-width:360px;background:var(--ds-ink);color:var(--ds-surface);padding:10px 12px;
   border-radius:8px;font-size:12px;line-height:1.65;white-space:pre-wrap;box-shadow:0 10px 30px rgba(0,0,0,.32);
   display:none;pointer-events:none}
 main{padding:16px 22px 50px}
+.oc-frame{width:100%;height:calc(100vh - 196px);min-height:720px;border:0;border-radius:10px;background:var(--ds-surface);display:block;box-shadow:var(--shadow)}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:11px;margin-bottom:15px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;box-shadow:var(--shadow)}
 .card .l{color:var(--muted);font-size:11px;margin-bottom:5px}
@@ -90,7 +91,7 @@ tr:hover td{background:var(--ds-surface-2)}
 .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;color:#4a5a52}
 .muted{color:var(--muted)}
 .tags{display:flex;gap:4px;flex-wrap:wrap}
-.tag{background:var(--green-l);color:#087a3d;border:1px solid #c9e9d7;border-radius:4px;padding:1px 6px;font-size:10.5px}
+.tag{background:var(--green-l);color:var(--ds-brand-700);border:1px solid var(--ds-brand-200);border-radius:4px;padding:1px 6px;font-size:10.5px}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:13px}
 .tree{display:grid;grid-template-columns:repeat(auto-fill,minmax(255px,1fr));gap:10px}
 .tbox{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:#fcfefd}
@@ -123,7 +124,7 @@ svg.linechart{background:#fbfdfc;border:1px solid var(--line);border-radius:8px;
 .mbox .body{padding:16px 18px;display:grid;grid-template-columns:1fr 1fr;gap:11px}
 .mbox .body .full{grid-column:1/-1}
 .mbox footer{padding:12px 18px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px}
-#toast{position:fixed;right:20px;bottom:20px;background:#123c27;color:#fff;padding:10px 16px;
+#toast{position:fixed;right:20px;bottom:20px;background:var(--ds-ink);color:#fff;padding:10px 16px;
   border-radius:8px;font-size:12px;box-shadow:0 8px 24px rgba(0,0,0,.2);display:none;z-index:80;max-width:420px}
 #toast.err{background:#9d2f24}
 .loading{padding:40px;text-align:center;color:var(--muted)}

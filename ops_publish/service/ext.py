@@ -63,6 +63,13 @@ class PlatformService(CoreMixin, AlertMixin, SysMixin, SREMixin, ConfigCenterMix
         self.tickets = TicketWorkflow(repo)
         self.last_tick = 0
         self.sre_pilot = Pilot(self)
+        # R4：ITSM 服务台与 SRE 可靠性扩展。局部导入避免与 Mixin 形成循环依赖。
+        from service.itsm import ItsmService
+        from service.sre_ext import SREExtService
+        self.itsm = ItsmService(repo, iam=iam, platform=self)
+        self.sre_ext = SREExtService(platform=self)
+        self.itsm.ensure()
+        self.sre_ext.ensure()
 
     # ==================== 后台周期任务 ====================
     def tick(self, force=False):
@@ -105,8 +112,18 @@ class PlatformService(CoreMixin, AlertMixin, SysMixin, SREMixin, ConfigCenterMix
             except Exception as e:
                 out.setdefault(tenant, {})["v4"] = {"error": str(e)[:120]}
         for tenant in self.repo.list_tenants():
-            self.sre_pilot.tick(tenant["id"])
-            self.sre_pilot.notifications.drain(tenant['id'],self.sre_pilot.clock(),'sre-scheduler')
+            tid = tenant["id"]
+            self.sre_pilot.tick(tid)
+            self.sre_pilot.notifications.drain(tid, self.sre_pilot.clock(), 'sre-scheduler')
+            # R4：SLA/自动关闭与多级升级调度；单租户失败不影响主循环
+            try:
+                out.setdefault(tid, {})["itsm"] = self.itsm.tick(tid)
+            except Exception as e:
+                out.setdefault(tid, {})["itsm"] = {"error": str(e)[:120]}
+            try:
+                out.setdefault(tid, {})["sre_ext"] = self.sre_ext.tick(tid)
+            except Exception as e:
+                out.setdefault(tid, {})["sre_ext"] = {"error": str(e)[:120]}
         return out
 
     # ==================== AI 配置 ====================
@@ -210,8 +227,68 @@ class PlatformService(CoreMixin, AlertMixin, SysMixin, SREMixin, ConfigCenterMix
             self.iam.audit(user, "ticket_from_alert", "id=%s" % t.id, module="ticket")
         return {"ok": True, "ticket": t.to_dict()}
 
+    # ==================== R4 工作台聚合 ====================
+    def itsm_workbench_block(self, tenant, user=""):
+        """ITSM 工作台块：我的待办 / 队列积压 / SLA 风险 / 今日关闭。"""
+        empty = {"my_todo": 0, "queue_backlog": 0, "sla_risk": 0,
+                 "closed_today": 0, "todo_items": []}
+        itsm = getattr(self, "itsm", None)
+        if itsm is None:
+            return empty
+        try:
+            who = user or "system"
+            meta = itsm.meta(tenant, who)
+            mine = itsm.my(tenant, who)
+            stats = itsm.stats(tenant, who)
+            queues = itsm.queues(tenant, who)
+            today = str(meta.get("now") or "")[:10]
+            closed_today = 0
+            if today:
+                rows = self.repo._q(
+                    "SELECT closed_at FROM itsm_tickets WHERE tenant=? AND status='closed'",
+                    (tenant,))
+                closed_today = sum(1 for row in rows
+                                   if str(row.get("closed_at") or "").startswith(today))
+            todo_items = [{
+                "id": item.get("id"), "code": item.get("code"),
+                "title": item.get("title"), "priority": item.get("priority"),
+                "sla": ((item.get("sla") or {}).get("resolve") or {}).get("state"),
+                "url": "/itsm-console?tab=tickets&ticket=%s&solo=ITSM" % (
+                    item.get("id") or ""),
+            } for item in (mine.get("todo") or [])[:5]]
+            return {
+                "my_todo": int((mine.get("counts") or {}).get("todo") or 0),
+                "queue_backlog": sum(int(q.get("open_count") or 0) for q in queues),
+                "sla_risk": int(stats.get("overdue") or 0),
+                "closed_today": closed_today,
+                "todo_items": todo_items,
+            }
+        except Exception:
+            return empty
+
+    def sre_workbench_block(self, tenant):
+        """SRE 工作台块：P1 事故 / 待确认升级 / SLO 风险。"""
+        empty = {"p1_incidents": 0, "pending_escalations": 0, "slo_risks": 0,
+                 "p1_items": [], "escalation_items": [], "slo_items": []}
+        ext = getattr(self, "sre_ext", None)
+        if ext is None:
+            return empty
+        try:
+            data = ext.workbench_cards(tenant)
+            summary = data.get("summary") or {}
+            return {
+                "p1_incidents": int(summary.get("p1_incidents") or 0),
+                "pending_escalations": int(summary.get("pending_escalations") or 0),
+                "slo_risks": int(summary.get("slo_risks") or 0),
+                "p1_items": list(data.get("p1_incidents") or [])[:5],
+                "escalation_items": list(data.get("pending_escalations") or [])[:5],
+                "slo_items": list(data.get("slo_risks") or [])[:5],
+            }
+        except Exception:
+            return empty
+
     # ==================== 统一工作台 ====================
-    def workbench(self, tenant):
+    def workbench(self, tenant, user=""):
         logs = self.log_stats(tenant)
         mt = self.metric_tree(tenant)
         events = self.alert_events(tenant, {"since": _now() - 24 * 3600})
@@ -265,7 +342,18 @@ class PlatformService(CoreMixin, AlertMixin, SysMixin, SREMixin, ConfigCenterMix
             "recent_activity": audits,
             "ai_status": "已接入" if (self.llm and self.llm.available()) else "离线降级",
             "capabilities": self.overview(tenant)["capabilities"],
+            "itsm": self.itsm_workbench_block(tenant, user),
+            "sre": self.sre_workbench_block(tenant),
         }
+
+    def workbench_v2(self, tenant, days=None, force=False, username=None):
+        """在既有工作台聚合上追加 ITSM 与 SRE 扩展卡片，不改原契约。"""
+        data = super().workbench_v2(tenant, days=days, force=force,
+                                    username=username)
+        if isinstance(data, dict):
+            data["itsm"] = self.itsm_workbench_block(tenant, username or "")
+            data["sre"] = self.sre_workbench_block(tenant)
+        return data
 
     # ==================== 概览 ====================
     def overview(self, tenant):
@@ -299,10 +387,37 @@ class PlatformService(CoreMixin, AlertMixin, SysMixin, SREMixin, ConfigCenterMix
                 {"name": "事故管理", "status": "可用"},
             ]}
 
+    # ==================== R4 分派辅助 ====================
+    @staticmethod
+    def _query_payload(qs):
+        out = {}
+        for key, value in dict(qs or {}).items():
+            out[key] = value[0] if isinstance(value, (list, tuple)) and value else value
+        return out
+
+    def _itsm_dispatch(self, method, path, payload, tenant, user):
+        from service.itsm import ItsmError
+        action = path.split("?", 1)[0][len("/api/ext/itsm/"):].strip("/")
+        try:
+            return 200, self.itsm.handle(method, action, tenant, user, payload)
+        except ItsmError as exc:
+            return exc.status, {"error": str(exc), "code": exc.code}
+
+    def _sre_route(self, path):
+        route = path[len("/api/ext/sre/"):].split("?", 1)[0].strip("/")
+        return route
+
     # ==================== GET ====================
     def api_get(self, path, qs, session):
         tenant, user = session["tenant"], session["user"]
         g = lambda k, d="": _q(qs, k, d)
+        if path.startswith("/api/ext/itsm/"):
+            return self._itsm_dispatch("GET", path, self._query_payload(qs),
+                                       tenant, user)
+        if path.startswith("/api/ext/sre/"):
+            from service.sre_ext import GET_ROUTES
+            if self._sre_route(path) in GET_ROUTES:
+                return self.sre_ext.api_get(tenant, path, self._query_payload(qs))
         if path.startswith(SRE_PILOT_PREFIX):
             # Stage 31-39: forward only non-empty extra keys so a blank query
             # param never reaches a strict identifier/int validator (missing
@@ -472,7 +587,7 @@ class PlatformService(CoreMixin, AlertMixin, SysMixin, SREMixin, ConfigCenterMix
             return 200, self.ai_usage(tenant, days=int(_num(g("days"), 7) or 7),
                                       limit=int(_num(g("limit"), 20) or 20))
         if path == "/api/ext/workbench":
-            return 200, {"workbench": self.workbench(tenant)}
+            return 200, {"workbench": self.workbench(tenant, user)}
         if path == "/api/ext/workbench/v2":
             return 200, self.workbench_v2(tenant, days=int(_num(g("days"), 14)),
                                           force=g("force") == "1", username=user)
@@ -665,6 +780,12 @@ class PlatformService(CoreMixin, AlertMixin, SysMixin, SREMixin, ConfigCenterMix
         p = p or {}
         if path.startswith(SRE_PILOT_PREFIX):
             return 200, self.sre_pilot.handle("POST", path[len(SRE_PILOT_PREFIX):], tenant, user, p)
+        if path.startswith("/api/ext/itsm/"):
+            return self._itsm_dispatch("POST", path, p, tenant, user)
+        if path.startswith("/api/ext/sre/"):
+            from service.sre_ext import POST_ROUTES
+            if self._sre_route(path) in POST_ROUTES:
+                return self.sre_ext.api_post(tenant, user, path, p)
         if path in ("/api/ext/entity", "/api/ext/entity/delete"):
             if str(p.get("kind", "")).strip().startswith("pilot_") or str(p.get("id", "")).strip().startswith("pilot-"):
                 raise ValueError("请使用 SRE 专用 API")

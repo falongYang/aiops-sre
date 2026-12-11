@@ -11,7 +11,7 @@
 <style>
   .ai-section{margin:16px 0;background:#fff;border:1px solid #e6ecf2;border-radius:10px;overflow:hidden}
   .ai-sec-hd{display:flex;align-items:center;gap:10px;padding:13px 18px;border-bottom:1px solid #f0f3f7}
-  .ai-sec-hd .dot{width:9px;height:9px;border-radius:50%;background:#00a05a}
+  .ai-sec-hd .dot{width:9px;height:9px;border-radius:50%;background:var(--ds-brand,#0A7F4B)}
   .ai-sec-hd h2{font-size:15px;margin:0;color:#14202e}
   .ai-sec-hd .sub{font-size:12px;color:#8a97a8;margin-left:auto}
   .ai-sec-bd{padding:16px 18px}
@@ -45,13 +45,13 @@
   table.ai-tbl tr.click:hover td{background:#eef7f1}
   .tpl-cell{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;color:#2b3a4a;word-break:break-all}
   .findings li,.sug li{margin:6px 0;line-height:1.6}
-  .rc-box{background:#f6fbf9;border-left:3px solid #00a05a;padding:10px 14px;border-radius:0 8px 8px 0;font-size:14px;line-height:1.7;color:#1f2d3a}
+  .rc-box{background:var(--ds-brand-50,#EEF6F2);border-left:3px solid var(--ds-brand,#0A7F4B);padding:10px 14px;border-radius:0 8px 8px 0;font-size:14px;line-height:1.7;color:#1f2d3a}
   .ask-wrap{display:flex;flex-direction:column;gap:10px}
   .ask-row{display:flex;gap:8px}
   .ask-row input{flex:1}
   .ask-msg{padding:10px 14px;border-radius:9px;font-size:13.5px;line-height:1.7}
   .ask-msg.q{background:#eaf6ff;align-self:flex-end;max-width:85%}
-  .ask-msg.a{background:#f6fbf9;border:1px solid #e6f0ea;align-self:flex-start;max-width:92%}
+  .ask-msg.a{background:var(--ds-brand-50,#EEF6F2);border:1px solid var(--ds-brand-200,#C0EDD6);align-self:flex-start;max-width:92%}
   .ask-msg .meta{font-size:11px;color:#8a97a8;margin-top:4px}
   .muted{color:#8a97a8;font-size:12px}
   .err{color:#cf1322;font-size:13px;padding:8px 0}
@@ -281,7 +281,7 @@
         xAxis:{type:"category",data:labels,axisLabel:{rotate:38,fontSize:10}},
         yAxis:{type:"value"},
         series:[
-          {name:"日志总量",type:"line",smooth:true,data:totals,itemStyle:{color:"#00a05a"},areaStyle:{opacity:.08}},
+          {name:"日志总量",type:"line",smooth:true,data:totals,itemStyle:{color:(window.DS&&DS.get("brand"))||"#0A7F4B"},areaStyle:{opacity:.08}},
           {name:"错误量",type:"line",smooth:true,data:errs,itemStyle:{color:"#ff7a45"},
            markPoint:{symbolSize:46,data:mark,label:{formatter:"Z{value}",fontSize:10,color:"#fff"}}}
         ]

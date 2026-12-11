@@ -34,8 +34,8 @@ ok("ds-tokens.js 暴露全局 DS", () => {
   for (const m of ["get", "palette", "onChange", "emit"]) assert.equal(typeof w.DS[m], "function");
 });
 ok("DS.get 无 CSS 时回退内置兜底", () => {
-  assert.equal(w.DS.get("brand"), "#009B4D");
-  assert.equal(w.DS.get("brand-2"), "#2EB872");
+  assert.equal(w.DS.get("brand"), "#008844");
+  assert.equal(w.DS.get("brand-2"), "#2AB381");
   assert.equal(w.DS.get("warn"), "#E9871A");
   assert.equal(w.DS.get("danger"), "#D94B3D");
   assert.equal(w.DS.get("info"), "#3B7FD4");
@@ -49,7 +49,7 @@ ok("DS.palette(n) 截断且首色跟随 brand", () => {
   const p = w.DS.palette(3);
   assert.equal(p.length, 3);
   assert.equal(p[0], "#ABCDEF");            // 跟随运行时令牌
-  assert.equal(p[1], "#2EB872");            // brand-2 兜底
+  assert.equal(p[1], "#2AB381");            // brand-2 兜底
 });
 ok("DS.palette() 默认 10 色", () => assert.equal(w.DS.palette().length, 10));
 ok("DS.onChange 注册 + DS.emit 触发回调", () => {
@@ -69,8 +69,8 @@ ok("DS.emit 单回调抛错不阻断后续", () => {
 });
 
 /* ---------- 2. design-system.css 次色令牌 ---------- */
-ok("design-system.css 定义 --ds-brand-2: #2EB872", () =>
-  assert.match(dsCss, /--ds-brand-2:\s*#2EB872/));
+ok("design-system.css 定义 --ds-brand-2: #2AB381", () =>
+  assert.match(dsCss, /--ds-brand-2:\s*#2AB381/));
 
 /* ---------- 3. 六处 JS 色板消费 DS ---------- */
 ok("app.js 图表色板消费 DS.palette（P3 演进为惰性 getPalette）", () =>
