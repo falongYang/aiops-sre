@@ -59,7 +59,7 @@ sync_src() {
   if [ ! -d "$SRC" ]; then err "源码目录不存在: $SRC"; exit 1; fi
   mkdir -p "$DST"
   if command -v rsync >/dev/null 2>&1; then
-    rsync -a --delete --exclude='/data/' --exclude='/logs/' --exclude='/start.sh' --exclude='__pycache__' --exclude='*.pyc' \
+    rsync -a --delete --exclude='/data/' --exclude='/var/' --exclude='/logs/' --exclude='/start.sh' --exclude='__pycache__' --exclude='*.pyc' \
       --exclude='docker-compose.yml' --exclude='docker-compose.dataflow.yml' --exclude='Dockerfile' \
       --exclude='.ops.*' --exclude='*.genie' \
       "$SRC/" "$DST/"
