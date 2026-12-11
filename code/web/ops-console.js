@@ -368,7 +368,11 @@
     { k: "notify-channels", m: "通知工单", t: "通知渠道" },
     { k: "notify-subs", m: "通知工单", t: "通知订阅与路由" },
     { k: "notify-records", m: "通知工单", t: "通知记录" },
-    { k: "ticket-list", m: "通知工单", t: "处置工单" },
+    { k: "ticket-list", m: "通知工单", t: "告警工单（旧）" },
+    { k: "itsm-tickets", m: "ITSM 服务台", t: "工单列表", src: "/itsm-console?tab=tickets&solo=ITSM" },
+    { k: "itsm-board", m: "ITSM 服务台", t: "工单看板", src: "/itsm-console?tab=board&solo=ITSM" },
+    { k: "itsm-queues", m: "ITSM 服务台", t: "队列与 SLA", src: "/itsm-console?tab=queues&solo=ITSM" },
+    { k: "itsm-stats", m: "ITSM 服务台", t: "服务统计", src: "/itsm-console?tab=stats&solo=ITSM" },
     { k: "sre-slo", m: "SRE", t: "SLO / 错误预算" },
     { k: "sre-reliability", m: "SRE", t: "可靠性指标" },
     { k: "sre-dora", m: "SRE", t: "DORA 交付效能" },
@@ -380,6 +384,7 @@
     { k: "sre-postmortems", m: "SRE", t: "事故复盘" },
     { k: "sre-deployments", m: "SRE", t: "部署与变更" },
     { k: "sre-config", m: "SRE", t: "SRE 算法参数" },
+    { k: "sre-service", m: "SRE", t: "SRE 服务与策略", src: "/sre-console?sec=matrix&solo=SRE" },
     { k: "sre-glossary", m: "平台字典", t: "平台术语字典" },
     { k: "config-center", m: "配置中心", t: "配置对象管理" }
   ].concat((window.CX && window.CX.tabs) || []);
@@ -895,10 +900,6 @@
     var d = await api(P + "ticket/list");
     var ts = d.tickets || [];
     var rowsHtml = ts.map(function (t, i) {
-      var nextBtns = (t.next || []).map(function (n) {
-        return '<button class="mini" data-act="trans" data-id="' + esc(t.id) +
-          '" data-to="' + esc(n) + '">→' + esc(n) + "</button>";
-      }).join(" ");
       // T4.1：来源告警回链 —— 告警派生工单一键回到告警处置台（保留上下文）
       var bellIco = (window.DS && DS.icon) ? DS.icon("alert", 12) : "🔔 ";
       var srcBtn = t.alert_id
@@ -907,7 +908,7 @@
         : '<span class="muted">—</span>';
       return "<tr><td>" + esc(t.id) + "</td><td>" + esc(t.title) + "</td><td>" + esc(t.system) +
         "</td><td>" + badge(t.level) + "</td><td>" + esc(t.owner) +
-        '</td><td style="min-width:210px"><div id="tkFlow' + i + '"></div></td><td>' + srcBtn + " " + nextBtns + "</td></tr>";
+        '</td><td style="min-width:210px"><div id="tkFlow' + i + '"></div></td><td>' + srcBtn + "</td></tr>";
     }).join("");
     var body = ts.length ?
       ('<div class="scroll"><table><thead><tr><th>工单号</th><th>标题</th><th>系统</th>' +
@@ -917,16 +918,9 @@
       ["待处理/处理中", ts.filter(function (t) {
         return t.status == "待处理" || t.status == "处理中";
       }).length, "张"]]) +
-      panel("处置工单", "由告警/影响面派生或手动创建的处置工单，具备受控状态机（待处理→处理中→已恢复/已关闭）。",
-        body + '<div class="row" style="margin-top:10px">' +
-        '<button class="btn ghost" data-act="fromAlert">从最近告警生成工单</button></div>') +
-      panel("手动创建工单", "",
-        '<div class="row">' +
-        '<label class="f">标题<input id="tTitle" placeholder="如 核心交易系统接口超时处置"></label>' +
-        '<label class="f">系统<input id="tSys" placeholder="如 核心交易系统"></label>' +
-        '<label class="f">级别<select id="tLv"><option>严重</option><option>紧急</option><option>一般</option><option>提示</option></select></label>' +
-        '<label class="f">负责人<input id="tOwner" placeholder="如 张工"></label>' +
-        '<button class="btn" data-act="create">创建工单</button><span id="tMsg" class="muted"></span></div>');
+      panel("告警工单（旧）",
+        "只读归档视图：该页保留历史告警派生工单与状态追溯，不再提供新建与流转。请使用「ITSM 服务台」处理事件 / 请求 / 变更 / 问题工单。",
+        body);
     // T4.1：状态机节点条（当前节点及之前高亮，小尺寸嵌入行内）
     if (window.WZ) {
       ts.forEach(function (t, i) {
@@ -935,15 +929,6 @@
       });
     }
     bindActs(el, {
-      create: async function () {
-        await api(P + "ticket/create", { body: { title: $("tTitle").value, system: $("tSys").value,
-          level: $("tLv").value, owner: $("tOwner").value } });
-        toast("工单已创建"); render();
-      },
-      trans: async function (ds, b) {
-        await api(P + "ticket/transition", { body: { id: b.dataset.id, to: b.dataset.to } });
-        toast("状态已更新"); render();
-      },
       gotoAlert: function (ds, b) {
         // 经门户 ops:navigate 桥：回到告警处置台并带上告警 id 上下文
         var payload = { type: "ops:navigate", src: location.pathname,
@@ -952,14 +937,6 @@
         try { window.parent.postMessage(payload, "*"); }
         catch (ex) { toast("回链失败：" + ex.message, true); }
         if (window.self === window.top) toast("独立窗口模式：请从门户内打开以回链来源告警");
-      },
-      fromAlert: async function () {
-        var evs = await api(P + "alert/events?limit=5");
-        var top = (evs.events || [])[0];
-        if (!top) { toast("暂无告警可生成工单", true); return; }
-        var r = await api(P + "ticket/from_alert", { body: { title: "告警处置：" + top.title,
-          system: top.system, level: top.level, alert_id: top.id } });
-        toast("已生成工单 " + (r.ticket && r.ticket.id)); render();
       }
     });
   };
@@ -1611,7 +1588,7 @@
             Object.keys(d.tree[dom]).map(function (cat) {
               return '<div style="margin:7px 0 2px;color:#43544b">' + esc(cat) + "：</div><div class=\"tags\">" +
                 d.tree[dom][cat].map(function (m) {
-                  return '<span class="tag"' + (m.golden ? ' style="border-color:#009B4D;font-weight:700"' : "") +
+                  return '<span class="tag"' + (m.golden ? ' style="border-color:var(--ds-brand);font-weight:700"' : "") +
                     ' title="' + esc(m.desc) + '">' + esc(m.name) + " (" + esc(m.unit) + ")" +
                     (m.golden ? " ★" : "") + "</span>";
                 }).join("") + "</div>";
@@ -1665,7 +1642,7 @@
           ["latest", "最新", function (r) { return r.stats.latest; }],
           ["change", "环比", function (r) {
             var v = r.stats.change;
-            return '<span style="color:' + (v > 0 ? "#d94b3d" : "#009B4D") + '">' + (v > 0 ? "+" : "") + v + "%</span>";
+            return '<span style="color:' + (v > 0 ? "var(--ds-danger)" : "var(--ds-brand)") + '">' + (v > 0 ? "+" : "") + v + "%</span>";
           }], ["count", "点数", function (r) { return r.stats.count; }]], d.series));
     $("mqHours").value = c.hours;
     bindActs(el, { query: function () {
@@ -1687,7 +1664,7 @@
       return '<div class="tbox"><b>' + esc(s.metric) + '</b> <span class="muted">' + esc(s.object) +
         " · " + esc(s.unit) + "</span>" +
         '<svg class="linechart" viewBox="0 0 ' + W + ' ' + H + '" height="120" preserveAspectRatio="none">' +
-        '<polyline fill="none" stroke="#009B4D" stroke-width="2" points="' + pts + '"/></svg>' +
+        '<polyline fill="none" style="stroke:var(--ds-brand)" stroke-width="2" points="' + pts + '"/></svg>' +
         '<div class="muted">最新 ' + s.stats.latest + " " + esc(s.unit) +
         "　均值 " + s.stats.avg + "　P95 " + s.stats.p95 + "</div></div>";
     }).join("") + "</div>";
@@ -2363,8 +2340,14 @@
   }
   async function render() {
     var el = $("main");
+    var def = TABS.filter(function (t) { return t.k === STATE.tab; })[0];
     loading(el);
     try {
+      if (def && def.src) {
+        el.innerHTML = '<iframe class="oc-frame" title="' + esc(def.t) + '" src="' +
+          esc(def.src) + '" loading="lazy"></iframe>';
+        return;
+      }
       if (CRUD[STATE.tab]) await renderCrud(STATE.tab, el);
       else if (R[STATE.tab]) await R[STATE.tab](el);
       else if (CX_PAGES[STATE.tab]) await CX_PAGES[STATE.tab](el);
@@ -2385,6 +2368,13 @@
       var shsub = document.querySelector("header .sub");
       if (shsub) shsub.textContent = "用户 · 角色 · 功能权限 · 数据权限 · 机构 · 租户 · 参数 · 审计 · 会话　|　所有配置与门户实时联动";
       document.title = "系统管理 · 智能运维监控平台";
+    }
+    if (soloMain() === "ITSM") {
+      var ih1 = document.querySelector("header h1");
+      if (ih1) ih1.textContent = "ITSM 服务台";
+      var ihsub = document.querySelector("header .sub");
+      if (ihsub) ihsub.textContent = "工单列表 · 看板 · 队列与 SLA · 服务统计　|　事件 / 请求 / 变更 / 问题统一闭环";
+      document.title = "ITSM 服务台 · 智能运维监控平台";
     }
     if (soloMain() === "任务") {
       var th1 = document.querySelector("header h1");

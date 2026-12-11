@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>只读分享 · 智能运维监控平台</title>
 <style>
-:root{--gd:#009B4D;--line:#e2eae5;--muted:#7a8a80;--bg:#f4f8f5}
+:root{--gd:var(--ds-brand,#0A7F4B);--line:#e2eae5;--muted:#7a8a80;--bg:#f4f8f5}
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:#22302a;padding:28px}
-.wrap{max-width:1080px;margin:0 auto}
+.wrap{max-width:min(1440px,100%);margin:0 auto}
 .head{display:flex;align-items:center;gap:10px;margin-bottom:6px}
-.badge{background:#e6f6ee;color:#007a3c;border:1px solid #a9ddc2;border-radius:20px;padding:2px 10px;font-size:11px;white-space:nowrap}
+.badge{background:var(--ds-brand-50,#EEF6F2);color:var(--ds-brand-600,#006A34);border:1px solid var(--ds-brand-200,#C0EDD6);border-radius:20px;padding:2px 10px;font-size:11px;white-space:nowrap}
 h1{font-size:19px}
 .meta{color:var(--muted);font-size:12px;margin-bottom:20px;line-height:1.6}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:18px}
@@ -23,7 +23,7 @@ h1{font-size:19px}
 table{width:100%;border-collapse:collapse;font-size:12.5px;table-layout:fixed}
 th,td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 th{color:var(--muted);font-weight:600;background:#f7faf8}
-tr:hover td{background:#f6fbf8}
+tr:hover td{background:var(--ds-brand-50,#EEF6F2)}
 .chart{width:100%;height:190px}
 .footer{color:var(--muted);font-size:11px;text-align:center;margin-top:24px;line-height:1.7}
 .empty{padding:40px;text-align:center;color:var(--muted)}
@@ -34,7 +34,9 @@ tr:hover td{background:#f6fbf8}
 <body>
 <div class="wrap" id="root"><div class="empty">正在加载分享内容…</div></div>
 
+<script src="/static/ds-tokens.js"></script>
 <script>
+if(window.DS)DS.initBrand();
 var TOKEN = new URLSearchParams(location.search).get("token") || "";
 function esc(s){ var d=document.createElement("div"); d.textContent=(s==null?"":String(s)); return d.innerHTML; }
 
@@ -56,7 +58,7 @@ function svgChart(chart){
     var y=P+h-(v-min)/(max-min)*h;
     return [x,y];
   });
-  var gd="#009B4D";
+  var gd=(window.DS&&DS.get("brand"))||"#0A7F4B";
   var g='<svg class="chart" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" style="width:100%;height:190px">';
   [0,.25,.5,.75,1].forEach(function(t){
     var y=P+h*t;
@@ -88,7 +90,7 @@ function svgChart(chart){
 
 function pieChart(chart){
   var labels=chart.labels||[], values=(chart.values||[]).map(function(v){return parseFloat(v)||0;});
-  var colors=chart.colors||["#009B4D","#2EB872","#7FD1A6","#4A90D9","#FF9F40"];
+  var colors=chart.colors||[(window.DS&&DS.get("brand"))||"#0A7F4B",(window.DS&&DS.get("brand-2"))||"#2AB381","#7FD1A6","#4A90D9","#FF9F40"];
   var total=values.reduce(function(a,b){return a+b;},0);
   if(!total) return "";
   var cx=95, cy=95, r=70, ang=-Math.PI/2, g='<svg class="chart" viewBox="0 0 1000 190" style="width:100%;height:190px">';
@@ -142,7 +144,7 @@ function render(v, info){
       }).join("")+"</tbody></table></div>";
   });
   h+='<div class="footer">智能运维监控平台 · 只读分享（令牌鉴权，过期或吊销后自动失效）<br>'+
-    '<a href="/" style="color:#007a3c">前往平台登录 →</a></div>';
+    '<a href="/" style="color:var(--ds-brand-600,#006A34)">前往平台登录 →</a></div>';
   document.getElementById("root").innerHTML=h;
   document.title=(info.title||"只读分享")+" · 智能运维监控平台";
 }
@@ -154,7 +156,7 @@ async function boot(){
     var d=await r.json();
     if(!r.ok || !d.ok){
       document.getElementById("root").innerHTML='<div class="empty">🔗 '+esc(d.error||"分享不可用")+
-        '<br><br><a href="/" style="color:#007a3c">前往平台登录 →</a></div>';
+        '<br><br><a href="/" style="color:var(--ds-brand-600,#006A34)">前往平台登录 →</a></div>';
       return;
     }
     render(d.view||{}, d);

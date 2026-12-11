@@ -4,20 +4,31 @@
 (function (global) {
   "use strict";
 
+  /* R4.1：品牌色经 ds-tokens.js 统一消费（缺脚本时回退安全企业绿） */
+  var BRAND = (global.DS && global.DS.get("brand")) || "#0A7F4B";
+  var BRAND2 = (global.DS && global.DS.get("brand-2")) || "#2AB381";
+  function _rgba(hex, a) {
+    var h = String(hex || "").replace("#", "");
+    if (!/^[0-9a-f]{6}$/i.test(h)) return hex;
+    var n = parseInt(h, 16);
+    return "rgba(" + (n >> 16 & 255) + "," + (n >> 8 & 255) + "," + (n & 255) + "," + a + ")";
+  }
+
   /* T2.4 面板下钻按钮样式：设计器与查看页共用，避免两份 <style> 漂移 */
   if (!document.getElementById("sc-drill-style")) {
     var st = document.createElement("style");
     st.id = "sc-drill-style";
-    st.textContent = ".panel-drill{cursor:pointer;border:1px solid rgba(46,184,114,.45);" +
-      "background:rgba(0,155,77,.14);color:#2EB872;border-radius:6px;" +
+    st.textContent = ".panel-drill{cursor:pointer;border:1px solid color-mix(in srgb, var(--ds-brand-2,#2AB381) 45%, transparent);" +
+      "background:color-mix(in srgb, var(--ds-brand,#0A7F4B) 14%, transparent);color:var(--ds-brand-2,#2AB381);border-radius:6px;" +
       "font-size:12px;line-height:1;padding:3px 6px;margin-left:6px;vertical-align:middle}" +
-      ".panel-drill:hover{background:rgba(0,155,77,.3);color:#7FD1A6}";
+      ".panel-drill:hover{background:color-mix(in srgb, var(--ds-brand,#0A7F4B) 30%, transparent);" +
+      "color:color-mix(in srgb, var(--ds-brand-2,#2AB381) 70%, #fff)}";
     document.head.appendChild(st);
   }
 
-  var PALETTE = ["#009B4D", "#2EB872", "#7FD1A6", "#4A90D9", "#FF9F40",
+  var PALETTE = [BRAND, BRAND2, "#7FD1A6", "#4A90D9", "#FF9F40",
     "#E84C3D", "#F2C94C", "#9B59B6", "#1ABC9C", "#34495E"];
-  var GREEN = "#009B4D";
+  var GREEN = BRAND;
   /* 表格中可作为「系统名」的列，按优先级匹配（name 兜底，避免把任务名当系统名） */
   var SYS_KEYS = ["system", "sys_name", "name"];
 
@@ -435,7 +446,7 @@
         type: "line", smooth: true, symbol: "circle", symbolSize: 5, data: vals,
         lineStyle: { width: 2.4, color: GREEN }, itemStyle: { color: GREEN },
         areaStyle: { color: new echarts.graphic.LinearGradient(0, 0, 0, 1,
-          [{ offset: 0, color: "rgba(46,184,114,.35)" }, { offset: 1, color: "rgba(46,184,114,0)" }]) }
+          [{ offset: 0, color: _rgba(BRAND2, .35) }, { offset: 1, color: _rgba(BRAND2, 0) }]) }
       }];
     } else {
       opt.xAxis = { type: "category", data: labels,
@@ -448,7 +459,7 @@
         type: "bar", data: vals, barMaxWidth: 26,
         itemStyle: { borderRadius: [4, 4, 0, 0],
           color: new echarts.graphic.LinearGradient(0, 0, 0, 1,
-            [{ offset: 0, color: "#19c37d" }, { offset: 1, color: "#009B4D" }]) },
+            [{ offset: 0, color: BRAND2 }, { offset: 1, color: BRAND }]) },
         label: { show: true, position: "top", color: "#eafff5", fontSize: 11 }
       }];
     }
@@ -477,7 +488,7 @@
       if (sub === "alert_heat") {
         opt = {
           backgroundColor: "transparent", tooltip: {},
-          visualMap: { show: false, max: data.max, inRange: { color: ["#0a3a4d", "#19c37d", "#ffb23e", "#ff5d6c"] } },
+          visualMap: { show: false, max: data.max, inRange: { color: ["#0a3a4d", BRAND2, "#ffb23e", "#ff5d6c"] } },
           xAxis3D: axisCommon({ data: data.systems, name: "系统" }),
           yAxis3D: axisCommon({ data: data.hours, name: "时段" }),
           zAxis3D: { type: "value", name: "告警数", axisLabel: { color: dimColor, fontSize: 9 }, nameTextStyle: { color: dimColor, fontSize: 10 } },
@@ -493,7 +504,7 @@
       } else if (sub === "alert_level_cube") {
         opt = {
           backgroundColor: "transparent", tooltip: {},
-          visualMap: { show: false, max: data.max, inRange: { color: ["#0a3a4d", "#2EB872", "#F2C94C", "#E84C3D"] } },
+          visualMap: { show: false, max: data.max, inRange: { color: ["#0a3a4d", BRAND2, "#F2C94C", "#E84C3D"] } },
           xAxis3D: axisCommon({ data: data.depts, name: "部门" }),
           yAxis3D: axisCommon({ data: data.levels, name: "级别" }),
           zAxis3D: { type: "value", name: "告警数", axisLabel: { color: dimColor, fontSize: 9 }, nameTextStyle: { color: dimColor, fontSize: 10 } },
@@ -518,7 +529,7 @@
             viewControl: { autoRotate: true, autoRotateSpeed: 6, distance: 220 } },
           series: [{ type: "scatter3D", data: (data.points || []),
             symbolSize: function (val) { return Math.max(6, Math.sqrt(val[2]) * 3); },
-            itemStyle: { color: "#19c37d", opacity: .9 },
+            itemStyle: { color: BRAND2, opacity: .9 },
             emphasis: { label: { show: true, color: "#fff", fontSize: 12 } } }]
         };
       } else if (sub === "flyline") {
@@ -527,7 +538,7 @@
           backgroundColor: "transparent",
           geo3D: {
             map: "china", roam: true, boxWidth: 100, boxDepth: 100, regionHeight: 3, shading: "realistic",
-            itemStyle: { color: "#0a3a4d", borderWidth: 1, borderColor: "#19c37d", opacity: .92 },
+            itemStyle: { color: "#0a3a4d", borderWidth: 1, borderColor: BRAND2, opacity: .92 },
             emphasis: { itemStyle: { color: "#15936b" }, label: { show: false } },
             light: { main: { intensity: 1.2, shadow: false, alpha: 40, beta: 30 }, ambient: { intensity: .35 } },
             viewControl: { autoRotate: true, autoRotateSpeed: 4, distance: 135, alpha: 48, beta: 8, minDistance: 80, maxDistance: 220 },
@@ -733,7 +744,7 @@
         card.style.gridColumn = "span " + spanColumns(p.span);
       }
       var badge3d = (SOURCES[p.source] && SOURCES[p.source].kind === "echart3d")
-        ? ' <span style="font-size:10px;color:#0e1b16;background:#19c37d;border-radius:6px;padding:1px 6px;vertical-align:middle;font-weight:700">🧊3D</span>' : '';
+        ? ' <span style="font-size:10px;color:#0e1b16;background:' + BRAND2 + ';border-radius:6px;padding:1px 6px;vertical-align:middle;font-weight:700">🧊3D</span>' : '';
       // T2.4：配置了下钻的面板标题栏出现 ↗ 按钮，点击回门户导航（默认关，需设计器显式开启）
       var drillBtn = p.drill
         ? ' <button type="button" class="panel-drill" title="下钻到 ' +
@@ -820,12 +831,12 @@
     var cards = items.map(function (s, i) {
       var raw = _numOf(s.value);
       var pct = Math.max(0, Math.min(100, raw > 0 && raw <= 1 ? raw * 100 : raw));
-      var col = pct >= 85 ? "#2EB872" : pct >= 70 ? "#F2C94C" : "#E84C3D";
+      var col = pct >= 85 ? BRAND2 : pct >= 70 ? "#F2C94C" : "#E84C3D";
       var R = 32, C = 2 * Math.PI * R, off = C * (1 - pct / 100);
       return '<div style="width:104px;text-align:center">' +
         '<svg viewBox="0 0 84 84" width="84" height="84">' +
         '<defs><linearGradient id="cpg' + i + '" x1="0" y1="0" x2="1" y2="1">' +
-        '<stop offset="0" stop-color="' + col + '"/><stop offset="1" stop-color="#5fe0a0"/>' +
+        '<stop offset="0" stop-color="' + col + '"/><stop offset="1" stop-color="' + BRAND2 + '"/>' +
         '</linearGradient></defs>' +
         '<circle cx="42" cy="42" r="' + R + '" fill="none" stroke="#0d1a15" stroke-width="9"/>' +
         '<circle cx="42" cy="42" r="' + R + '" fill="none" stroke="url(#cpg' + i + ')" ' +
@@ -850,11 +861,11 @@
     var max = Math.max.apply(null, vals.concat([1]));
     return '<div class="cp-rank">' + labels.slice(0, 8).map(function (l, i) {
       var val = vals[i] || 0, pct = Math.round(val / max * 100);
-      var color = i < 3 ? "#E84C3D" : (i < 6 ? "#F2C94C" : "#2EB872");
+      var color = i < 3 ? "#E84C3D" : (i < 6 ? "#F2C94C" : BRAND2);
       return '<div class="cp-rk"><span class="n">' + (i + 1) + '</span>' +
         '<span class="t" title="' + esc(l) + '">' + esc(l) + '</span>' +
         '<span class="b"><i style="width:' + pct + '%;background:linear-gradient(90deg,' +
-        color + ',#5fe0a0)"></i></span><span class="v">' + esc(val) + "</span></div>";
+        color + ',' + BRAND2 + ')"></i></span><span class="v">' + esc(val) + "</span></div>";
     }).join("") + "</div>";
   }
 
@@ -872,26 +883,26 @@
     var s = '<svg viewBox="0 0 ' + W + " " + H + '" width="100%" height="' + H +
       '" preserveAspectRatio="none">';
     s += '<defs><linearGradient id="cpspark" x1="0" y1="0" x2="0" y2="1">' +
-      '<stop offset="0" stop-color="#2EB872" stop-opacity=".45"/>' +
-      '<stop offset="1" stop-color="#2EB872" stop-opacity="0"/></linearGradient></defs>';
+      '<stop offset="0" stop-color="' + BRAND2 + '" stop-opacity=".45"/>' +
+      '<stop offset="1" stop-color="' + BRAND2 + '" stop-opacity="0"/></linearGradient></defs>';
     for (var g = 0; g <= 3; g++) {
       var y = 10 + (H - 30) * g / 3;
       s += '<line x1="0" y1="' + y + '" x2="' + W + '" y2="' + y +
         '" stroke="#23463c" stroke-dasharray="3 4"/>';
     }
     s += '<polygon points="' + area + '" fill="url(#cpspark)"/>';
-    s += '<polyline points="' + pts + '" fill="none" stroke="#5fe0a0" stroke-width="2.2" ' +
+    s += '<polyline points="' + pts + '" fill="none" stroke="' + BRAND2 + '" stroke-width="2.2" ' +
       'stroke-linejoin="round"/>';
     vals.forEach(function (x, i) {
       s += '<circle cx="' + X(i).toFixed(1) + '" cy="' + Y(x).toFixed(1) +
-        '" r="2.4" fill="#0d1a15" stroke="#5fe0a0" stroke-width="1.5"/>';
+        '" r="2.4" fill="#0d1a15" stroke="' + BRAND2 + '" stroke-width="1.5"/>';
     });
     s += '<text x="6" y="' + (H - 4) + '" fill="#8fb3a6" font-size="9">' +
       esc(labels[0] || "") + '</text><text x="' + (W - 6) + '" y="' + (H - 4) +
       '" text-anchor="end" fill="#8fb3a6" font-size="9">' +
       esc(labels[labels.length - 1] || "") + "</text></svg>";
     return '<div style="position:relative"><div style="position:absolute;right:8px;top:4px;' +
-      'font-size:20px;font-weight:800;color:#5fe0a0;text-shadow:0 0 14px rgba(46,184,114,.5)">' +
+      'font-size:20px;font-weight:800;color:' + BRAND2 + ';text-shadow:0 0 14px ' + _rgba(BRAND2, .5) + '">' +
       esc(vals[vals.length - 1]) + "</div>" + s + "</div>";
   }
 
@@ -910,7 +921,7 @@
       var st = String(r.status || r.grade || "正常");
       var bad = /告警|异常|失败|离线|风险|停用/.test(st);
       var warn = /预警|关注|降级|处理中/.test(st);
-      var col = bad ? "#E84C3D" : warn ? "#F2C94C" : "#2EB872";
+      var col = bad ? "#E84C3D" : warn ? "#F2C94C" : BRAND2;
       return '<div class="cp-lt"><span class="dot" style="background:' + col +
         ';color:' + col + '"></span><span class="nm" title="' + esc(name) + " · " +
         esc(st) + '">' + esc(name) + "</span></div>";

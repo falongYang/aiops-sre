@@ -93,7 +93,7 @@
     ".tp-seg{display:flex;gap:6px}",
     ".tp-seg button{flex:1;height:34px;border:1px solid var(--ds-line,#E2E9E5);border-radius:var(--ds-r-ctrl,8px);",
     "  background:var(--ds-surface-2,#FBFDFC);color:var(--ds-ink,#16241C);cursor:pointer;font-size:13px}",
-    ".tp-seg button.on{background:var(--ds-brand,#009B4D);color:var(--ds-brand-fg,#fff);border-color:transparent;font-weight:700}",
+    ".tp-seg button.on{background:var(--ds-brand,#008844);color:var(--ds-on-brand,#000);border-color:transparent;font-weight:700}",
     ".tp-swatches{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}",
     ".tp-sw{border:none;background:none;cursor:pointer;text-align:center;padding:4px 2px;border-radius:10px}",
     ".tp-sw .dot{width:30px;height:30px;border-radius:50%;margin:0 auto 5px;border:2px solid var(--ds-line,#E2E9E5)}",
@@ -107,14 +107,24 @@
     "  border-radius:8px;background:var(--ds-surface-2,#FBFDFC);color:var(--ds-ink,#16241C);font-size:12.5px;",
     "  font-family:ui-monospace,Menlo,monospace;text-transform:uppercase}",
     ".tp-color{width:42px;height:32px;padding:2px;border:1px solid var(--ds-line,#E2E9E5);border-radius:8px;background:none;cursor:pointer}",
+    ".tp-range{flex:1;min-width:0;height:22px;accent-color:var(--ds-brand,#008844);cursor:pointer}",
+    ".tp-num{width:34px;text-align:right;font-size:11.5px;color:var(--ds-muted,#6B7A72);font-variant-numeric:tabular-nums}",
+    ".tp-scale{display:grid;grid-template-columns:repeat(11,1fr);gap:2px;margin-top:12px}",
+    ".tp-scale i{display:block;height:22px;border-radius:4px;border:1px solid rgba(0,0,0,.06)}",
+    ".tp-cx{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}",
+    ".tp-cx span{font-size:10.5px;padding:5px 6px;border-radius:6px;background:var(--ds-surface-2,#FBFDFC);",
+    "  border:1px solid var(--ds-line,#E2E9E5);color:var(--ds-muted,#6B7A72);line-height:1.45}",
+    ".tp-cx b{display:block;font-size:12px;color:var(--ds-ink,#16241C)}",
+    ".tp-cx .good b{color:var(--ds-brand-600,#008844)}",
+    ".tp-cx .bad b{color:var(--ds-danger,#D94B3D)}",
     ".tp-hint{font-size:11.5px;color:var(--ds-muted,#6B7A72);margin-top:10px;line-height:1.6}",
-    ".tp-link{background:var(--ds-brand-50,#E6F6EE);color:var(--ds-brand-600,#007A3C);border:1px solid var(--ds-brand-50,#E6F6EE);",
+    ".tp-link{background:var(--ds-brand-50,#EEF6F2);color:var(--ds-brand-600,#008844);border:1px solid var(--ds-brand-50,#EEF6F2);",
     "  border-radius:8px;padding:7px 12px;cursor:pointer;font-size:12.5px}",
     ".tp-foot{display:flex;gap:10px;align-items:center;padding:12px 18px;border-top:1px solid var(--ds-line-2,#EDF2EF)}",
     ".tp-foot .st{flex:1;font-size:11.5px;color:var(--ds-muted,#6B7A72)}",
     ".tp-ghost{border:1px solid var(--ds-line,#E2E9E5);background:none;color:var(--ds-ink-2,#33453A);",
     "  border-radius:8px;padding:7px 14px;cursor:pointer;font-size:12.5px}",
-    ".tp-ok{background:var(--ds-brand,#009B4D);color:var(--ds-brand-fg,#fff);border:none;border-radius:8px;padding:7px 18px;cursor:pointer;font-weight:700}"
+    ".tp-ok{background:var(--ds-brand,#008844);color:var(--ds-on-brand,#000);border:none;border-radius:8px;padding:7px 18px;cursor:pointer;font-weight:700}"
   ].join("");
 
   var mask = null;
@@ -127,17 +137,50 @@
     return '<input type="number" id="' + id + '" min="0" max="' + max + '" step="1">';
   }
 
+  function rangeRow(id, label) {
+    return '<div class="tp-row"><label>' + esc(label) + '</label>' +
+      '<input type="range" id="' + id + '" min="0" max="255" step="1" class="tp-range" ' +
+      'aria-label="' + esc(label) + ' 通道">' +
+      '<output class="tp-num" id="' + id + 'v" for="' + id + '">0</output></div>';
+  }
   function customHtml() {
     return [
       '<div style="height:10px"></div>',
       '<div class="tp-row"><label>取色</label>',
       '<input type="color" id="tpColor" class="tp-color" aria-label="打开系统取色器">',
-      '<input type="text" id="tpHex" maxlength="7" placeholder="#009B4D" spellcheck="false"></div>',
-      fieldRow("RGB", numInput("tpR", 255) + numInput("tpG", 255) + numInput("tpB", 255)),
+      '<input type="text" id="tpHex" maxlength="7" placeholder="#008844" spellcheck="false"></div>',
+      rangeRow("tpR", "R"), rangeRow("tpG", "G"), rangeRow("tpB", "B"),
       fieldRow("HSL", numInput("tpH", 360) + numInput("tpS", 100) + numInput("tpL", 100)),
-      '<div class="tp-hint">四种输入方式实时联动，修改即全站预览；品牌色之上的文字',
-      '颜色按 WCAG 对比度自动适配黑 / 白。</div>'
+      '<div class="tp-scale" id="tpScale" aria-label="品牌色 11 级色阶"></div>',
+      '<div class="tp-cx" id="tpCx" aria-label="品牌色对比度提示"></div>',
+      '<div class="tp-hint">滑杆 / Hex / 取色器实时联动；11 级色阶与正文、按钮、暗色三组',
+      '对比度即时预览。品牌色之上的文字按 WCAG 自动适配黑 / 白。</div>'
     ].join("");
+  }
+  function syncOut(id, val) {
+    var o = mask && mask.querySelector("#" + id + "v");
+    if (o) o.textContent = Math.round(val);
+  }
+  var SCALE_LEVELS = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950];
+  function renderScale(hex) {
+    if (!mask) return;
+    var box = mask.querySelector("#tpScale"), cx = mask.querySelector("#tpCx");
+    var sc = DS && DS.colorKit && DS.colorKit.scale ? DS.colorKit.scale(hex) : null;
+    if (!box || !sc) { if (box) box.innerHTML = ""; if (cx) cx.innerHTML = ""; return; }
+    box.innerHTML = sc.map(function (c, i) {
+      return '<i style="background:' + c + '" title="' + SCALE_LEVELS[i] + " · " + c + '"></i>';
+    }).join("");
+    if (!cx) return;
+    var c = DS.colorKit.contrast;
+    var ink = (DS.get && DS.get("on-brand")) || DS.colorKit.brandInk(sc[5]);
+    var body = c(sc[6], "#FFFFFF");
+    var btn = Math.min(c(ink, sc[5]), c(ink, sc[6]));
+    var dark = c(sc[5], "#121A15");
+    var cell = function (label, val) {
+      return '<span class="' + (val >= 4.5 ? "good" : "bad") + '"><b>' +
+        val.toFixed(2) + ":1</b>" + label + "</span>";
+    };
+    cx.innerHTML = cell("正文 / 白底", body) + cell("按钮 / 前景", btn) + cell("暗色 / 深底", dark);
   }
 
   function build() {
@@ -228,6 +271,7 @@
       if (from !== "rgb") {
         rI.value = Math.round(rgb.r); gI.value = Math.round(rgb.g); bI.value = Math.round(rgb.b);
       }
+      syncOut("tpR", rgb.r); syncOut("tpG", rgb.g); syncOut("tpB", rgb.b);
       if (from !== "hsl") {
         hI.value = Math.round(hsl.h); sI.value = Math.round(hsl.s); lI.value = Math.round(hsl.l);
       }
@@ -275,7 +319,7 @@
     mask.querySelectorAll("#tpMode button").forEach(function (b) {
       b.classList.toggle("on", b.dataset.v === m);
     });
-    var cur = DS ? DS.brand() : null;
+    var cur = DS ? (DS.brand() || DS.get("brand")) : null;
     mask.querySelectorAll(".tp-sw").forEach(function (b) {
       b.classList.toggle("on", !!cur && b.dataset.hex.toUpperCase() === cur.toUpperCase());
     });
@@ -289,10 +333,12 @@
         mask.querySelector("#tpR").value = Math.round(rgb.r);
         mask.querySelector("#tpG").value = Math.round(rgb.g);
         mask.querySelector("#tpB").value = Math.round(rgb.b);
+        syncOut("tpR", rgb.r); syncOut("tpG", rgb.g); syncOut("tpB", rgb.b);
         mask.querySelector("#tpH").value = Math.round(hsl.h);
         mask.querySelector("#tpS").value = Math.round(hsl.s);
         mask.querySelector("#tpL").value = Math.round(hsl.l);
       }
+      renderScale(cur);
     }
     syncStatus();
   }

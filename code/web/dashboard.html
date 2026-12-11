@@ -8,19 +8,19 @@
   *{margin:0;padding:0;box-sizing:border-box}
   body{background:#0b1b2b;color:#e6f0f7;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;overflow:hidden}
   .screen{height:100vh;display:flex;flex-direction:column;padding:16px 24px}
-  .head{display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid #009B4D;padding-bottom:10px;margin-bottom:12px}
+  .head{display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid var(--ds-brand,#0A7F4B);padding-bottom:10px;margin-bottom:12px}
   .head h1{color:#fff;font-size:24px;font-weight:800;letter-spacing:2px}
-  .head h1 span{color:#009B4D}
+  .head h1 span{color:var(--ds-brand,#0A7F4B)}
   .head .clock{font-size:14px;color:#7fb8a0;font-variant-numeric:tabular-nums}
   .kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:12px}
   .kpi{background:linear-gradient(135deg,#10283d,#0e2236);border:1px solid #1c3a55;border-radius:10px;padding:12px 14px}
   .kpi .l{font-size:12px;color:#7fb8a0}
   .kpi .v{font-size:26px;font-weight:800;color:#fff;margin-top:4px}
-  .kpi .v.g{color:#2ee08a}.kpi .v.a{color:#ffb454}.kpi .v.r{color:#ff6b5e}
+  .kpi .v.g{color:var(--ds-brand-2,#2AB381)}.kpi .v.a{color:#ffb454}.kpi .v.r{color:#ff6b5e}
   .grid{flex:1;display:grid;grid-template-columns:repeat(2,1fr);gap:12px;min-height:0}
   .span2{grid-column:1 / -1}
   .card{background:#0e2236;border:1px solid #1c3a55;border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;min-height:0}
-  .card h3{color:#009B4D;font-size:15px;margin-bottom:8px;display:flex;justify-content:space-between}
+  .card h3{color:var(--ds-brand,#0A7F4B);font-size:15px;margin-bottom:8px;display:flex;justify-content:space-between}
   .card h3 .tag{font-size:11px;color:#5e87a3;font-weight:400}
   .card .body{flex:1;min-height:0;overflow:auto}
   canvas{max-width:100%}
@@ -28,7 +28,7 @@
   .bar{display:flex;align-items:center;gap:10px;font-size:13px}
   .bar .nm{width:150px;color:#cfe3f0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .bar .track{flex:1;height:20px;background:#10283d;border-radius:5px;overflow:hidden}
-  .bar .fill{height:100%;background:linear-gradient(90deg,#009B4D,#2ee08a);display:flex;align-items:center;justify-content:flex-end;padding-right:8px;color:#04140b;font-weight:700;font-size:12px}
+  .bar .fill{height:100%;background:linear-gradient(90deg,var(--ds-brand,#0A7F4B),var(--ds-brand-2,#2AB381));display:flex;align-items:center;justify-content:flex-end;padding-right:8px;color:#04140b;font-weight:700;font-size:12px}
   table{width:100%;border-collapse:collapse;font-size:13px}
   th,td{padding:7px 10px;border-bottom:1px solid #1c3a55;text-align:left}
   th{color:#7fb8a0;position:sticky;top:0;background:#0e2236}
@@ -49,9 +49,11 @@
   <div id="kpis" class="kpis"></div>
   <div id="grid" class="grid"></div>
 </div>
+<script src="/static/ds-tokens.js"></script>
 <script>
-const GREEN="#009B4D";
-const PALETTE=["#009B4D","#2EB872","#7FD1A6","#4A90D9","#FF9F40","#E84C3D","#F2C94C","#9B59B6","#1ABC9C","#34495E","#E67E22","#16A085"];
+if(window.DS){DS.initBrand();DS.bindThemeBridge();}
+const GREEN=window.DS?(DS.get("brand")||"#0A7F4B"):"#0A7F4B";
+const PALETTE=window.DS?DS.palette():["#0A7F4B","#2AB381","#7FD1A6","#4A90D9","#FF9F40","#E84C3D","#F2C94C","#9B59B6","#1ABC9C","#34495E","#E67E22","#16A085"];
 function api(p){return fetch(p).then(r=>r.ok?r.json():{}).catch(()=>({}));}
 function clock(){const d=new Date();document.getElementById("clock").textContent=d.toLocaleString("zh-CN");}
 setInterval(clock,1000); clock();

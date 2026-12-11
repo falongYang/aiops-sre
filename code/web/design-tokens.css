@@ -7,9 +7,17 @@
  * ========================================================================== */
 
 :root {
-  --ds-brand: #009B4D; --ds-brand-600: #007A3C; --ds-brand-700: #05632F;
-  --ds-brand-50: #E6F6EE;
+  --ds-brand: #008844;
+  --ds-brand-2: #2AB381;
+  --ds-brand-50: #EEF6F2; --ds-brand-100: #DEF2E8; --ds-brand-200: #C0EDD6;
+  --ds-brand-300: #7BEAB2; --ds-brand-400: #0AC466; --ds-brand-500: var(--ds-brand);
+  --ds-brand-600: #006E38; --ds-brand-700: #005A2D; --ds-brand-800: #004B25;
+  --ds-brand-900: #002C16; --ds-brand-950: #00140A;
+  --ds-on-brand: #000000; --ds-brand-fg: var(--ds-on-brand);
+  --ds-brand-soft: color-mix(in srgb, var(--ds-brand) 12%, transparent);
   --ds-ok: #009B4D; --ds-warn: #E9871A; --ds-danger: #D94B3D; --ds-info: #3B7FD4;
+  --ds-content-max: 1840px; --ds-content-pad-x: clamp(20px, 2.5vw, 44px);
+  --ds-reading-max: 900px; --ds-form-max: 1200px; --ds-grid-gap: clamp(12px, 1vw, 20px);
   --ds-ink: #16241C; --ds-ink-2: #33453A; --ds-muted: #6B7A72;
   --ds-line: #E2E9E5; --ds-line-2: #EDF2EF; --ds-bg: #F4F7F5;
   --ds-surface: #FFFFFF; --ds-surface-2: #FBFDFC;
@@ -24,11 +32,11 @@
 
   /* 历史变量统一重绑 */
   --green: var(--ds-brand); --green-d: var(--ds-brand-600);
-  --green2: #2EB872; --green-l: var(--ds-brand-50);
-  --g: var(--ds-brand); --g2: #2EB872; --gl: var(--ds-brand-50); --gd: var(--ds-brand-600);
+  --green2: var(--ds-brand-2); --green-l: var(--ds-brand-50);
+  --g: var(--ds-brand); --g2: var(--ds-brand-2); --gl: var(--ds-brand-50); --gd: var(--ds-brand-600);
   --ou-green: var(--ds-brand); --ou-green-d: var(--ds-brand-600); --ou-green-l: var(--ds-brand-50);
   --pt-green: var(--ds-brand); --pt-green-d: var(--ds-brand-600); --pt-green-l: var(--ds-brand-50);
-  --cx-green: var(--ds-brand); --cx-green2: #2EB872; --cx-green-l: var(--ds-brand-50);
+  --cx-green: var(--ds-brand); --cx-green2: var(--ds-brand-2); --cx-green-l: var(--ds-brand-50);
   --ai-green: var(--ds-brand); --ai-green-d: var(--ds-brand-600); --ai-green-l: var(--ds-brand-50);
   --ink: var(--ds-ink); --text: var(--ds-ink); --muted: var(--ds-muted);
   --line: var(--ds-line); --bg: var(--ds-bg); --panel: var(--ds-surface);
@@ -91,8 +99,13 @@
  * ========================================================================== */
 html[data-theme="dark"] {
   color-scheme: dark;
-  --ds-brand: #34C77B; --ds-brand-600: #2BA968; --ds-brand-700: #228C56;
-  --ds-brand-50: #123A28;
+  --ds-brand: #34C77B; --ds-brand-2: #2DE19F;
+  --ds-brand-50: #123A28; --ds-brand-100: #154A2F; --ds-brand-200: #17613C;
+  --ds-brand-300: #187E4B; --ds-brand-400: #19A45E; --ds-brand-500: var(--ds-brand);
+  --ds-brand-600: #2BA968; --ds-brand-700: #228C56; --ds-brand-800: #1A6E44;
+  --ds-brand-900: #135132; --ds-brand-950: #0D3621;
+  --ds-on-brand: #000000; --ds-brand-fg: var(--ds-on-brand);
+  --ds-brand-soft: color-mix(in srgb, var(--ds-brand) 26%, transparent);
   --ds-ok: #34C77B; --ds-warn: #F0A647; --ds-danger: #F0736A; --ds-info: #6AA6F0;
   --ds-ink: #E6EFE9; --ds-ink-2: #B9C9C0; --ds-muted: #8FA398;
   --ds-line: #2C3A32; --ds-line-2: #223029;

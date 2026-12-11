@@ -137,6 +137,78 @@ SCHEMA_SQLITE = [
         id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT, key TEXT,
         value TEXT, updated REAL)""",
     """CREATE UNIQUE INDEX IF NOT EXISTS idx_user_prefs ON user_prefs(username, key)""",
+    # ---- R4 SRE 严重度 / 升级策略 ----
+    """CREATE TABLE IF NOT EXISTS sre_severity_policy(
+        tenant VARCHAR(64) NOT NULL, impact VARCHAR(16) NOT NULL,
+        urgency VARCHAR(16) NOT NULL, severity VARCHAR(8) NOT NULL,
+        response_min INT NOT NULL DEFAULT 30, announce_min INT NOT NULL DEFAULT 15,
+        notify_roles TEXT, enabled INT NOT NULL DEFAULT 1,
+        updated VARCHAR(32) NOT NULL, PRIMARY KEY (tenant, impact, urgency))""",
+    """CREATE TABLE IF NOT EXISTS sre_escalation_policy(
+        tenant VARCHAR(64) NOT NULL, id VARCHAR(64) NOT NULL,
+        service_code VARCHAR(80) NOT NULL DEFAULT '', name VARCHAR(120) NOT NULL,
+        steps TEXT, ack_timeout_min INT NOT NULL DEFAULT 15,
+        repeat_min INT NOT NULL DEFAULT 30, enabled INT NOT NULL DEFAULT 1,
+        updated VARCHAR(32) NOT NULL, PRIMARY KEY (tenant, id))""",
+    """CREATE TABLE IF NOT EXISTS sre_escalation_state(
+        tenant VARCHAR(64) NOT NULL, incident_ref VARCHAR(96) NOT NULL,
+        policy_id VARCHAR(64) NOT NULL, current_step INT NOT NULL DEFAULT 0,
+        next_due VARCHAR(32) NOT NULL DEFAULT '', status VARCHAR(16) NOT NULL DEFAULT 'pending',
+        attempts INT NOT NULL DEFAULT 0, acked_at VARCHAR(32) NOT NULL DEFAULT '',
+        updated VARCHAR(32) NOT NULL, PRIMARY KEY (tenant, incident_ref))""",
+    # ---- R4 ITSM 服务台 ----
+    """CREATE TABLE IF NOT EXISTS itsm_queues(
+        tenant VARCHAR(64) NOT NULL, id VARCHAR(64) NOT NULL, name VARCHAR(120) NOT NULL,
+        description TEXT, members TEXT, services TEXT,
+        assign_strategy VARCHAR(16) NOT NULL DEFAULT 'round_robin',
+        enabled INT NOT NULL DEFAULT 1, created VARCHAR(32) NOT NULL,
+        updated VARCHAR(32) NOT NULL, PRIMARY KEY (tenant, id))""",
+    """CREATE TABLE IF NOT EXISTS itsm_sla_policies(
+        tenant VARCHAR(64) NOT NULL, id VARCHAR(64) NOT NULL, name VARCHAR(120) NOT NULL,
+        calendar TEXT, response_min INT NOT NULL DEFAULT 30,
+        resolve_min INT NOT NULL DEFAULT 480, pause_on_pending INT NOT NULL DEFAULT 1,
+        enabled INT NOT NULL DEFAULT 1, created VARCHAR(32) NOT NULL,
+        updated VARCHAR(32) NOT NULL, PRIMARY KEY (tenant, id))""",
+    """CREATE TABLE IF NOT EXISTS itsm_tickets(
+        tenant VARCHAR(64) NOT NULL, id VARCHAR(64) NOT NULL, code VARCHAR(40) NOT NULL,
+        type VARCHAR(16) NOT NULL, title VARCHAR(240) NOT NULL, description TEXT,
+        status VARCHAR(16) NOT NULL, priority VARCHAR(8) NOT NULL,
+        impact VARCHAR(16) NOT NULL DEFAULT '', urgency VARCHAR(16) NOT NULL DEFAULT '',
+        queue_id VARCHAR(64) NOT NULL DEFAULT '', reporter VARCHAR(80) NOT NULL DEFAULT '',
+        assignee VARCHAR(80) NOT NULL DEFAULT '', source VARCHAR(16) NOT NULL DEFAULT 'manual',
+        alert_id VARCHAR(96) NOT NULL DEFAULT '', ci_id VARCHAR(96) NOT NULL DEFAULT '',
+        sla_id VARCHAR(64) NOT NULL DEFAULT '', response_due VARCHAR(32) NOT NULL DEFAULT '',
+        resolve_due VARCHAR(32) NOT NULL DEFAULT '', first_response_at VARCHAR(32) NOT NULL DEFAULT '',
+        paused_at VARCHAR(32) NOT NULL DEFAULT '', pause_total INT NOT NULL DEFAULT 0,
+        resolved_at VARCHAR(32) NOT NULL DEFAULT '', closed_at VARCHAR(32) NOT NULL DEFAULT '',
+        csat_score INT NOT NULL DEFAULT 0, csat_comment TEXT, form_data TEXT, tags TEXT,
+        solution TEXT, sla_response_state VARCHAR(16) NOT NULL DEFAULT 'pending',
+        sla_resolve_state VARCHAR(16) NOT NULL DEFAULT 'pending', version INT NOT NULL DEFAULT 1,
+        created VARCHAR(32) NOT NULL, updated VARCHAR(32) NOT NULL,
+        PRIMARY KEY (tenant, id))""",
+    """CREATE TABLE IF NOT EXISTS itsm_ticket_events(
+        tenant VARCHAR(64) NOT NULL, id VARCHAR(64) NOT NULL, ticket_id VARCHAR(64) NOT NULL,
+        at VARCHAR(32) NOT NULL, actor VARCHAR(80) NOT NULL DEFAULT '',
+        kind VARCHAR(24) NOT NULL, body TEXT, visibility VARCHAR(16) NOT NULL DEFAULT 'internal',
+        meta TEXT, PRIMARY KEY (tenant, id))""",
+    """CREATE TABLE IF NOT EXISTS itsm_links(
+        tenant VARCHAR(64) NOT NULL, id VARCHAR(64) NOT NULL, ticket_id VARCHAR(64) NOT NULL,
+        link_type VARCHAR(24) NOT NULL, ref_type VARCHAR(24) NOT NULL,
+        ref_id VARCHAR(96) NOT NULL, label VARCHAR(160) NOT NULL DEFAULT '',
+        created VARCHAR(32) NOT NULL, PRIMARY KEY (tenant, id))""",
+    """CREATE TABLE IF NOT EXISTS itsm_kb_drafts(
+        tenant VARCHAR(64) NOT NULL, id VARCHAR(64) NOT NULL,
+        ticket_id VARCHAR(64) NOT NULL DEFAULT '', title VARCHAR(200) NOT NULL,
+        body TEXT, tags TEXT, status VARCHAR(16) NOT NULL DEFAULT 'draft',
+        created VARCHAR(32) NOT NULL, updated VARCHAR(32) NOT NULL, PRIMARY KEY (tenant, id))""",
+    """CREATE INDEX IF NOT EXISTS idx_itsm_t_status ON itsm_tickets(tenant,status,updated)""",
+    """CREATE INDEX IF NOT EXISTS idx_itsm_t_assignee ON itsm_tickets(tenant,assignee,status)""",
+    """CREATE INDEX IF NOT EXISTS idx_itsm_t_code ON itsm_tickets(tenant,code)""",
+    """CREATE INDEX IF NOT EXISTS idx_itsm_t_queue ON itsm_tickets(tenant,queue_id,status)""",
+    """CREATE INDEX IF NOT EXISTS idx_itsm_t_alert ON itsm_tickets(tenant,alert_id)""",
+    """CREATE INDEX IF NOT EXISTS idx_itsm_ev_ticket ON itsm_ticket_events(tenant,ticket_id,at)""",
+    """CREATE INDEX IF NOT EXISTS idx_itsm_links_ticket ON itsm_links(tenant,ticket_id)""",
+    """CREATE INDEX IF NOT EXISTS idx_itsm_links_ref ON itsm_links(tenant,ref_type,ref_id)""",
 ]
 
 SCHEMA_MYSQL = [
@@ -266,6 +338,88 @@ SCHEMA_MYSQL = [
     """CREATE TABLE IF NOT EXISTS user_prefs(
         id BIGINT AUTO_INCREMENT PRIMARY KEY, username VARCHAR(64), `key` VARCHAR(64),
         value TEXT, updated DOUBLE, UNIQUE KEY uq_user_prefs(username, `key`))""",
+    # ---- R4 SRE 严重度 / 升级策略 ----
+    """CREATE TABLE IF NOT EXISTS sre_severity_policy(
+        tenant VARCHAR(64) NOT NULL, impact VARCHAR(16) NOT NULL,
+        urgency VARCHAR(16) NOT NULL, severity VARCHAR(8) NOT NULL,
+        response_min INT NOT NULL DEFAULT 30, announce_min INT NOT NULL DEFAULT 15,
+        notify_roles TEXT, enabled TINYINT NOT NULL DEFAULT 1,
+        updated VARCHAR(32) NOT NULL, PRIMARY KEY (tenant, impact, urgency))
+        ENGINE=InnoDB DEFAULT CHARSET=utf8mb4""",
+    """CREATE TABLE IF NOT EXISTS sre_escalation_policy(
+        tenant VARCHAR(64) NOT NULL, id VARCHAR(64) NOT NULL,
+        service_code VARCHAR(80) NOT NULL DEFAULT '', name VARCHAR(120) NOT NULL,
+        steps TEXT, ack_timeout_min INT NOT NULL DEFAULT 15,
+        repeat_min INT NOT NULL DEFAULT 30, enabled TINYINT NOT NULL DEFAULT 1,
+        updated VARCHAR(32) NOT NULL, PRIMARY KEY (tenant, id))
+        ENGINE=InnoDB DEFAULT CHARSET=utf8mb4""",
+    """CREATE TABLE IF NOT EXISTS sre_escalation_state(
+        tenant VARCHAR(64) NOT NULL, incident_ref VARCHAR(96) NOT NULL,
+        policy_id VARCHAR(64) NOT NULL, current_step INT NOT NULL DEFAULT 0,
+        next_due VARCHAR(32) NOT NULL DEFAULT '', status VARCHAR(16) NOT NULL DEFAULT 'pending',
+        attempts INT NOT NULL DEFAULT 0, acked_at VARCHAR(32) NOT NULL DEFAULT '',
+        updated VARCHAR(32) NOT NULL, PRIMARY KEY (tenant, incident_ref),
+        KEY idx_sre_esc_due(tenant,status,next_due))
+        ENGINE=InnoDB DEFAULT CHARSET=utf8mb4""",
+    # ---- R4 ITSM 服务台 ----
+    """CREATE TABLE IF NOT EXISTS itsm_queues(
+        tenant VARCHAR(64) NOT NULL, id VARCHAR(64) NOT NULL, name VARCHAR(120) NOT NULL,
+        description TEXT, members TEXT, services TEXT,
+        assign_strategy VARCHAR(16) NOT NULL DEFAULT 'round_robin',
+        enabled TINYINT NOT NULL DEFAULT 1, created VARCHAR(32) NOT NULL,
+        updated VARCHAR(32) NOT NULL, PRIMARY KEY (tenant, id))
+        ENGINE=InnoDB DEFAULT CHARSET=utf8mb4""",
+    """CREATE TABLE IF NOT EXISTS itsm_sla_policies(
+        tenant VARCHAR(64) NOT NULL, id VARCHAR(64) NOT NULL, name VARCHAR(120) NOT NULL,
+        calendar TEXT, response_min INT NOT NULL DEFAULT 30,
+        resolve_min INT NOT NULL DEFAULT 480, pause_on_pending TINYINT NOT NULL DEFAULT 1,
+        enabled TINYINT NOT NULL DEFAULT 1, created VARCHAR(32) NOT NULL,
+        updated VARCHAR(32) NOT NULL, PRIMARY KEY (tenant, id))
+        ENGINE=InnoDB DEFAULT CHARSET=utf8mb4""",
+    """CREATE TABLE IF NOT EXISTS itsm_tickets(
+        tenant VARCHAR(64) NOT NULL, id VARCHAR(64) NOT NULL, code VARCHAR(40) NOT NULL,
+        type VARCHAR(16) NOT NULL, title VARCHAR(240) NOT NULL, description TEXT,
+        status VARCHAR(16) NOT NULL, priority VARCHAR(8) NOT NULL,
+        impact VARCHAR(16) NOT NULL DEFAULT '', urgency VARCHAR(16) NOT NULL DEFAULT '',
+        queue_id VARCHAR(64) NOT NULL DEFAULT '', reporter VARCHAR(80) NOT NULL DEFAULT '',
+        assignee VARCHAR(80) NOT NULL DEFAULT '', source VARCHAR(16) NOT NULL DEFAULT 'manual',
+        alert_id VARCHAR(96) NOT NULL DEFAULT '', ci_id VARCHAR(96) NOT NULL DEFAULT '',
+        sla_id VARCHAR(64) NOT NULL DEFAULT '', response_due VARCHAR(32) NOT NULL DEFAULT '',
+        resolve_due VARCHAR(32) NOT NULL DEFAULT '', first_response_at VARCHAR(32) NOT NULL DEFAULT '',
+        paused_at VARCHAR(32) NOT NULL DEFAULT '', pause_total INT NOT NULL DEFAULT 0,
+        resolved_at VARCHAR(32) NOT NULL DEFAULT '', closed_at VARCHAR(32) NOT NULL DEFAULT '',
+        csat_score INT NOT NULL DEFAULT 0, csat_comment TEXT, form_data TEXT, tags TEXT,
+        solution TEXT, sla_response_state VARCHAR(16) NOT NULL DEFAULT 'pending',
+        sla_resolve_state VARCHAR(16) NOT NULL DEFAULT 'pending', version INT NOT NULL DEFAULT 1,
+        created VARCHAR(32) NOT NULL, updated VARCHAR(32) NOT NULL,
+        PRIMARY KEY (tenant, id),
+        KEY idx_itsm_t_status(tenant,status,updated),
+        KEY idx_itsm_t_assignee(tenant,assignee,status),
+        KEY idx_itsm_t_code(tenant,code),
+        KEY idx_itsm_t_queue(tenant,queue_id,status),
+        KEY idx_itsm_t_alert(tenant,alert_id))
+        ENGINE=InnoDB DEFAULT CHARSET=utf8mb4""",
+    """CREATE TABLE IF NOT EXISTS itsm_ticket_events(
+        tenant VARCHAR(64) NOT NULL, id VARCHAR(64) NOT NULL, ticket_id VARCHAR(64) NOT NULL,
+        at VARCHAR(32) NOT NULL, actor VARCHAR(80) NOT NULL DEFAULT '',
+        kind VARCHAR(24) NOT NULL, body TEXT, visibility VARCHAR(16) NOT NULL DEFAULT 'internal',
+        meta TEXT, PRIMARY KEY (tenant, id),
+        KEY idx_itsm_ev_ticket(tenant,ticket_id,at))
+        ENGINE=InnoDB DEFAULT CHARSET=utf8mb4""",
+    """CREATE TABLE IF NOT EXISTS itsm_links(
+        tenant VARCHAR(64) NOT NULL, id VARCHAR(64) NOT NULL, ticket_id VARCHAR(64) NOT NULL,
+        link_type VARCHAR(24) NOT NULL, ref_type VARCHAR(24) NOT NULL,
+        ref_id VARCHAR(96) NOT NULL, label VARCHAR(160) NOT NULL DEFAULT '',
+        created VARCHAR(32) NOT NULL, PRIMARY KEY (tenant, id),
+        KEY idx_itsm_links_ticket(tenant,ticket_id),
+        KEY idx_itsm_links_ref(tenant,ref_type,ref_id))
+        ENGINE=InnoDB DEFAULT CHARSET=utf8mb4""",
+    """CREATE TABLE IF NOT EXISTS itsm_kb_drafts(
+        tenant VARCHAR(64) NOT NULL, id VARCHAR(64) NOT NULL,
+        ticket_id VARCHAR(64) NOT NULL DEFAULT '', title VARCHAR(200) NOT NULL,
+        body TEXT, tags TEXT, status VARCHAR(16) NOT NULL DEFAULT 'draft',
+        created VARCHAR(32) NOT NULL, updated VARCHAR(32) NOT NULL, PRIMARY KEY (tenant, id))
+        ENGINE=InnoDB DEFAULT CHARSET=utf8mb4""",
 ]
 
 

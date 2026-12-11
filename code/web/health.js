@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   /* P2：色彩经 ds-tokens.js 统一消费 --ds-* 令牌（缺脚本时回退原固定值） */
-  var G = (window.DS ? DS.get("brand") : "#009B4D"), G2 = (window.DS ? DS.get("brand-2") : "#2EB872"),
+  var G = (window.DS ? DS.get("brand") : "#0A7F4B"), G2 = (window.DS ? DS.get("brand-2") : "#2AB381"),
       AM = (window.DS ? DS.get("warn") : "#e9871a"), RD = (window.DS ? DS.get("danger") : "#d94b3d"),
       BL = (window.DS ? DS.get("info") : "#3b7fd4");
   var esc = function (s) {
@@ -80,12 +80,13 @@
     [85, 70].forEach(function (ref) {
       if (ref >= min && ref <= max) {
         s += '<line x1="' + pl + '" y1="' + Y(ref) + '" x2="' + (W - pr) + '" y2="' + Y(ref) +
-          '" stroke="' + (ref === 85 ? "#bfe3cf" : "#f6dcc0") + '" stroke-dasharray="4 4"/>';
+          '" stroke="' + (ref === 85 ? G : "#f6dcc0") + '" stroke-opacity="' + (ref === 85 ? ".35" : "1") +
+          '" stroke-dasharray="4 4"/>';
       }
     });
     var pts = values.map(function (v, i) { return X(i) + "," + Y(v); }).join(" ");
     s += '<polygon points="' + pl + ',' + (H - pb) + " " + pts + " " + X(n - 1) + ',' + (H - pb) +
-      '" fill="rgba(0,155,77,.07)"/>';
+      '" fill="' + G + '" fill-opacity=".07"/>';
     s += '<polyline points="' + pts + '" fill="none" stroke="' + (opts.color || G) + '" stroke-width="2.2"/>';
     values.forEach(function (v, i) {
       s += '<circle cx="' + X(i) + '" cy="' + Y(v) + '" r="2.8" fill="#fff" stroke="' +

@@ -210,7 +210,9 @@ def _cmdb_dispatch(handler, method, path, qs, payload):
 
 # AI 助手的「对话 / 自检」属于读性质的推理请求，只读账号也应可用；
 # 模板管理与用量清空仍是写操作，保持 ext:admin。
-_AI_READ_LIKE = ("/api/ext/ai/chat", "/api/ext/ai/selftest", "/api/ext/sre/pilot/sli_preview",
+_AI_READ_LIKE = ("/api/ext/ai/chat", "/api/ext/ai/selftest",
+                 "/api/ext/sre/severity/classify", "/api/ext/sre/escalation/preview",
+                 "/api/ext/sre/pilot/sli_preview",
                  "/api/ext/sre/pilot/slo_policy_preview", "/api/ext/sre/pilot/burn_policy_simulate",
                  "/api/ext/sre/pilot/burn_policy_diff", "/api/ext/sre/pilot/alert_noise_preview",
                  "/api/ext/sre/pilot/diagnostic_package",
@@ -686,6 +688,13 @@ class Handler(BaseHTTPRequestHandler):
             return _send_file(self, os.path.join(APP["web_dir"], "cmdb-console.html"), CTYPES[".html"])
         if path in ("/ops-console", "/ops-console.html"):
             return _send_file(self, os.path.join(APP["web_dir"], "ops-console.html"), CTYPES[".html"])
+        # R4 独立能力页：ITSM 服务台 / SRE 服务与策略
+        if path in ("/itsm-console", "/itsm-console.html"):
+            return _send_file(self, os.path.join(APP["web_dir"], "itsm-console.html"),
+                              CTYPES[".html"])
+        if path in ("/sre-console", "/sre-console.html"):
+            return _send_file(self, os.path.join(APP["web_dir"], "sre-console.html"),
+                              CTYPES[".html"])
         # 独立能力页：V2 术语字典 / 日志检索 / 指标趋势 / 接入工作台，
         # V3 告警处置台 / API 文档中心
         v2_pages = {

@@ -6,7 +6,7 @@
   "use strict";
   /* P2：色彩经 ds-tokens.js 统一消费 --ds-* 令牌（缺脚本时回退原固定值） */
   var COLORS = (global.DS ? DS.palette(8) :
-    ["#009B4D", "#3b7fd4", "#e9871a", "#9b59b6", "#d94b3d",
+    ["#0A7F4B", "#3b7fd4", "#e9871a", "#9b59b6", "#d94b3d",
      "#00a8a8", "#c9740b", "#6c7bd4"]);
 
   function esc(s) {

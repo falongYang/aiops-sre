@@ -1,5 +1,5 @@
 /* 智能运维工作台 v2 —— 与平台主题绿配色一致 */
-.wb{--g:#009B4D;--gd:#007a3c;--gl:#e6f6ee;--ink:#1a1a1a;--mut:#6b7280;
+.wb{--g:var(--ds-brand);--gd:var(--ds-brand-600);--gl:var(--ds-brand-50);--ink:#1a1a1a;--mut:#6b7280;
   --line:#e5e7eb;--bg:#f4f6f8;--amber:#FF9F40;--red:#E84C3D;--blue:#4A90D9;
   color:var(--ink);font-size:13px;padding:0 2px 28px}
 .wb *{box-sizing:border-box}
@@ -18,7 +18,7 @@
 .wb-actions>*{flex:0 0 auto;white-space:nowrap}
 .wb-sel{height:32px;min-width:96px;border:1px solid var(--line);border-radius:7px;background:#fff;
   padding:0 9px;font-size:12px;color:var(--ink)}
-.wb-btn{height:32px;padding:0 13px;border:1px solid var(--g);background:var(--g);color:#fff;
+.wb-btn{height:32px;padding:0 13px;border:1px solid var(--g);background:var(--g);color:var(--ds-on-brand,#000);
   border-radius:7px;font-size:12px;font-weight:600;white-space:nowrap}
 .wb-btn:hover{background:var(--gd)}
 .wb-btn.ghost{background:#fff;color:var(--g);border-color:var(--line)}
@@ -35,7 +35,7 @@
 .wb-qm{display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;
   border-radius:50%;border:1px solid #b9c4bd;color:#6b7280;font-size:10px;font-weight:700;
   cursor:help;vertical-align:middle;flex-shrink:0;line-height:1}
-.wb-qm:hover{background:var(--g);border-color:var(--g);color:#fff}
+.wb-qm:hover{background:var(--g);border-color:var(--g);color:var(--ds-on-brand,#000)}
 .wb-tip{position:fixed;z-index:9999;display:none;max-width:360px;padding:10px 12px;
   background:#1f2937;color:#f9fafb;border-radius:8px;font-size:12px;line-height:1.65;
   white-space:pre-wrap;box-shadow:0 8px 28px rgba(0,0,0,.28);pointer-events:none}
@@ -45,7 +45,7 @@
 .wb-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
 .wb-kpi{background:#fff;border:1px solid var(--line);border-radius:12px;padding:13px 14px 10px;
   position:relative;overflow:hidden;transition:box-shadow .15s,transform .15s;cursor:pointer}
-.wb-kpi:hover{box-shadow:0 6px 18px rgba(0,155,77,.12);transform:translateY(-2px)}
+.wb-kpi:hover{box-shadow:0 6px 18px color-mix(in srgb, var(--ds-brand) 12%, transparent);transform:translateY(-2px)}
 .wb-kpi::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--g)}
 .wb-kpi.warn::before{background:var(--amber)}
 .wb-kpi.bad::before{background:var(--red)}
@@ -128,7 +128,7 @@
 .wb-modules{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:16px}
 .wb-mod{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;
   display:flex;flex-direction:column;transition:box-shadow .15s,transform .15s;cursor:pointer}
-.wb-mod:hover{box-shadow:0 8px 22px rgba(0,155,77,.13);transform:translateY(-2px)}
+.wb-mod:hover{box-shadow:0 8px 22px color-mix(in srgb, var(--ds-brand) 13%, transparent);transform:translateY(-2px)}
 .wb-mod-h{display:flex;align-items:center;gap:8px;margin-bottom:10px}
 .wb-mod-ico{width:30px;height:30px;border-radius:8px;background:var(--gl);display:flex;
   align-items:center;justify-content:center;font-size:16px;flex-shrink:0}

@@ -170,7 +170,7 @@ function renderSeries(){
       "<span>P95<b>"+V2.fmtNum(st.p95)+"</b></span>" +
       "<span>最小<b>"+V2.fmtNum(st.min)+"</b></span>" +
       "<span>最大<b>"+V2.fmtNum(st.max)+"</b></span>" +
-      "<span>环比<b style='color:"+(V2.num(st.change)>=0?"#009B4D":"#d94b3d")+"'>"+
+      "<span>环比<b style='color:"+(V2.num(st.change)>=0?((window.DS&&DS.get("brand"))||"#0A7F4B"):"#d94b3d")+"'>"+
       (V2.num(st.change)>=0?"+":"")+V2.fmtNum(st.change)+"%</b></span></div>" +
       '<div class="v2-bar" style="margin:9px 0 0"><span class="v2-muted" style="font-size:10.5px">'+
       st.count+" 点 · "+E(s.unit||"")+" · "+E(s.domain||"")+"</span>" +

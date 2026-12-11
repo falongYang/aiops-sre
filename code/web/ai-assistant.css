@@ -2,14 +2,14 @@
    全局 AI 运维助手 —— 企业绿主题，零依赖
    ========================================================================== */
 :root{
-  --ai-green:#009B4D; --ai-green-d:#007a3c; --ai-green-l:#e6f6ee;
+  --ai-green:var(--ds-brand,#0A7F4B); --ai-green-d:var(--ds-brand-600,#006A34); --ai-green-l:var(--ds-brand-50,#EEF6F2);
   --ai-line:#e0eae4; --ai-muted:#71857a; --ai-ink:#16241c;
   --ai-bg:#f7fbf8; --ai-amber:#e08b20; --ai-red:#d94b3d;
 }
 #aiBtn{white-space:nowrap}
 #aiBtn.ai-alert{border-color:#ffd9a8;color:#fff}
 #aiFab{position:fixed;right:20px;bottom:76px;z-index:10008;width:46px;height:46px;
-  border-radius:50%;border:none;background:var(--ai-green);color:#fff;font-size:20px;
+  border-radius:50%;border:none;background:var(--ai-green);color:var(--ds-on-brand,#000);font-size:20px;
   box-shadow:0 6px 20px rgba(0,80,40,.28);cursor:pointer;display:flex;
   align-items:center;justify-content:center}
 #aiFab:hover{background:var(--ai-green-d)}
@@ -91,14 +91,14 @@
 .ai-compose textarea{width:100%;height:66px;resize:none;border:1px solid var(--ai-line);
   border-radius:8px;padding:8px 10px;font-size:12.5px;font-family:inherit;
   color:var(--ai-ink);outline:none;line-height:1.5}
-.ai-compose textarea:focus{border-color:var(--ai-green);box-shadow:0 0 0 3px rgba(0,155,77,.09)}
+.ai-compose textarea:focus{border-color:var(--ai-green);box-shadow:0 0 0 3px color-mix(in srgb, var(--ai-green,#0A7F4B) 9%, transparent)}
 .ai-compose textarea::placeholder{color:#9aaba1}
 .ai-crow{display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap}
 .ai-crow label{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;
   color:var(--ai-muted);cursor:pointer}
 .ai-crow label input{accent-color:var(--ai-green);margin:0}
 .ai-crow .ai-spacer{flex:1}
-.ai-send{border:none;background:var(--ai-green);color:#fff;border-radius:7px;
+.ai-send{border:none;background:var(--ai-green);color:var(--ds-on-brand,#000);border-radius:7px;
   padding:7px 15px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit}
 .ai-send:hover{background:var(--ai-green-d)}
 .ai-send:disabled{background:#b7c9be;cursor:not-allowed}
@@ -155,7 +155,7 @@
 .ai-form .ai-frow{display:flex;gap:8px;margin-top:10px}
 .ai-form .ai-frow button{flex:1;border:1px solid var(--ai-line);background:#fff;
   border-radius:6px;padding:6px;font-size:11px;cursor:pointer;font-family:inherit;color:#3a5144}
-.ai-form .ai-frow button.pri{background:var(--ai-green);border-color:var(--ai-green);color:#fff}
+.ai-form .ai-frow button.pri{background:var(--ai-green);border-color:var(--ai-green);color:var(--ds-on-brand,#000)}
 
 /* ---------- 用量 Tab ---------- */
 .ai-kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:12px}

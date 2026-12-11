@@ -1,5 +1,5 @@
 /* 报表中心 · 汇总图表中心 —— 企业绿 / 白底 / 黑色标题，与平台其它视图一致 */
-.rc{--g:#009B4D;--gd:#007a3c;--gl:#e9f7ef;--ink:#111827;--mut:#6b7280;
+.rc{--g:var(--ds-brand);--gd:var(--ds-brand-600);--gl:var(--ds-brand-50);--ink:#111827;--mut:#6b7280;
   --line:#e5e7eb;--bg:#f4f6f8;color:var(--ink);font-size:13px;padding:2px 2px 32px}
 .rc *{box-sizing:border-box}
 .rc h4{color:#000}
@@ -12,7 +12,7 @@
 .rc-dot{width:9px;height:9px;border-radius:50%;background:var(--g);box-shadow:0 0 0 4px var(--gl)}
 .rc-desc{color:var(--mut);font-size:12px;margin-top:8px;line-height:1.7;max-width:760px}
 .rc-actions{display:flex;gap:8px;flex-wrap:wrap}
-.rc-btn{height:32px;padding:0 14px;border:1px solid var(--g);background:var(--g);color:#fff;
+.rc-btn{height:32px;padding:0 14px;border:1px solid var(--g);background:var(--g);color:var(--ds-on-brand,#000);
   border-radius:7px;font-weight:600;cursor:pointer}
 .rc-btn:hover{background:var(--gd)}
 .rc-btn.ghost{background:#fff;color:var(--g);border-color:var(--line)}
@@ -37,7 +37,7 @@
 .rc-sec-h{display:flex;align-items:center;gap:9px;margin:0 0 12px}
 .rc-sec-t{font-size:15px;font-weight:700;color:#000;display:flex;align-items:center;gap:8px}
 .rc-sec-t::before{content:"";width:3px;height:15px;border-radius:2px;background:var(--g)}
-.rc-sec-n{font-size:11px;color:var(--gd);background:var(--gl);border:1px solid #bfe6d1;
+.rc-sec-n{font-size:11px;color:var(--gd);background:var(--gl);border:1px solid var(--ds-brand-200);
   border-radius:20px;padding:2px 9px}
 .rc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:14px}
 @media(max-width:900px){.rc-grid{grid-template-columns:1fr}}
@@ -54,7 +54,7 @@
 .rc-card-f{display:flex;align-items:center;gap:8px;border-top:1px solid #f1f3f5;margin-top:6px;padding-top:9px;flex-wrap:wrap}
 .rc-mini{background:#fff;border:1px solid var(--line);border-radius:6px;color:var(--g);
   padding:4px 9px;cursor:pointer;font-size:11px}
-.rc-mini:hover{background:var(--gl);border-color:#bfe6d1}
+.rc-mini:hover{background:var(--gl);border-color:var(--ds-brand-200)}
 .rc-n{margin-left:auto;color:var(--mut);font-size:11px}
 .rc-data{margin-top:10px}
 .rc-tbl-wrap{max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:7px}
@@ -65,17 +65,17 @@
 
 /* ---------- 门户层：合并菜单分区条 / 图表迁移提示 ---------- */
 .section-bar{display:none;align-items:center;gap:7px;flex-wrap:wrap;margin:0 0 12px;
-  padding:8px 10px;background:#fff;border:1px solid #e5e7eb;border-left:3px solid #009B4D;
+  padding:8px 10px;background:#fff;border:1px solid #e5e7eb;border-left:3px solid var(--ds-brand);
   border-radius:8px}
 .section-bar.on{display:flex}
 .sec-lab{font-size:11px;color:#6b7280;font-weight:600;margin-right:2px}
 .sec-chip{border:1px solid #e5e7eb;background:#fff;color:#374151;border-radius:20px;
   padding:4px 11px;font-size:12px;cursor:pointer;transition:all .15s}
-.sec-chip:hover{background:#e9f7ef;border-color:#bfe6d1;color:#007a3c}
-.sec-chip.on{background:#009B4D;border-color:#009B4D;color:#fff;font-weight:600}
+.sec-chip:hover{background:var(--ds-brand-50);border-color:var(--ds-brand-200);color:var(--ds-brand-600)}
+.sec-chip.on{background:var(--ds-brand);border-color:var(--ds-brand);color:var(--ds-on-brand);font-weight:600}
 .sec-hint{margin-left:auto;font-size:11px;color:#9ca3af}
-.chart-moved-tip{background:#e9f7ef;border:1px solid #bfe6d1;border-radius:8px;
-  padding:9px 13px;margin:0 0 14px;font-size:12px;color:#1f5138;line-height:1.7}
-.link-btn{border:0;background:transparent;color:#007a3c;font-weight:700;
+.chart-moved-tip{background:var(--ds-brand-50);border:1px solid var(--ds-brand-200);border-radius:8px;
+  padding:9px 13px;margin:0 0 14px;font-size:12px;color:var(--ds-brand-700);line-height:1.7}
+.link-btn{border:0;background:transparent;color:var(--ds-brand-600);font-weight:700;
   text-decoration:underline;cursor:pointer;padding:0 2px;font-size:12px}
-.link-btn:hover{color:#009B4D}
+.link-btn:hover{color:var(--ds-brand)}

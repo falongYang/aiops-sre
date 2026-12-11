@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ITSM 服务台 · 智能运维监控平台</title>
+<link rel="stylesheet" href="/static/design-tokens.css">
+<link rel="stylesheet" href="/static/v2.css">
+<link rel="stylesheet" href="/static/itsm-console.css">
+</head>
+<body>
+<div class="v2-wrap itsm-wrap">
+  <div class="v2-head">
+    <div>
+      <div class="v2-crumb">ITSM 服务台 <b>/</b> <span id="crumbTab">工单</span></div>
+      <h1>ITSM 服务台</h1>
+      <div class="sub">事件 / 服务请求 / 变更 / 问题统一受理，队列分派、SLA 计时、知识推荐与满意度闭环均来自平台真实数据。</div>
+    </div>
+    <div class="right itsm-head-tags">
+      <span class="v2-tag" id="headTotal">—</span>
+      <span class="v2-tag blue" id="headOpen">未结 —</span>
+      <span class="v2-tag red" id="headOverdue">超时 —</span>
+    </div>
+  </div>
+
+  <div class="itsm-tabs" id="itsmTabs" role="tablist" aria-label="ITSM 视图">
+    <button type="button" data-tab="tickets" role="tab" aria-selected="true" class="on">工单</button>
+    <button type="button" data-tab="board" role="tab" aria-selected="false">看板</button>
+    <button type="button" data-tab="queues" role="tab" aria-selected="false">队列与 SLA</button>
+    <button type="button" data-tab="stats" role="tab" aria-selected="false">统计</button>
+  </div>
+
+  <div id="itsmView"><div class="itsm-loading">加载中…</div></div>
+</div>
+
+<div class="itsm-drawer-mask" id="drawerMask"></div>
+<aside class="itsm-drawer" id="drawer" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="drawerTitle">
+  <div class="itsm-drawer-head">
+    <div>
+      <div class="code" id="drawerCode">—</div>
+      <h2 id="drawerTitle">工单详情</h2>
+      <div class="itsm-badges" id="drawerBadges"></div>
+    </div>
+    <button type="button" class="itsm-drawer-close" id="drawerClose" aria-label="关闭详情">×</button>
+  </div>
+  <div class="itsm-drawer-body" id="drawerBody">
+    <div class="itsm-loading">加载中…</div>
+  </div>
+</aside>
+
+<div class="itsm-modal-mask" id="modalMask">
+  <div class="itsm-modal" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+    <div class="itsm-modal-head">
+      <span id="mTitle">编辑</span>
+      <button type="button" class="itsm-modal-x" id="mClose" aria-label="关闭">×</button>
+    </div>
+    <div class="itsm-modal-body" id="mBody"></div>
+    <div class="itsm-modal-foot">
+      <button type="button" class="v2-btn" id="mCancel">取消</button>
+      <button type="button" class="v2-btn pri" id="mOk">保存</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="/static/ds-tokens.js"></script>
+<script src="/static/form-engine.js"></script>
+<script src="/static/icons.js"></script>
+<script src="/static/confirm-modal.js"></script>
+<script src="/static/itsm-console.js"></script>
+</body>
+</html>
