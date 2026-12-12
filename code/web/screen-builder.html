@@ -1,819 +1,326 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="dark">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>大屏设计器 · 智能运维监控平台</title>
-<link rel="stylesheet" href="/static/ops-ui.css">
-<style>
-  :root{
-    --green:var(--ds-brand,#0A7F4B); --green-2:var(--ds-brand-2,#2AB381); --bg:#0e1b16; --bg-2:#13241d;
-    --panel:#16302a; --line:#23463c; --txt:#e8f3ee; --muted:#8fb3a6;
-  }
-  *{box-sizing:border-box;}
-  html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);
-    font-family:-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;font-size:14px;}
-  .topbar{display:flex;align-items:center;justify-content:space-between;gap:14px;
-    padding:10px 18px;background:linear-gradient(90deg,#0c211a,#16302a);
-    border-bottom:2px solid var(--green);}
-  .topbar h1{font-size:16px;margin:0;color:var(--green);letter-spacing:1px;white-space:nowrap;}
-  .topbar .hint{color:var(--muted);font-size:12px;text-align:right;}
-  .wrap{display:flex;height:calc(100% - 52px);}
-  .left{width:280px;background:var(--bg-2);border-right:1px solid var(--line);
-    display:flex;flex-direction:column;}
-  .tabs{display:flex;border-bottom:1px solid var(--line);}
-  .tabs button{flex:1;cursor:pointer;padding:10px 4px;font-size:13px;background:transparent;
-    border:none;border-bottom:2px solid transparent;color:var(--muted);}
-  .tabs button.on{color:var(--green-2);border-bottom-color:var(--green);font-weight:600;}
-  .left .head{padding:12px;border-bottom:1px solid var(--line);}
-  .left .head input{width:100%;padding:7px 9px;border-radius:7px;border:1px solid var(--line);
-    background:#0d1a15;color:var(--txt);margin-bottom:8px;}
-  .btn{cursor:pointer;border:none;border-radius:7px;padding:7px 12px;font-size:13px;
-    background:var(--green);color:var(--ds-on-brand,#000);transition:.15s;}
-  .btn:hover{background:var(--green-2);}
-  .btn.ghost{background:transparent;border:1px solid var(--line);color:var(--txt);}
-  .btn.sm{padding:3px 8px;font-size:12px;}
-  .btn.danger{background:#c0392b;}
-  .list{flex:1;overflow:auto;padding:8px;}
-  .ds-item{background:var(--panel);border:1px solid var(--line);border-radius:9px;
-    padding:9px 10px;margin-bottom:9px;}
-  .ds-item .row1{display:flex;justify-content:space-between;align-items:center;gap:6px;}
-  .ds-item .nm{font-weight:600;}
-  .badge{font-size:11px;padding:2px 7px;border-radius:10px;white-space:nowrap;}
-  .b-draft{background:#33414b;color:#cdd7dd;}
-  .b-pub{background:color-mix(in srgb, var(--green,#0A7F4B) 18%, #0e1b16);color:color-mix(in srgb, var(--green-2,#2AB381) 70%, #fff);border:1px solid color-mix(in srgb, var(--green,#0A7F4B) 42%, #0e1b16);}
-  .b-link{background:#123c2b;color:#7fe0ae;border:1px solid #1f7d52;}
-  .ds-item .ops{margin-top:7px;display:flex;gap:5px;flex-wrap:wrap;}
-  .tpl-item{background:var(--panel);border:1px solid var(--line);border-radius:10px;
-    padding:11px;margin-bottom:10px;}
-  .tpl-item h3{margin:0 0 5px;font-size:13px;color:var(--green-2);}
-  .tpl-item p{margin:0 0 8px;font-size:11px;line-height:1.55;color:var(--muted);}
-  .tpl-item .tags{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px;}
-  .main{flex:1;display:flex;flex-direction:column;min-width:0;}
-  .toolbar{padding:10px 16px;background:var(--bg-2);border-bottom:1px solid var(--line);
-    display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
-  .toolbar input.name{flex:1;min-width:150px;padding:7px 9px;border-radius:7px;
-    border:1px solid var(--line);background:#0d1a15;color:var(--txt);}
-  .toolbar label{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:5px;}
-  .toolbar select{padding:5px 7px;border-radius:6px;border:1px solid var(--line);
-    background:#0d1a15;color:var(--txt);max-width:170px;}
-  .canvas{flex:1;overflow:auto;padding:16px;background:
-    repeating-linear-gradient(45deg,#0e1b16,#0e1b16 12px,#0f1d17 12px,#0f1d17 24px);}
-  .empty{height:100%;display:flex;align-items:center;justify-content:center;color:var(--muted);}
-  .grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px;align-items:start;}
-  .panel{background:var(--panel);border:1px solid var(--line);border-radius:11px;
-    padding:12px;position:relative;min-width:0;transition:box-shadow .15s,border-color .15s;}
-  .panel.dragging{opacity:.42;}
-  .panel.dragover{border-color:var(--green-2);box-shadow:0 0 0 2px color-mix(in srgb, var(--green-2,#2AB381) 35%, transparent);}
-  .phead{display:flex;align-items:center;gap:7px;margin-bottom:9px;flex-wrap:wrap;}
-  .grip{cursor:grab;color:var(--muted);font-size:14px;letter-spacing:-2px;
-    padding:0 3px;user-select:none;border-radius:4px;}
-  .grip:active{cursor:grabbing;}
-  .phead h4{margin:0;font-size:13px;color:var(--green-2);flex:1;min-width:80px;
-    cursor:text;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-  .spans{display:flex;gap:2px;}
-  .sp,.lnk{cursor:pointer;font-size:10px;padding:2px 5px;border-radius:4px;
-    border:1px solid var(--line);background:#0d1a15;color:var(--muted);}
-  .sp.on,.lnk.on{background:var(--green);border-color:var(--green);color:var(--ds-on-brand,#000);}
-  .rm{cursor:pointer;color:#c97;border:1px solid var(--line);border-radius:6px;
-    width:20px;height:20px;line-height:18px;text-align:center;background:#0d1a15;}
-  .pparam{font-size:11px;color:var(--muted);margin:-2px 0 9px;display:flex;align-items:center;gap:6px;}
-  .pparam select{padding:3px 6px;border-radius:5px;border:1px solid var(--line);
-    background:#0d1a15;color:var(--txt);max-width:190px;}
-  .panel canvas{max-width:100%;}
-  .addrow{padding:10px 16px;background:var(--bg-2);border-top:1px solid var(--line);
-    display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
-  .addrow select,.addrow input{padding:6px 8px;border-radius:7px;border:1px solid var(--line);
-    background:#0d1a15;color:var(--txt);}
-  .kpi-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;}
-  .kpi{background:#0d1a15;border:1px solid var(--line);border-radius:9px;padding:10px;text-align:center;}
-  .kpi .v{font-size:22px;font-weight:700;color:var(--green-2);}
-  .kpi .l{font-size:11px;color:var(--muted);margin-top:3px;}
-  table.ptbl{width:100%;border-collapse:collapse;font-size:12px;table-layout:auto;}
-  table.ptbl th,table.ptbl td{border:1px solid var(--line);padding:5px 7px;text-align:left;
-    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px;}
-  table.ptbl th{background:#0d1a15;color:var(--green-2);}
-  .linkbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px;
-    padding:8px 13px;border:1px solid var(--line);border-left:3px solid var(--green);
-    border-radius:8px;background:#10251d;font-size:12px;}
-  .linkbar .lb-t{color:var(--green-2);font-weight:600;}
-  .linkbar .lb-hint{color:var(--muted);margin-left:auto;}
-  .linkbar .lb-clear{cursor:pointer;background:transparent;border:1px solid var(--line);
-    color:var(--muted);border-radius:6px;padding:2px 8px;font-size:11px;}
-  tr.linkable{cursor:pointer;}
-  tr.linkable:hover{background:color-mix(in srgb, var(--green-2,#2AB381) 18%, transparent);}
-  tr.linked-active,tr.linked-active:hover{background:color-mix(in srgb, var(--green,#0A7F4B) 32%, transparent)!important;color:#fff;}
-  .overlay{position:fixed;inset:0;background:#08120e;z-index:50;display:none;flex-direction:column;}
-  .overlay.show{display:flex;}
-  .overlay .bar{display:flex;justify-content:space-between;align-items:center;
-    padding:10px 18px;background:#0c211a;border-bottom:2px solid var(--green);}
-  .overlay .body{flex:1;overflow:auto;padding:18px;
-    background:repeating-linear-gradient(45deg,#0e1b16,#0e1b16 12px,#0f1d17 12px,#0f1d17 24px);}
-  .modal{position:fixed;inset:0;background:rgba(4,12,9,.78);z-index:80;display:none;
-    align-items:center;justify-content:center;}
-  .modal.show{display:flex;}
-  .mbox{width:380px;max-width:92vw;background:var(--panel);border:1px solid var(--line);
-    border-radius:12px;padding:18px;box-shadow:0 18px 50px rgba(0,0,0,.5);}
-  .mbox h3{margin:0 0 6px;font-size:15px;color:var(--green-2);}
-  .mbox p{margin:0 0 14px;font-size:12px;color:var(--muted);line-height:1.6;}
-  .mbox label{display:block;font-size:12px;color:var(--muted);margin-bottom:12px;}
-  .mbox input,.mbox select{display:block;width:100%;margin-top:5px;padding:7px 9px;
-    border-radius:7px;border:1px solid var(--line);background:#0d1a15;color:var(--txt);}
-  .mbtns{display:flex;justify-content:flex-end;gap:8px;}
-  .err{color:#ff9b8a;padding:20px;}
-  .hint{color:var(--muted);padding:14px;font-size:12px;}
-  /* ---- 低代码自由排版：画布绝对定位 + 拖动 + 缩放 ---- */
-  .grid.free-grid{display:block;position:relative;grid-template-columns:none;gap:0;
-    width:100%;min-height:520px;}
-  .grid.free-grid > .panel{position:absolute;}
-  .grid.free-grid > .panel .grip{cursor:move;}
-  .grid.free-grid > .panel .phead{cursor:move;}
-  .grid.free-grid > .panel .pc{overflow:auto;}
-  .grid.free-grid > .panel .ou-rz{display:block;position:absolute;right:4px;bottom:4px;
-    width:17px;height:17px;z-index:6;cursor:nwse-resize;
-    border-right:3px solid var(--green-2);border-bottom:3px solid var(--green-2);
-    border-bottom-right-radius:6px;opacity:.85;}
-  .grid.free-grid > .panel .ou-rz:hover{opacity:1;}
-  .panel.free-dragging{z-index:40;opacity:.95;border-color:var(--green-2)!important;
-    box-shadow:0 14px 34px rgba(0,0,0,.55);}
-  .sb-layout{display:inline-flex;align-items:center;gap:6px;}
-  .sb-layout .lb{font-size:12px;color:var(--muted);}
-  .ou-seg button{background:#0d1a15;}
-  .ou-seg button.on{background:var(--green);color:var(--ds-on-brand,#000);}
-  .ou-back{background:#0d1a15;border-color:var(--line);}
-  @media(max-width:1100px){ .grid:not(.free-grid) .panel{grid-column:span 12 !important;} }
-</style>
-  <link rel="stylesheet" href="/static/design-tokens.css">
+<link rel="stylesheet" href="/static/design-tokens.css">
+<link rel="stylesheet" href="/static/design-system.css">
+<link rel="stylesheet" href="/static/screen-builder.css">
 </head>
-<body class="ou-dark">
-<div class="topbar">
-  <h1>📺 大屏设计器</h1>
-  <span class="hint">内置驾驶舱模板一键克隆 · 自动/自由排版切换 · 拖动定位与缩放 · 表格行联动钻取 · 保存草稿或发布</span>
-</div>
-<div class="wrap">
-  <div class="left">
-    <div class="tabs">
-      <button data-tab="mine" class="on">我的看板</button>
-      <button data-tab="tpl">模板库</button>
+<body>
+<div class="sb-app">
+
+  <header class="sb-topbar">
+    <button type="button" id="backBtn" class="sb-btn ghost" title="返回看板列表">
+      <span class="sb-ico sb-ico-back" data-icon="chevron-right"></span>返回
+    </button>
+    <div class="sb-brand">
+      <span class="sb-logo" data-icon="monitor"></span>
+      <div class="sb-brand-txt">
+        <strong>大屏设计器</strong>
+        <span id="dashStatus" class="sb-badge">未选择</span>
+      </div>
     </div>
-    <div class="head" id="mineHead">
-      <input id="newName" placeholder="新看板名称，如『运维总览大屏』">
-      <button class="btn" id="createBtn">＋ 新建空白看板</button>
+    <input id="dsName" class="sb-name" type="text" placeholder="看板名称" disabled>
+    <div class="sb-top-actions">
+      <button type="button" id="undoBtn" class="sb-icon-btn" title="撤销（Ctrl+Z）" disabled>↶</button>
+      <button type="button" id="redoBtn" class="sb-icon-btn" title="重做（Ctrl+Y）" disabled>↷</button>
+      <span class="sb-divider"></span>
+      <button type="button" id="saveBtn" class="sb-btn primary" disabled>保存</button>
+      <button type="button" id="publishBtn" class="sb-btn" disabled>发布</button>
+      <button type="button" id="previewBtn" class="sb-btn" disabled>预览</button>
+      <span class="sb-zoom" id="zoomGroup" role="group" aria-label="画布缩放">
+        <button type="button" data-zoom="fit" class="on" title="自适应容器">适应</button>
+        <button type="button" data-zoom="50" title="50%">50%</button>
+        <button type="button" data-zoom="100" title="100%">100%</button>
+      </span>
     </div>
-    <div class="list" id="list"></div>
-    <div class="list" id="tplList" style="display:none;"></div>
+  </header>
+
+  <div class="sb-main">
+
+    <aside class="sb-left">
+      <div class="sb-left-tabs" id="leftTabs" role="tablist">
+        <button type="button" data-pane="palette" class="on" role="tab">组件库</button>
+        <button type="button" data-pane="layers" role="tab">图层</button>
+        <button type="button" data-pane="boards" role="tab">看板</button>
+      </div>
+      <div class="sb-left-body">
+        <section class="sb-pane on" data-pane="palette">
+          <div class="sb-search">
+            <span class="sb-search-ico" data-icon="search"></span>
+            <input id="paletteSearch" type="text" placeholder="搜索组件…" autocomplete="off">
+          </div>
+          <div id="palette" class="sb-palette"></div>
+        </section>
+        <section class="sb-pane" data-pane="layers">
+          <div class="sb-pane-head">
+            <strong>图层</strong>
+            <div class="sb-layer-ops">
+              <button type="button" data-layer-op="top" title="置顶">顶</button>
+              <button type="button" data-layer-op="up" title="上移一层">上</button>
+              <button type="button" data-layer-op="down" title="下移一层">下</button>
+              <button type="button" data-layer-op="bottom" title="置底">底</button>
+              <button type="button" data-layer-op="lock" title="锁定/解锁">锁</button>
+              <button type="button" data-layer-op="hide" title="隐藏/显示">隐</button>
+              <button type="button" data-layer-op="delete" title="删除">删</button>
+            </div>
+          </div>
+          <div id="layerPanel" class="sb-layer-list"></div>
+        </section>
+        <section class="sb-pane" data-pane="boards">
+          <div class="sb-pane-head"><strong>我的看板</strong></div>
+          <div class="sb-new-row">
+            <input id="newName" type="text" placeholder="新看板名称" autocomplete="off">
+            <button type="button" id="createBtn" class="sb-btn primary sm">新建</button>
+          </div>
+          <div id="dashList" class="sb-board-list"></div>
+          <div class="sb-pane-head">
+            <strong>模板库</strong>
+            <button type="button" id="refreshTplBtn" class="sb-linkbtn">刷新</button>
+          </div>
+          <div id="tplList" class="sb-board-list"></div>
+        </section>
+      </div>
+    </aside>
+
+    <section class="sb-canvas">
+      <div class="sb-canvas-toolbar">
+        <span class="sb-tool-label">对齐</span>
+        <div class="sb-align" id="alignTools">
+          <button type="button" data-align="left" title="左对齐">左</button>
+          <button type="button" data-align="hcenter" title="水平居中">中</button>
+          <button type="button" data-align="right" title="右对齐">右</button>
+          <span class="sb-divider"></span>
+          <button type="button" data-align="top" title="上对齐">上</button>
+          <button type="button" data-align="vcenter" title="垂直居中">中</button>
+          <button type="button" data-align="bottom" title="下对齐">下</button>
+          <span class="sb-divider"></span>
+          <button type="button" data-align="disth" title="水平等距">横等距</button>
+          <button type="button" data-align="distv" title="垂直等距">纵等距</button>
+        </div>
+        <span class="sb-divider"></span>
+        <label class="sb-check"><input type="checkbox" id="snapToggle" checked> 8px 吸附</label>
+        <label class="sb-check"><input type="checkbox" id="gridToggle" checked> 网格</label>
+        <span id="selCount" class="sb-selcount">未选择</span>
+      </div>
+      <div class="sb-canvas-body">
+        <canvas id="rulerX" class="sb-ruler sb-ruler-x" height="20"></canvas>
+        <canvas id="rulerY" class="sb-ruler sb-ruler-y" width="20"></canvas>
+        <div class="sb-corner"></div>
+        <div id="viewport" class="sb-viewport">
+          <div id="emptyHint" class="sb-empty">
+            <div class="sb-empty-ico" data-icon="monitor"></div>
+            <h2>从左侧选择或克隆一个看板开始设计</h2>
+            <p>拖拽组件到 1920×1080 舞台，支持多选、对齐、图层、撤销与多页。</p>
+            <button type="button" id="emptyCreateBtn" class="sb-btn primary">新建空白看板</button>
+            <button type="button" id="emptyTplBtn" class="sb-btn ghost">浏览模板库</button>
+          </div>
+          <div id="stageWrap" class="sb-stage-wrap" hidden>
+            <div id="stage" class="sb-stage sb-grid-on" style="width:1920px;height:1080px"></div>
+          </div>
+        </div>
+      </div>
+      <div class="sb-pagebar">
+        <div id="pageTabs" class="sb-page-tabs" role="tablist"></div>
+        <button type="button" id="addPageBtn" class="sb-btn ghost sm" disabled>＋ 新增页</button>
+      </div>
+    </section>
+
+    <aside id="propsPanel" class="sb-props no-sel">
+      <div class="sb-props-head">
+        <strong id="propsTitle">页面设置</strong>
+        <span id="propsSub" class="sb-sub"></span>
+      </div>
+      <div class="sb-props-tabs" id="propsTabs" role="tablist">
+        <button type="button" data-view="data" class="on" role="tab">数据</button>
+        <button type="button" data-view="style" role="tab">样式</button>
+        <button type="button" data-view="layout" role="tab">布局</button>
+      </div>
+      <div class="sb-props-body">
+
+        <div id="propsData" class="sb-props-pane on" data-view="data">
+          <div class="sb-page-only">
+            <div class="sb-group-title">页面</div>
+            <div class="sb-field">
+              <label for="fPageName">页面名称</label>
+              <input id="fPageName" type="text" data-page-prop="name">
+            </div>
+            <div class="sb-field">
+              <label for="fPageRefresh">页面刷新（秒，0=不自动刷新）</label>
+              <input id="fPageRefresh" type="number" min="0" max="3600" step="1" data-page-prop="refreshSec">
+            </div>
+            <div class="sb-group-title">看板主题</div>
+            <div class="sb-field"><label for="fThemeBg">背景</label>
+              <div class="sb-color-row"><input id="fThemeBg" type="text" data-theme-key="bg" placeholder="#0e1b16"><input id="fThemeBgPick" type="color" data-theme-pick="bg" aria-label="背景颜色"></div>
+            </div>
+            <div class="sb-field"><label for="fThemePanel">面板</label>
+              <div class="sb-color-row"><input id="fThemePanel" type="text" data-theme-key="panel" placeholder="#16302a"><input id="fThemePanelPick" type="color" data-theme-pick="panel" aria-label="面板颜色"></div>
+            </div>
+            <div class="sb-field"><label for="fThemeText">文字</label>
+              <div class="sb-color-row"><input id="fThemeText" type="text" data-theme-key="text" placeholder="#e8f3ee"><input id="fThemeTextPick" type="color" data-theme-pick="text" aria-label="文字颜色"></div>
+            </div>
+            <div class="sb-field"><label for="fThemeAccent">强调色</label>
+              <div class="sb-color-row"><input id="fThemeAccent" type="text" data-theme-key="accent" placeholder="品牌色"><input id="fThemeAccentPick" type="color" data-theme-pick="accent" aria-label="强调色"></div>
+            </div>
+            <div class="sb-group-title">表格行联动</div>
+            <label class="sb-check"><input type="checkbox" id="fLinkEnabled" data-linkage="enabled"> 开启联动</label>
+            <div class="sb-field">
+              <label for="fLinkDefault">默认系统</label>
+              <select id="fLinkDefault" data-linkage="defaultSys"></select>
+            </div>
+          </div>
+
+          <div class="sb-comp-only">
+            <div class="sb-group-title">数据源</div>
+            <div class="sb-field">
+              <label for="fSource">数据源</label>
+              <select id="fSource" data-prop="data.source"></select>
+            </div>
+            <div id="paramFields" class="sb-param-fields"></div>
+            <div class="sb-field">
+              <label>附加参数</label>
+              <div id="extraParams" class="sb-extra-params"></div>
+              <button type="button" id="addParamBtn" class="sb-linkbtn">＋ 添加参数</button>
+            </div>
+            <div class="sb-field">
+              <label for="fRefreshSec">组件刷新（秒，留空跟随页面）</label>
+              <input id="fRefreshSec" type="number" min="0" max="3600" step="1" data-prop="data.refreshSec" placeholder="跟随页面">
+            </div>
+            <div class="sb-row2">
+              <div class="sb-field">
+                <label for="fSort">排序</label>
+                <select id="fSort" data-prop="data.transform.sort">
+                  <option value="none">不排序</option>
+                  <option value="asc">升序</option>
+                  <option value="desc">降序</option>
+                </select>
+              </div>
+              <div class="sb-field">
+                <label for="fLimit">条数上限</label>
+                <input id="fLimit" type="number" min="0" max="10000" step="1" data-prop="data.transform.limit">
+              </div>
+            </div>
+            <div class="sb-field">
+              <label for="fStatic">静态数据（JSON，留空为空）</label>
+              <textarea id="fStatic" rows="4" data-prop-json="data.static" placeholder="null 或 {…}"></textarea>
+            </div>
+            <label class="sb-check sb-link-row"><input type="checkbox" id="fLink" data-prop="link"> 跟随表格行联动系统</label>
+            <div class="sb-group-title">下钻</div>
+            <div class="sb-drill drill-cfg" id="drillCfg">
+              <div class="sb-row2">
+                <div class="sb-field"><label for="fDrillModule">module</label><input id="fDrillModule" type="text" data-drill="module" placeholder="如 alert"></div>
+                <div class="sb-field"><label for="fDrillSub">sub</label><input id="fDrillSub" type="text" data-drill="sub" placeholder="如 analysis"></div>
+              </div>
+              <div class="sb-field"><label for="fDrillParams">params（JSON）</label><input id="fDrillParams" type="text" data-drill-json="params" placeholder="{}"></div>
+              <p class="sb-hint">module/sub 均填写后生效；下钻仅允许内部视图。</p>
+            </div>
+          </div>
+        </div>
+
+        <div id="propsStyle" class="sb-props-pane" data-view="style">
+          <div class="sb-page-only sb-hint">选中组件后可编辑标题、颜色、圆角等样式。</div>
+          <div class="sb-comp-only">
+            <div class="sb-group-title">标题</div>
+            <div class="sb-field"><label for="fTitle">标题</label><input id="fTitle" type="text" data-prop="style.title"></div>
+            <label class="sb-check"><input type="checkbox" id="fShowTitle" data-prop="style.showTitle"> 显示标题</label>
+            <div class="sb-group-title">外观</div>
+            <div class="sb-field"><label for="fBg">背景色</label>
+              <div class="sb-color-row"><input id="fBg" type="text" data-prop="style.bg" placeholder="留空=主题面板"><input id="fBgPick" type="color" data-pick="style.bg" aria-label="背景色"></div>
+            </div>
+            <div class="sb-field"><label for="fColor">文字色</label>
+              <div class="sb-color-row"><input id="fColor" type="text" data-prop="style.color" placeholder="留空=主题文字"><input id="fColorPick" type="color" data-pick="style.color" aria-label="文字色"></div>
+            </div>
+            <div class="sb-field"><label for="fAccent">强调色</label>
+              <div class="sb-color-row"><input id="fAccent" type="text" data-prop="style.accent" placeholder="留空=主题强调色"><input id="fAccentPick" type="color" data-pick="style.accent" aria-label="强调色"></div>
+            </div>
+            <div class="sb-row2">
+              <div class="sb-field"><label for="fRadius">圆角（px）</label><input id="fRadius" type="number" min="0" max="80" step="1" data-prop="style.radius"></div>
+              <div class="sb-field"><label for="fFontSize">字号（px）</label><input id="fFontSize" type="number" min="8" max="96" step="1" data-prop="style.fontSize"></div>
+            </div>
+            <div class="sb-row2">
+              <div class="sb-field"><label for="fPadding">内边距（px）</label><input id="fPadding" type="number" min="0" max="80" step="1" data-prop="style.padding"></div>
+              <div class="sb-field"><label for="fOpacity">透明度 <span id="opacityVal" class="sb-sub">1</span></label><input id="fOpacity" type="range" min="0.1" max="1" step="0.05" data-prop="style.opacity"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="propsLayout" class="sb-props-pane" data-view="layout">
+          <div class="sb-page-only sb-hint">选中组件后可精确输入坐标与尺寸。</div>
+          <div class="sb-comp-only">
+            <div class="sb-group-title">位置与尺寸</div>
+            <div class="sb-row2">
+              <div class="sb-field"><label for="fX">X</label><input id="fX" type="number" step="1" data-prop="x"></div>
+              <div class="sb-field"><label for="fY">Y</label><input id="fY" type="number" step="1" data-prop="y"></div>
+            </div>
+            <div class="sb-row2">
+              <div class="sb-field"><label for="fW">宽</label><input id="fW" type="number" min="40" step="1" data-prop="w"></div>
+              <div class="sb-field"><label for="fH">高</label><input id="fH" type="number" min="32" step="1" data-prop="h"></div>
+            </div>
+            <div class="sb-row2">
+              <div class="sb-field"><label for="fZ">层级 z</label><input id="fZ" type="number" step="1" data-prop="z"></div>
+              <div class="sb-field"><label>状态</label>
+                <label class="sb-check"><input type="checkbox" id="fLocked" data-prop="locked"> 锁定</label>
+                <label class="sb-check"><input type="checkbox" id="fHidden" data-prop="hidden"> 隐藏</label>
+              </div>
+            </div>
+            <div class="sb-group-title">快速对齐</div>
+            <div class="sb-align sb-align-block">
+              <button type="button" data-align="left">左</button>
+              <button type="button" data-align="hcenter">水平中</button>
+              <button type="button" data-align="right">右</button>
+              <button type="button" data-align="top">上</button>
+              <button type="button" data-align="vcenter">垂直中</button>
+              <button type="button" data-align="bottom">下</button>
+              <button type="button" data-align="disth">水平等距</button>
+              <button type="button" data-align="distv">垂直等距</button>
+            </div>
+            <p class="sb-hint">拖动移动 · 8 向手柄缩放 · Shift 等比 · 方向键微调</p>
+          </div>
+        </div>
+
+      </div>
+    </aside>
   </div>
-  <div class="main">
-    <div class="toolbar" id="toolbar" style="display:none;">
-      <input class="name" id="dsName" placeholder="看板名称">
-      <button class="btn" id="saveBtn">💾 保存草稿</button>
-      <button class="btn ghost" id="publishBtn">🚀 发布</button>
-      <button class="btn ghost" id="unpublishBtn">↩ 取消发布</button>
-      <button class="btn ghost" id="previewBtn">👁 预览</button>
-      <span class="sb-layout" title="自动排版按 12 列网格自适应；自由排版可任意拖动与缩放面板">
-        <span class="lb">排版</span>
-        <span class="ou-seg" id="layoutSeg">
-          <button type="button" data-layout="auto" class="on">⊞ 自动</button>
-          <button type="button" data-layout="free">⬚ 自由</button>
-        </span>
-      </span>
-      <button class="btn ghost sm" id="resetLayoutBtn" style="display:none" title="恢复默认位置">↺ 重置布局</button>
-      <label id="canvasHRow" style="display:none" title="自由排版画布高度">画布高
-        <select id="canvasH"><option value="700">700</option><option value="900" selected>900</option>
-          <option value="1200">1200</option><option value="1600">1600</option></select>
-      </label>
-      <button type="button" class="ou-back" id="backBtn"><span class="ou-arrow">←</span><span>返回列表</span></button>
-      <label title="开启后，点击任意表格中的系统行会切换所有「联动」钻取面板">
-        <input type="checkbox" id="linkEnable"> 表格行联动
-      </label>
-      <label>默认系统 <select id="linkDefault"><option value="">（点击表格选择）</option></select></label>
+</div>
+
+<div id="previewOverlay" class="sb-overlay" hidden>
+  <div class="sb-overlay-head">
+    <div class="sb-overlay-title"><strong>预览</strong><span id="previewTitle" class="sb-sub"></span></div>
+    <div class="sb-overlay-actions">
+      <div id="previewTabs" class="sb-preview-tabs"></div>
+      <button type="button" id="previewOpenBtn" class="sb-btn">在新窗口打开</button>
+      <button type="button" id="previewCloseBtn" class="sb-btn ghost">关闭</button>
     </div>
-    <div class="canvas" id="canvas"><div class="empty">请从左侧选择/克隆一个看板开始设计</div></div>
-    <div class="addrow" id="addRow" style="display:none;">
-      <span style="color:var(--muted)">添加面板：</span>
-      <select id="srcSel"></select>
-      <input id="srcTitle" placeholder="面板标题（留空用默认）">
-      <button class="btn sm" id="addPanelBtn">＋ 添加</button>
-      <span id="freeHint" style="display:none;color:var(--green-2);font-size:11.5px">
-        自由排版：拖动 ⋮⋮ 或标题栏移动面板，拖右下角缩放大小
-      </span>
-      <span title="3D 组件由 ECharts-GL 驱动，需要支持 WebGL 的现代浏览器；不支持时将自动提示降级" 
-            style="margin-left:6px;color:var(--muted);font-size:11.5px;border:1px dashed var(--line);
-                   padding:2px 8px;border-radius:6px;cursor:help">
-        🧊 3D 组件需 WebGL · 自动降级
-      </span>
-      <span id="webglWarn" style="display:none;margin-left:6px;color:#ffd9a0;background:rgba(255,150,40,.12);
-                   border:1px solid rgba(255,150,40,.4);font-size:11.5px;padding:2px 8px;border-radius:6px">
-        ⚠ 当前浏览器未启用 WebGL，3D 组件将显示降级提示（请换用 Chrome/Edge 并开启硬件加速）
-      </span>
+  </div>
+  <div id="previewHost" class="sb-overlay-body">
+    <div id="previewStage" class="sb-stage"></div>
+  </div>
+</div>
+
+<div id="sbModal" class="sb-modal" hidden>
+  <div class="sb-modal-box" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+    <h3 id="mTitle">提示</h3>
+    <p id="mDesc" class="sb-modal-desc"></p>
+    <label class="sb-field" id="mInputRow"><span id="mInputLabel">名称</span>
+      <input id="mInput" type="text" autocomplete="off">
+    </label>
+    <label class="sb-field" id="mSelectRow"><span id="mSelectLabel">选项</span>
+      <select id="mSelect"></select>
+    </label>
+    <div class="sb-modal-actions">
+      <button type="button" id="modalCancel" class="sb-btn ghost">取消</button>
+      <button type="button" id="modalOk" class="sb-btn primary">确定</button>
     </div>
   </div>
 </div>
 
-<div class="overlay" id="preview">
-  <div class="bar">
-    <h1 style="font-size:15px;color:var(--green);margin:0;" id="pvTitle">大屏预览</h1>
-    <button class="btn ghost" id="pvClose">✕ 关闭预览</button>
-  </div>
-  <div class="body" id="pvBody"></div>
-</div>
+<div id="sbToast" class="sb-toast" role="status" aria-live="polite"></div>
 
-<div class="modal" id="cloneModal">
-  <div class="mbox">
-    <h3 id="cmTitle">从模板克隆看板</h3>
-    <p id="cmDesc"></p>
-    <label>看板名称 <input id="cmName" placeholder="留空使用模板名称"></label>
-    <label id="cmSysRow" style="display:none;">初始钻取系统 <select id="cmSys"></select></label>
-    <div class="mbtns">
-      <button class="btn ghost" id="cmCancel">取消</button>
-      <button class="btn" id="cmOk">一键克隆</button>
-    </div>
-  </div>
-</div>
-
-<script src="/static/ops-ui.js"></script>
 <script src="/static/ds-tokens.js"></script>
+<script src="/static/icons.js"></script>
 <script src="/static/screen-common.js"></script>
-<script src="/static/confirm-modal.js"></script>
-<script>
-if(window.DS){DS.initBrand();DS.bindThemeBridge();}
-const SC=window.ScreenCommon;
-const SOURCES=SC.SOURCES, esc=SC.esc, api=SC.http;
-// 统一用轻提示替代原生 alert：不阻塞页面交互，也不会打断自动化与批量操作
-function toast(msg){ if(window.OpsUI) window.OpsUI.toast(msg); else console.log(msg); }
-
-let current=null;          // {id,name,status,panels,linkage,layout,canvas}
-let systemOptions=[];      // 钻取组件的系统下拉
-let templates=[];          // 模板库缓存
-let cloneKey=null;
-let dragIdx=null;
-
-function defaultTitle(src){ return (SOURCES[src]||{}).title || src; }
-function normPanel(p){ return SC.normPanel(p); }
-
-// ---------- 左侧 tab ----------
-function switchTab(tab){
-  document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("on",b.dataset.tab===tab));
-  document.getElementById("mineHead").style.display=tab==="mine"?"block":"none";
-  document.getElementById("list").style.display=tab==="mine"?"block":"none";
-  document.getElementById("tplList").style.display=tab==="tpl"?"block":"none";
-  if(tab==="tpl"&&!templates.length) loadTemplates();
-}
-document.querySelector(".tabs").addEventListener("click",e=>{
-  const b=e.target.closest("button[data-tab]"); if(b) switchTab(b.dataset.tab);
-});
-
-// ---------- 模板库 ----------
-async function loadTemplates(){
-  const box=document.getElementById("tplList");
-  box.innerHTML='<div class="hint">模板加载中…</div>';
-  try{
-    const j=await api("/api/screen_templates");
-    templates=j.templates||[];
-    box.innerHTML="";
-    templates.forEach(t=>{
-      const el=document.createElement("div"); el.className="tpl-item";
-      const tags=`<span class="badge b-draft">${t.panel_count} 个面板</span>`
-        +(t.layout==='free'?'<span class="badge b-pub">⬚ 自由排版</span>':'')
-        +(t.linked?'<span class="badge b-link">表格行联动</span>':'')
-        +(t.needs_sys?'<span class="badge b-draft">需选系统</span>':'');
-      el.innerHTML=`<h3>${esc(t.icon||"📺")} ${esc(t.name)}</h3><p>${esc(t.desc)}</p>`
-        +`<div class="tags">${tags}</div>`
-        +`<button class="btn sm" data-clone="${esc(t.key)}">⚡ 一键克隆</button>`;
-      box.appendChild(el);
-    });
-    if(!templates.length) box.innerHTML='<div class="hint">暂无模板</div>';
-  }catch(ex){ box.innerHTML='<div class="err">模板加载失败：'+esc(ex.message)+'</div>'; }
-}
-document.getElementById("tplList").addEventListener("click",e=>{
-  const b=e.target.closest("button[data-clone]"); if(!b) return;
-  openCloneModal(b.dataset.clone);
-});
-function openCloneModal(key){
-  const t=templates.find(x=>x.key===key); if(!t) return;
-  cloneKey=key;
-  document.getElementById("cmTitle").textContent="从模板克隆：" + t.name;
-  document.getElementById("cmDesc").textContent=t.desc+" · 共 "+t.panel_count+" 个面板";
-  document.getElementById("cmName").value="";
-  const row=document.getElementById("cmSysRow"), sel=document.getElementById("cmSys");
-  row.style.display=t.needs_sys?"block":"none";
-  sel.innerHTML='<option value="">（稍后点击表格选择）</option>'
-    +systemOptions.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join("");
-  document.getElementById("cloneModal").classList.add("show");
-}
-document.getElementById("cmCancel").onclick=()=>document.getElementById("cloneModal").classList.remove("show");
-document.getElementById("cmOk").onclick=async()=>{
-  if(!cloneKey) return;
-  const btn=document.getElementById("cmOk"); btn.disabled=true; btn.textContent="克隆中…";
-  try{
-    const j=await api("/api/screen_templates/"+encodeURIComponent(cloneKey)+"/clone",{
-      method:"POST",headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({name:document.getElementById("cmName").value.trim(),
-        sys:document.getElementById("cmSys").value})});
-    document.getElementById("cloneModal").classList.remove("show");
-    await loadList();
-    const d=await api("/api/dashboards/"+encodeURIComponent(j.id));
-    await enterEdit(d.dashboard);
-    toast(j.message||"克隆成功，已进入设计态");
-  }catch(ex){ toast("克隆失败："+ex.message); }
-  btn.disabled=false; btn.textContent="一键克隆";
-};
-
-// ---------- 看板列表 ----------
-async function loadList(){
-  const j=await api("/api/dashboards");
-  const list=document.getElementById("list");
-  list.innerHTML="";
-  (j.dashboards||[]).forEach(d=>{
-    const el=document.createElement("div"); el.className="ds-item";
-    const badge=d.status==="published"
-      ? '<span class="badge b-pub">已发布</span>' : '<span class="badge b-draft">草稿</span>';
-    const nd=SC.normalizeDefinition(d.definition);
-    const linkBadge=nd.linkage.enabled?'<span class="badge b-link">联动</span>':'';
-    const ops=`<button class="btn sm" data-act="open" data-id="${d.id}">设计</button>`
-      +`<button class="btn sm ghost" data-act="view" data-id="${d.id}">查看</button>`
-      +(d.status==="published"
-        ? `<button class="btn sm ghost" data-act="unpub" data-id="${d.id}">取消发布</button>`
-        : `<button class="btn sm ghost" data-act="pub" data-id="${d.id}">发布</button>`)
-      +`<button class="btn sm danger" data-act="del" data-id="${d.id}">删除</button>`;
-    el.innerHTML=`<div class="row1"><span class="nm">${esc(d.name)}</span><span>${linkBadge}${badge}</span></div>`
-      +`<div class="ops">${ops}</div>`;
-    list.appendChild(el);
-  });
-}
-
-document.getElementById("list").addEventListener("click",async e=>{
-  const b=e.target.closest("button[data-act]"); if(!b) return;
-  const id=b.dataset.id, act=b.dataset.act;
-  try{
-    if(act==="open"){ const d=await api("/api/dashboards/"+id); await enterEdit(d.dashboard); }
-    else if(act==="view"){ window.open("/dashboard-view?id="+encodeURIComponent(id),"_blank"); }
-    else if(act==="pub"){ await api("/api/dashboards/"+id+"/publish",{method:"POST"}); await loadList(); toast("已发布"); }
-    else if(act==="unpub"){ await api("/api/dashboards/"+id+"/unpublish",{method:"POST"}); await loadList(); }
-    else if(act==="del"){
-      if(!(await confirmModal("删除看板","确认删除该看板？此操作不可恢复。",true))){ return; }
-      await api("/api/dashboards/"+id+"/delete",{method:"POST"});
-      if(current&&current.id===id) exitEdit();
-      await loadList();
-    }
-  }catch(ex){ toast("操作失败："+ex.message); }
-});
-
-// ---------- 编辑态 ----------
-async function enterEdit(d){
-  const nd=SC.normalizeDefinition(d.definition);
-  current={id:d.id,name:d.name,status:d.status,panels:nd.panels,linkage:nd.linkage,
-    layout:nd.layout||"auto",canvas:nd.canvas};
-  // 切换看板时清掉上一个看板的用户选择，避免联动系统串台
-  SC.setLinkedSys("",false);
-  document.getElementById("toolbar").style.display="flex";
-  document.getElementById("addRow").style.display="flex";
-  document.getElementById("dsName").value=d.name;
-  document.getElementById("unpublishBtn").style.display=d.status==="published"?"inline-block":"none";
-  document.getElementById("linkEnable").checked=!!current.linkage.enabled;
-  document.getElementById("canvasH").value=String(current.canvas.h||900);
-  try{ systemOptions=await SC.loadSystems(); }catch(ex){ systemOptions=[]; }
-  const sel=document.getElementById("linkDefault");
-  sel.innerHTML='<option value="">（点击表格选择）</option>'
-    +systemOptions.map(n=>`<option value="${esc(n)}" ${current.linkage.defaultSys===n?"selected":""}>${esc(n)}</option>`).join("");
-  updateLayoutUI();
-  renderEdit();
-}
-function exitEdit(){
-  current=null;
-  document.getElementById("toolbar").style.display="none";
-  document.getElementById("addRow").style.display="none";
-  document.getElementById("canvasHRow").style.display="none";
-  document.getElementById("resetLayoutBtn").style.display="none";
-  document.getElementById("freeHint").style.display="none";
-  document.getElementById("canvas").innerHTML='<div class="empty">请从左侧选择/克隆一个看板开始设计</div>';
-}
-
-/* ---------- 自动排版 / 自由排版 ---------- */
-function updateLayoutUI(){
-  const free=!!current && current.layout==="free";
-  document.querySelectorAll("#layoutSeg button").forEach(b=>
-    b.classList.toggle("on", b.dataset.layout===(free?"free":"auto")));
-  document.getElementById("resetLayoutBtn").style.display=free?"inline-block":"none";
-  document.getElementById("canvasHRow").style.display=free?"flex":"none";
-  document.getElementById("freeHint").style.display=free?"inline":"none";
-  // 自动模式才显示三档宽度按钮的语义提示
-  document.getElementById("addRow").querySelector("span").textContent =
-    free ? "添加面板（新面板自动排到画布空位）：" : "添加面板：";
-}
-function fitFreeHeight(grid){
-  if(!grid||!current) return;
-  let m=current.canvas.h||900;
-  current.panels.forEach(p=>{ if(p.pos) m=Math.max(m,p.pos.y+p.pos.h); });
-  grid.style.minHeight=(m+24)+"px";
-}
-function setLayout(m){
-  if(!current) return;
-  current.layout = m==="free" ? "free" : "auto";
-  if(current.layout==="free"){
-    current.panels.forEach((p,i)=>{ if(!p.pos) p.pos=SC.defaultPos(i,p,current.canvas); });
-  }
-  updateLayoutUI();
-  renderEdit();
-  if(window.OpsUI) window.OpsUI.toast(current.layout==="free"
-    ? "自由排版已开启：拖动 ⋮⋮ / 标题栏移动，右下角缩放" : "已切回自动排版（12 列网格）");
-}
-
-function renderEdit(){
-  const c=document.getElementById("canvas");
-  // 每次重建画布前释放上一批 ECharts/WebGL 实例，避免编辑态反复重渲染累积上下文
-  if(SC.disposeEcharts) SC.disposeEcharts();
-  if(SC.clear3DBatch) SC.clear3DBatch();
-  // 每次重建画布前清空联动 listener，避免编辑态多次重渲染造成累积
-  SC.resetLinkage(current?current.linkage:null);
-  if(!current||!current.panels.length){
-    c.innerHTML='<div class="empty">暂无面板，从下方「添加面板」挑选组件，或从左侧模板库一键克隆</div>'; return;
-  }
-  const free=current.layout==="free";
-  if(free) current.panels.forEach((p,i)=>{ if(!p.pos){ p.pos=SC.defaultPos(i,p,current.canvas);
-    // 3D 组件默认给更大画布，保证 geo3D/bar3D 有展示空间
-    if((SOURCES[p.source]||{}).kind==="echart3d"){ p.pos.w=Math.max(p.pos.w,520); p.pos.h=Math.max(p.pos.h,340); } } });
-  const grid=document.createElement("div");
-  grid.className=free?"grid free-grid":"grid";
-  if(free) fitFreeHeight(grid);
-  current.panels.forEach((p,idx)=>{
-    const cat=SOURCES[p.source]||{};
-    const card=document.createElement("div"); card.className="panel";
-    card.dataset.i=idx;
-    if(free){
-      card.style.position="absolute";
-      card.style.left=p.pos.x+"px"; card.style.top=p.pos.y+"px";
-      card.style.width=p.pos.w+"px"; card.style.height=p.pos.h+"px";
-      card.style.overflow="hidden";
-    }else{
-      card.style.gridColumn="span "+SC.spanColumns(p.span);
-    }
-    const spans=[1,2,3].map(s=>`<button class="sp ${p.span===s?"on":""}" data-sp="${s}" data-i="${idx}" title="${free?"切回自动排版后生效：":""}${s===1?"1/3 宽":s===2?"2/3 宽":"全宽"}">${s===1?"⅓":s===2?"⅔":"全"}</button>`).join("");
-    const linkBtn=cat.needsSys
-      ? `<button class="lnk ${p.link?"on":""}" data-i="${idx}" title="开启后由表格行点击动态切换该系统">🔗 联动</button>` : "";
-    // T2.4：面板下钻导航（默认关）；开启后配置目标 module/sub，发布面板标题出现 ↗
-    const drillBtn=`<button class="lnk drl ${p.drill?"on":""}" data-i="${idx}" title="下钻导航：开启后面板标题出现 ↗，点击跳门户指定视图（默认关）">↗ 下钻</button>`;
-    let paramHtml="";
-    if(cat.needsSys&&!p.link){
-      const opts=systemOptions.map(n=>`<option value="${esc(n)}" ${p.params&&p.params.sys===n?"selected":""}>${esc(n)}</option>`).join("");
-      paramHtml=`<div class="pparam">钻取系统：<select class="sysSel" data-i="${idx}">${opts||'<option value="">（系统列表加载失败）</option>'}</select></div>`;
-    }else if(cat.needsSys&&p.link){
-      paramHtml=`<div class="pparam">🔗 系统由表格行点击决定${current.linkage.defaultSys?"，默认："+esc(current.linkage.defaultSys):""}</div>`;
-    }else if(cat.kind==="echart3d"){
-      // 3D 组件在设计器内可配置时间窗口；指标散点还可选择具体指标
-      const curH=(p.params&&p.params.hours)?parseInt(p.params.hours,10):24;
-      const hOpts=[6,12,24,48].map(h=>`<option value="${h}" ${curH===h?"selected":""}>${h} 小时</option>`).join("");
-      let mHtml="";
-      if(cat.sub==="metric_scatter"){
-        mHtml=` · 指标：<select class="metricSel" data-i="${idx}"><option value="">（全部指标）</option></select>`;
-      }
-      paramHtml=`<div class="pparam">🧊 时间窗口：<select class="hoursSel" data-i="${idx}">${hOpts}</select>${mHtml}</div>`;
-    }
-    if(p.drill){
-      paramHtml+=`<div class="pparam drill-cfg">↗ 下钻到：
-        <input class="drillM" data-i="${idx}" value="${esc(p.drill.module||"")}" placeholder="module" style="width:64px">
-        /<input class="drillS" data-i="${idx}" value="${esc(p.drill.sub||"")}" placeholder="sub" style="width:72px">
-        <input class="drillP" data-i="${idx}" value='${esc(JSON.stringify(p.drill.params||{}))}' placeholder="params JSON" title="下钻携带的筛选参数（JSON，可空）" style="width:100px">
-        </div>`;
-    }
-    const gripAttr=free
-      ? 'draggable="false" title="按住拖动调整面板位置"'
-      : 'draggable="true" title="按住拖拽调整面板顺序"';
-    card.innerHTML=`<div class="phead">
-        <span class="grip" ${gripAttr}>⋮⋮</span>
-        <h4 class="pname" title="双击修改标题">${esc(p.title)}</h4>
-        <div class="spans">${spans}</div>${linkBtn}
-        <div class="rm" data-i="${idx}" title="删除面板">×</div>
-      </div>${paramHtml}<div class="pc"></div>` + (free?'<span class="ou-rz" title="拖动缩放面板大小"></span>':"");
-    grid.appendChild(card);
-    SC.renderPanel(card.querySelector(".pc"),Object.assign({},p,{maxRows:12}),
-      {linkage:current.linkage,maxRows:12});
-  });
-  // 指标散点面板的指标下拉：拉取本租户可用指标后回填（异步，不阻塞渲染）
-  current.panels.forEach((p,i)=>{
-    const cat=SOURCES[p.source]||{};
-    if(cat.kind==="echart3d"&&cat.sub==="metric_scatter"){
-      const sel=grid.querySelector('.metricSel[data-i="'+i+'"]');
-      if(sel) getMetricKeys().then(keys=>{
-        const cur=(p.params&&p.params.metric_key)||"";
-        sel.innerHTML='<option value="">（全部指标）</option>'
-          +keys.map(k=>`<option value="${esc(k)}" ${cur===k?"selected":""}>${esc(k)}</option>`).join("");
-      }).catch(()=>{});
-    }
-  });
-  c.innerHTML=""; c.appendChild(grid);
-  SC.updateLinkBar();
-}
-
-// 指标散点面板可用的指标清单（按租户），缓存避免重复请求
-let metricKeysCache=null;
-async function getMetricKeys(){
-  if(metricKeysCache) return metricKeysCache;
-  try{
-    const j=await api("/api/ext/screen/3d/metric_scatter?hours=24");
-    metricKeysCache=j.metric_keys||[];
-  }catch(ex){ metricKeysCache=[]; }
-  return metricKeysCache;
-}
-
-// 面板点击：删除 / 尺寸切换 / 联动开关
-document.getElementById("canvas").addEventListener("click",e=>{
-  if(!current) return;
-  const rm=e.target.closest(".rm");
-  if(rm){ current.panels.splice(parseInt(rm.dataset.i,10),1); renderEdit(); return; }
-  const sp=e.target.closest(".sp");
-  if(sp){
-    const i=parseInt(sp.dataset.i,10);
-    current.panels[i].span=parseInt(sp.dataset.sp,10)||1;
-    renderEdit(); return;
-  }
-  const lk=e.target.closest(".lnk");
-  if(lk){
-    const i=parseInt(lk.dataset.i,10);
-    current.panels[i].link=!current.panels[i].link;
-    renderEdit(); return;
-  }
-  // T2.4 下钻导航开关：开启给占位配置，关闭清掉；目标值在 change 里回写
-  const drl=e.target.closest(".drl");
-  if(drl){
-    const i=parseInt(drl.dataset.i,10);
-    if(current.panels[i].drill){ current.panels[i].drill=null; }
-    else{ current.panels[i].drill={module:"",sub:"",params:{}}; }
-    renderEdit(); return;
-  }
-});
-// 双击标题改名
-document.getElementById("canvas").addEventListener("dblclick", async e=>{
-  if(!current) return;
-  const h=e.target.closest("h4.pname"); if(!h) return;
-  const card=h.closest(".panel"); const i=parseInt(card.dataset.i,10);
-  const nv=await promptModal("面板标题","请输入面板标题：",current.panels[i].title);
-  if(nv!=null&&nv.trim()){ current.panels[i].title=nv.trim(); renderEdit(); }
-});
-// 钻取系统切换：只重渲染该面板，避免打断拖拽态
-document.getElementById("canvas").addEventListener("change",e=>{
-  // T2.4 下钻目标回写（module/sub/params JSON），不重渲染面板内容
-  const dm=e.target.closest(".drillM,.drillS,.drillP");
-  if(dm&&current){
-    const i=parseInt(dm.dataset.i,10);
-    const dr=current.panels[i]&&current.panels[i].drill;
-    if(!dr) return;
-    if(dm.classList.contains("drillM")) dr.module=dm.value.trim();
-    else if(dm.classList.contains("drillS")) dr.sub=dm.value.trim();
-    else{
-      try{ dr.params=dm.value.trim()?JSON.parse(dm.value):{}; dm.style.borderColor=""; }
-      catch(ex){ dm.style.borderColor="#E84C3D"; }  // 非法 JSON 红框提示，保留原值
-    }
-    return;
-  }
-  const sel=e.target.closest(".sysSel"); if(!sel||!current) return;
-  const i=parseInt(sel.dataset.i,10);
-  current.panels[i].params=Object.assign({},current.panels[i].params,{sys:sel.value});
-  SC.clearCache();
-  const box=sel.closest(".panel").querySelector(".pc");
-  box.innerHTML="";
-  SC.renderPanel(box,Object.assign({},current.panels[i],{maxRows:12}),
-    {linkage:current.linkage,maxRows:12});
-});
-// 3D 面板参数切换：时间窗口 / 指标，仅重渲染该面板
-document.getElementById("canvas").addEventListener("change",e=>{
-  if(!current) return;
-  const hs=e.target.closest(".hoursSel");
-  if(hs){
-    const i=parseInt(hs.dataset.i,10);
-    current.panels[i].params=Object.assign({},current.panels[i].params,{hours:hs.value});
-    SC.clear3DBatch();
-    const box=hs.closest(".panel").querySelector(".pc"); box.innerHTML="";
-    SC.renderPanel(box,Object.assign({},current.panels[i],{maxRows:12}),
-      {linkage:current.linkage,maxRows:12});
-    return;
-  }
-  const ms=e.target.closest(".metricSel");
-  if(ms){
-    const i=parseInt(ms.dataset.i,10);
-    current.panels[i].params=Object.assign({},current.panels[i].params,{metric_key:ms.value});
-    SC.clear3DBatch();
-    const box=ms.closest(".panel").querySelector(".pc"); box.innerHTML="";
-    SC.renderPanel(box,Object.assign({},current.panels[i],{maxRows:12}),
-      {linkage:current.linkage,maxRows:12});
-    return;
-  }
-});
-// 看板级联动开关与默认系统
-document.getElementById("linkEnable").addEventListener("change",e=>{
-  if(!current) return;
-  current.linkage.enabled=e.target.checked;
-  renderEdit();
-});
-document.getElementById("linkDefault").addEventListener("change",e=>{
-  if(!current) return;
-  current.linkage.defaultSys=e.target.value;
-  SC.setLinkedSys(e.target.value,false);
-  renderEdit();
-});
-
-// ---------- 拖拽排序（仅由 ⋮⋮ 把手触发，不影响面板内控件） ----------
-const cvs=document.getElementById("canvas");
-cvs.addEventListener("dragstart",e=>{
-  const grip=e.target.closest(".grip"); if(!grip||!current||current.layout==="free") return;
-  const card=grip.closest(".panel");
-  dragIdx=parseInt(card.dataset.i,10);
-  e.dataTransfer.effectAllowed="move";
-  e.dataTransfer.setData("text/plain",String(dragIdx));
-  card.classList.add("dragging");
-});
-cvs.addEventListener("dragover",e=>{
-  if(dragIdx===null) return;
-  const card=e.target.closest(".panel"); if(!card) return;
-  e.preventDefault(); e.dataTransfer.dropEffect="move";
-  cvs.querySelectorAll(".panel.dragover").forEach(x=>x.classList.remove("dragover"));
-  card.classList.add("dragover");
-});
-cvs.addEventListener("drop",e=>{
-  if(dragIdx===null||!current||current.layout==="free") return;
-  const card=e.target.closest(".panel"); if(!card) return;
-  e.preventDefault();
-  const to=parseInt(card.dataset.i,10);
-  if(to!==dragIdx){
-    const [moved]=current.panels.splice(dragIdx,1);
-    current.panels.splice(to,0,moved);
-  }
-  dragIdx=null;
-  renderEdit();
-});
-cvs.addEventListener("dragend",()=>{
-  dragIdx=null;
-  cvs.querySelectorAll(".dragging,.dragover").forEach(x=>x.classList.remove("dragging","dragover"));
-});
-
-// ---------- 自由排版：拖动定位 + 右下角缩放（pointer 事件，兼容触屏） ----------
-cvs.addEventListener("pointerdown",function(e){
-  if(!current||current.layout!=="free") return;
-  const card=e.target.closest(".panel"); if(!card) return;
-  const isRz=!!e.target.closest(".ou-rz");
-  if(!isRz && !e.target.closest(".grip,.phead")) return;
-  if(!isRz && e.target.closest("button,input,select,h4,.rm,.sp,.lnk")) return;
-  const i=parseInt(card.dataset.i,10), p=current.panels[i];
-  if(!p||!p.pos) return;
-  e.preventDefault();
-  card.classList.add("free-dragging");
-  try{ card.setPointerCapture(e.pointerId); }catch(_){}
-  const sx=e.clientX, sy=e.clientY;
-  const ox=p.pos.x, oy=p.pos.y, ow=p.pos.w, oh=p.pos.h;
-  const grid=cvs.querySelector(".grid");
-  function mv(ev){
-    const dx=ev.clientX-sx, dy=ev.clientY-sy;
-    if(isRz){
-      p.pos.w=Math.max(220,Math.round(ow+dx));
-      p.pos.h=Math.max(150,Math.round(oh+dy));
-    }else{
-      p.pos.x=Math.max(0,Math.round(ox+dx));
-      p.pos.y=Math.max(0,Math.round(oy+dy));
-    }
-    card.style.left=p.pos.x+"px"; card.style.top=p.pos.y+"px";
-    card.style.width=p.pos.w+"px"; card.style.height=p.pos.h+"px";
-    fitFreeHeight(grid);
-  }
-  function up(){
-    card.classList.remove("free-dragging");
-    card.removeEventListener("pointermove",mv);
-    card.removeEventListener("pointerup",up);
-    card.removeEventListener("pointercancel",up);
-    // 按新尺寸重绘面板内容（canvas 图表宽度随容器重算）
-    const pc=card.querySelector(".pc"); pc.innerHTML="";
-    SC.renderPanel(pc,Object.assign({},p,{maxRows:12}),{linkage:current.linkage,maxRows:12});
-    if(window.OpsUI) window.OpsUI.toast("面板位置/大小已更新，记得保存草稿");
-  }
-  card.addEventListener("pointermove",mv);
-  card.addEventListener("pointerup",up);
-  card.addEventListener("pointercancel",up);
-});
-
-document.getElementById("layoutSeg").addEventListener("click",e=>{
-  const b=e.target.closest("button[data-layout]"); if(b) setLayout(b.dataset.layout);
-});
-document.getElementById("resetLayoutBtn").onclick=()=>{
-  if(!current) return;
-  current.panels.forEach((p,i)=>{ p.pos=SC.defaultPos(i,p,current.canvas); });
-  renderEdit();
-  if(window.OpsUI) window.OpsUI.toast("已恢复默认位置");
-};
-document.getElementById("canvasH").addEventListener("change",e=>{
-  if(!current) return;
-  current.canvas.h=parseInt(e.target.value,10)||900;
-  renderEdit();
-});
-
-// ---------- 保存 / 发布 ----------
-function definition(){
-  return SC.buildDefinition(current.panels,current.linkage,
-    {layout:current.layout,canvas:current.canvas});
-}
-document.getElementById("createBtn").onclick=async()=>{
-  const nm=document.getElementById("newName").value.trim()||("看板_"+new Date().toLocaleTimeString());
-  try{
-    const j=await api("/api/dashboards",{method:"POST",headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({name:nm})});
-    await loadList();
-    const d=await api("/api/dashboards/"+j.id);
-    await enterEdit(d.dashboard);
-  }catch(ex){ toast("新建失败："+ex.message); }
-};
-async function save(){
-  if(!current) return;
-  await api("/api/dashboards/"+current.id,{method:"POST",headers:{"Content-Type":"application/json"},
-    body:JSON.stringify({name:document.getElementById("dsName").value,definition:definition()})});
-  current.name=document.getElementById("dsName").value;
-  await loadList();
-}
-document.getElementById("saveBtn").onclick=async()=>{
-  try{ await save(); toast("已保存"); }catch(ex){ toast("保存失败："+ex.message); }
-};
-document.getElementById("publishBtn").onclick=async()=>{
-  if(!current) return;
-  try{
-    await save();
-    await api("/api/dashboards/"+current.id+"/publish",{method:"POST"});
-    current.status="published";
-    document.getElementById("unpublishBtn").style.display="inline-block";
-    await loadList(); toast("已发布，可在「查看」中体验表格行联动");
-  }catch(ex){ toast("发布失败："+ex.message); }
-};
-document.getElementById("unpublishBtn").onclick=async()=>{
-  if(!current) return;
-  try{
-    await api("/api/dashboards/"+current.id+"/unpublish",{method:"POST"});
-    current.status="draft";
-    document.getElementById("unpublishBtn").style.display="none";
-    await loadList();
-  }catch(ex){ toast("失败："+ex.message); }
-};
-document.getElementById("backBtn").onclick=exitEdit;
-
-// ---------- 添加面板（按分组） ----------
-(function initSrcSel(){
-  const sel=document.getElementById("srcSel");
-  const groups={};
-  Object.keys(SOURCES).forEach(k=>{
-    const g=(SOURCES[k].group||"其他");
-    (groups[g]=groups[g]||[]).push(k);
-  });
-  Object.keys(groups).forEach(g=>{
-    const og=document.createElement("optgroup"); og.label=g;
-    groups[g].forEach(k=>{
-      const o=document.createElement("option"); o.value=k;
-      const is3d=(SOURCES[k].kind==="echart3d");
-      o.textContent=SOURCES[k].title+(SOURCES[k].needsSys?"（需选系统）":"")+(is3d?" 🧊":"");
-      og.appendChild(o);
-    });
-    sel.appendChild(og);
-  });
-})();
-document.getElementById("addPanelBtn").onclick=async()=>{
-  if(!current) return;
-  const src=document.getElementById("srcSel").value;
-  const cat=SOURCES[src]; if(!cat) return;
-  const title=document.getElementById("srcTitle").value.trim()||cat.title;
-  const p=normPanel({source:src,title:title,span:1,params:{}});
-  if(cat.needsSys){
-    if(!systemOptions.length){ try{ systemOptions=await SC.loadSystems(); }catch(ex){} }
-    if(current.linkage.enabled){
-      // 开启联动的看板里，新增钻取组件默认跟随联动状态
-      p.link=true;
-      p.params.sys=current.linkage.defaultSys||"";
-    }else if(systemOptions.length){
-      p.params.sys=systemOptions[0];
-    }
-  }
-  current.panels.push(p);
-  document.getElementById("srcTitle").value="";
-  renderEdit();
-};
-
-// ---------- 预览（与查看页共用整屏渲染器，联动完全一致） ----------
-async function openPreview(){
-  if(!current) return;
-  SC.clearCache();
-  document.getElementById("pvTitle").textContent=current.name+(current.status==="published"?"（已发布）":"（草稿）");
-  await SC.renderBoard(document.getElementById("pvBody"),definition(),{maxRows:12});
-  document.getElementById("preview").classList.add("show");
-}
-document.getElementById("previewBtn").onclick=openPreview;
-document.getElementById("pvClose").onclick=()=>document.getElementById("preview").classList.remove("show");
-
-(async()=>{
-  try{
-    await loadList();
-    try{ systemOptions=await SC.loadSystems(); }catch(ex){}
-    // 检测 WebGL，不支持时在设计器工具栏给出明确提示
-    if(SC.webglOK && !SC.webglOK()){
-      const w=document.getElementById("webglWarn"); if(w) w.style.display="";
-    }
-    const tab=new URLSearchParams(location.search).get("tab");
-    if(tab==="templates") switchTab("tpl");
-  }
-  catch(ex){ document.getElementById("canvas").innerHTML='<div class="err">加载失败：'+esc(ex.message)+'（请确认已登录）</div>'; }
-})();
-</script>
+<script src="/static/screen-builder.js"></script>
 </body>
 </html>

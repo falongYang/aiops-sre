@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="dark">
+<title>监控大屏 · 智能运维监控平台</title>
+<link rel="stylesheet" href="/static/design-tokens.css">
+<link rel="stylesheet" href="/static/design-system.css">
+<style>
+  *{box-sizing:border-box;}
+  html,body{margin:0;height:100%;overflow:hidden;
+    background:#0b1210;color:#e8f3ee;color-scheme:dark;
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;}
+  body{--sv-chrome-bg:color-mix(in srgb,var(--bs-bg,#0b1210) 82%,#000);
+    --sv-line:color-mix(in srgb,var(--bs-border,#23463c) 70%,transparent);}
+  button{font-family:inherit;}
+  #host{position:fixed;inset:0;width:100%;height:100%;}
+  #stage{visibility:hidden;}
+  #stage[data-ready="1"]{visibility:visible;}
+
+  /* ---------------- 顶栏 / 底栏（闲置淡出） ---------------- */
+  .sv-chrome{position:fixed;z-index:20;left:0;right:0;display:flex;align-items:center;gap:14px;
+    padding:10px 22px;color:var(--bs-text,#e8f3ee);
+    background:linear-gradient(180deg,var(--sv-chrome-bg),transparent);
+    transition:opacity .25s ease,transform .25s ease;pointer-events:none;}
+  .sv-chrome>*{pointer-events:auto;}
+  .sv-top{top:0;}
+  .sv-bottom{bottom:0;flex-direction:column;gap:6px;padding:8px 22px 10px;
+    background:linear-gradient(0deg,var(--sv-chrome-bg),transparent);}
+  body.sv-idle{cursor:none;}
+  body.sv-idle .sv-chrome{opacity:0;pointer-events:none;}
+  body.sv-idle .sv-chrome>*{pointer-events:none;}
+
+  .sv-brand{display:flex;align-items:center;gap:10px;min-width:0;flex:1 1 auto;}
+  .sv-logo{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;
+    border-radius:8px;color:var(--bs-accent,var(--ds-brand-2));
+    border:1px solid var(--sv-line);background:color-mix(in srgb,var(--bs-panel,#16302a) 70%,transparent);}
+  .sv-brand h1{font-size:18px;margin:0;letter-spacing:.5px;white-space:nowrap;overflow:hidden;
+    text-overflow:ellipsis;color:var(--bs-text,#e8f3ee);}
+  .sv-sub{font-size:12px;color:var(--bs-muted,#8fb3a6);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .sv-badge{flex:0 0 auto;font-size:11px;line-height:1;padding:3px 8px;border-radius:10px;
+    color:var(--ds-warn,#e9871a);border:1px solid color-mix(in srgb,var(--ds-warn,#e9871a) 45%,transparent);
+    background:color-mix(in srgb,var(--ds-warn,#e9871a) 12%,transparent);}
+  .sv-actions{display:flex;align-items:center;gap:8px;flex:0 0 auto;}
+  .sv-clock{font-size:12px;color:var(--bs-muted,#8fb3a6);font-variant-numeric:tabular-nums;margin-right:4px;}
+  .sv-btn{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 12px;border-radius:7px;
+    border:1px solid var(--sv-line);background:color-mix(in srgb,var(--bs-panel,#16302a) 72%,transparent);
+    color:var(--bs-text,#e8f3ee);font-size:12px;line-height:1;cursor:pointer;
+    text-decoration:none;transition:border-color .15s,background .15s,color .15s;}
+  .sv-btn:hover{border-color:var(--bs-accent,var(--ds-brand-2));color:var(--bs-accent,var(--ds-brand-2));}
+  .sv-btn:focus-visible{outline:2px solid var(--bs-accent,var(--ds-brand-2));outline-offset:2px;}
+  .sv-btn.ghost{background:transparent;}
+  .sv-arrow{width:30px;padding:0;justify-content:center;font-size:16px;}
+
+  .sv-nav{display:flex;align-items:center;justify-content:center;gap:10px;min-height:32px;}
+  .sv-dots{display:flex;align-items:center;gap:7px;flex-wrap:wrap;justify-content:center;}
+  .sv-dot{width:9px;height:9px;border-radius:50%;border:1px solid var(--sv-line);
+    background:color-mix(in srgb,var(--bs-text,#e8f3ee) 18%,transparent);cursor:pointer;padding:0;
+    transition:transform .15s,background .15s,border-color .15s;}
+  .sv-dot:hover{transform:scale(1.2);border-color:var(--bs-accent,var(--ds-brand-2));}
+  .sv-dot.on{background:var(--bs-accent,var(--ds-brand-2));border-color:var(--bs-accent,var(--ds-brand-2));
+    box-shadow:0 0 8px color-mix(in srgb,var(--bs-accent,var(--ds-brand-2)) 55%,transparent);}
+  .sv-pageinfo{font-size:11px;color:var(--bs-muted,#8fb3a6);font-variant-numeric:tabular-nums;}
+  .sv-prog{position:fixed;left:0;right:0;bottom:0;height:3px;z-index:21;
+    background:color-mix(in srgb,var(--bs-border,#23463c) 40%,transparent);}
+  .sv-prog i{display:block;height:100%;width:0;border-radius:0 2px 2px 0;
+    transition:width .12s linear;
+    background:linear-gradient(90deg,color-mix(in srgb,var(--bs-accent,var(--ds-brand-2)) 55%,transparent),
+      var(--bs-accent,var(--ds-brand-2)));}
+  [hidden]{display:none!important;}
+
+  /* ---------------- 加载 / 错误 / 空态 ---------------- */
+  .sv-boot{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;
+    background:radial-gradient(circle at 50% 42%,color-mix(in srgb,var(--bs-panel,#16302a) 55%,#0b1210),#0b1210 68%);}
+  .sv-boot-card{width:min(460px,86vw);padding:26px 28px;border-radius:14px;
+    border:1px solid var(--sv-line);background:color-mix(in srgb,var(--bs-panel,#16302a) 82%,transparent);
+    box-shadow:0 18px 60px rgba(0,0,0,.45);color:var(--bs-text,#e8f3ee);text-align:center;}
+  .sv-boot-card h2{margin:0 0 6px;font-size:16px;}
+  .sv-boot-card p{margin:0 0 14px;font-size:12px;color:var(--bs-muted,#8fb3a6);line-height:1.7;}
+  .sv-boot-card .sv-boot-actions{margin-top:16px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;}
+  .sv-boot-card .ds-skeleton{padding:6px 2px;text-align:left;}
+  .sv-boot-card .ds-skeleton-line{height:10px;margin-bottom:8px;border-radius:4px;
+    background:color-mix(in srgb,var(--bs-text,#e8f3ee) 8%,transparent);animation:sv-pulse 1.3s ease-in-out infinite;}
+  @keyframes sv-pulse{50%{opacity:.4;}}
+  .sv-boot-card .ds-state{padding:4px 0;}
+  .sv-boot-card .ds-state-act{margin-top:4px;background:var(--bs-accent,var(--ds-brand-2));color:#06130e;
+    border:0;border-radius:7px;padding:6px 16px;font-size:12px;cursor:pointer;}
+  .sv-hint{display:block;margin-top:10px;font-size:11px;color:var(--bs-muted,#8fb3a6);}
+
+  @media (max-width:720px){
+    .sv-clock{display:none;}
+    .sv-brand h1{font-size:15px;}
+    .sv-btn{padding:0 9px;}
+  }
+</style>
+</head>
+<body class="sv-dark">
+<div id="host" class="bs-host"><div id="stage"></div></div>
+
+<header class="sv-chrome sv-top" id="topBar">
+  <div class="sv-brand">
+    <span class="sv-logo" id="logoIco" aria-hidden="true"></span>
+    <h1 id="dashName">监控大屏</h1>
+    <span class="sv-sub" id="pageName"></span>
+    <span class="sv-badge" id="draftBadge" hidden>草稿</span>
+  </div>
+  <div class="sv-actions">
+    <span class="sv-clock" id="clock" aria-hidden="true"></span>
+    <button type="button" class="sv-btn ghost" id="fsBtn" title="全屏（F）">全屏</button>
+    <a class="sv-btn ghost" id="backLink" href="/screen-builder" title="返回设计器（Esc）">返回设计器</a>
+  </div>
+</header>
+
+<footer class="sv-chrome sv-bottom" id="bottomBar">
+  <div class="sv-nav" id="navBar">
+    <button type="button" class="sv-btn sv-arrow" id="prevBtn" title="上一页（←）" aria-label="上一页">‹</button>
+    <div class="sv-dots" id="dots" role="tablist" aria-label="大屏页面"></div>
+    <button type="button" class="sv-btn sv-arrow" id="nextBtn" title="下一页（→）" aria-label="下一页">›</button>
+    <span class="sv-pageinfo" id="pageInfo"></span>
+  </div>
+</footer>
+<div class="sv-prog" id="progWrap" hidden><i id="progFill"></i></div>
+
+<div class="sv-boot" id="boot">
+  <div class="sv-boot-card" id="bootCard">
+    <h2>看板加载中…</h2>
+    <div id="bootBody"></div>
+    <span class="sv-hint">大屏按设计分辨率等比缩放，按 F 切换全屏，←/→ 翻页</span>
+  </div>
+</div>
+
+<script src="/static/ds-tokens.js"></script>
+<script src="/static/icons.js"></script>
+<script src="/static/screen-common.js"></script>
+<script>
+(function () {
+  "use strict";
+  var SC = window.ScreenCommon;
+  var doc = document;
+  var qs = new URLSearchParams(location.search);
+  var DASH_ID = (qs.get("id") || "").trim();
+  var START_PAGE = Math.max(0, (parseInt(qs.get("page"), 10) || 1) - 1);
+  var ROTATE_SEC = (function () {
+    var raw = qs.get("rotate");
+    if (raw == null || raw === "") return 15;
+    var n = parseInt(raw, 10);
+    if (!isFinite(n) || n <= 0) return 0;
+    return Math.max(3, Math.min(3600, n));
+  })();
+
+  var host = doc.getElementById("host");
+  var stage = doc.getElementById("stage");
+  var boot = doc.getElementById("boot");
+  var bootCard = doc.getElementById("bootCard");
+  var bootBody = doc.getElementById("bootBody");
+  var dashNameEl = doc.getElementById("dashName");
+  var pageNameEl = doc.getElementById("pageName");
+  var pageInfoEl = doc.getElementById("pageInfo");
+  var draftBadge = doc.getElementById("draftBadge");
+  var clockEl = doc.getElementById("clock");
+  var dotsEl = doc.getElementById("dots");
+  var prevBtn = doc.getElementById("prevBtn");
+  var nextBtn = doc.getElementById("nextBtn");
+  var navBar = doc.getElementById("navBar");
+  var progWrap = doc.getElementById("progWrap");
+  var progFill = doc.getElementById("progFill");
+  var fsBtn = doc.getElementById("fsBtn");
+  var backLink = doc.getElementById("backLink");
+
+  var DEF = null, PAGE_CTL = null, PAGE_CTX = null, SCHED = null, SCALE = null;
+  var CUR = -1, rotation = { sec: ROTATE_SEC, deadline: 0, timer: 0, hiddenAt: 0 };
+  var idleTimer = null, stopRequested = false;
+
+  function esc(v) { return SC && SC.esc ? SC.esc(v) : String(v == null ? "" : v); }
+
+  /* ---------------- 小工具 ---------------- */
+  function hasPerm(perms, need) {
+    perms = perms || [];
+    for (var i = 0; i < perms.length; i++) {
+      var p = String(perms[i]);
+      if (p === "*" || p === need) return true;
+      if (p.slice(-2) === ":*") {
+        var prefix = p.slice(0, -2);
+        if (need === prefix || need.indexOf(prefix + ":") === 0) return true;
+      }
+    }
+    return false;
+  }
+
+  function bootLoading() {
+    boot.hidden = false;
+    stage.setAttribute("data-ready", "0");
+    bootCard.innerHTML = '<h2>看板加载中…</h2><div id="bootBody">' +
+      (window.DS && DS.skeleton ? DS.skeleton(5, { height: 10 }) : "加载中…") +
+      '</div><span class="sv-hint">大屏按设计分辨率等比缩放，按 F 切换全屏，←/→ 翻页</span>';
+  }
+
+  function bootState(html) {
+    boot.hidden = false;
+    bootCard.innerHTML = html;
+  }
+
+  function bootError(msg) {
+    stage.setAttribute("data-ready", "0");
+    bootState(
+      '<h2>无法打开大屏</h2>' +
+      (window.DS && DS.error
+        ? DS.error({ title: "加载失败", desc: msg || "请稍后重试", actLabel: "重试" })
+        : '<div class="ds-state error"><div class="ds-state-desc">' + esc(msg || "加载失败") +
+          '</div><button type="button" class="ds-state-act" data-ds-retry="1">重试</button></div>') +
+      '<div class="sv-boot-actions">' +
+      '<a class="sv-btn ghost" href="/screen-builder">返回设计器</a></div>'
+    );
+  }
+
+  function bootEmpty(title, desc) {
+    stage.setAttribute("data-ready", "0");
+    bootState(
+      '<h2>' + esc(title) + "</h2><p>" + esc(desc) + "</p>" +
+      '<div class="sv-boot-actions"><a class="sv-btn ghost" href="/screen-builder">返回设计器</a></div>'
+    );
+  }
+
+  function hideBoot() {
+    boot.hidden = true;
+    stage.setAttribute("data-ready", "1");
+  }
+
+  /* ---------------- 时钟 ---------------- */
+  function pad2(n) { return (n < 10 ? "0" : "") + n; }
+  function tickClock() {
+    var d = new Date();
+    clockEl.textContent = d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()) +
+      " " + pad2(d.getHours()) + ":" + pad2(d.getMinutes()) + ":" + pad2(d.getSeconds());
+  }
+  setInterval(tickClock, 1000);
+  tickClock();
+
+  /* ---------------- 闲置隐藏光标/界面 ---------------- */
+  function wake() {
+    doc.body.classList.remove("sv-idle");
+    if (idleTimer) clearTimeout(idleTimer);
+    idleTimer = setTimeout(function () { doc.body.classList.add("sv-idle"); }, 3000);
+  }
+  ["mousemove", "mousedown", "touchstart", "wheel"].forEach(function (ev) {
+    doc.addEventListener(ev, wake, { passive: true });
+  });
+  wake();
+
+  /* ---------------- 全屏 ---------------- */
+  function fsActive() { return !!(doc.fullscreenElement || doc.webkitFullscreenElement); }
+  function toggleFullscreen() {
+    try {
+      if (fsActive()) {
+        (doc.exitFullscreen || doc.webkitExitFullscreen || function () {}).call(doc);
+      } else {
+        var target = host;
+        var fn = target.requestFullscreen || target.webkitRequestFullscreen;
+        if (fn) {
+          var r = fn.call(target);
+          if (r && r.catch) r.catch(function () { /* 用户拒绝不提示 */ });
+        }
+      }
+    } catch (e) { /* 忽略浏览器限制 */ }
+  }
+  function syncFsLabel() { fsBtn.textContent = fsActive() ? "退出全屏" : "全屏"; }
+  doc.addEventListener("fullscreenchange", syncFsLabel);
+  doc.addEventListener("webkitfullscreenchange", syncFsLabel);
+  fsBtn.addEventListener("click", toggleFullscreen);
+
+  /* ---------------- 页面切换 ---------------- */
+  function stopSched() {
+    if (SCHED && SCHED.stop) { try { SCHED.stop(); } catch (e) {} }
+    SCHED = null;
+  }
+
+  function updateNav() {
+    if (!DEF) return;
+    var pages = DEF.pages || [];
+    var single = pages.length <= 1;
+    navBar.hidden = single;
+    progWrap.hidden = single || !rotation.sec;
+    dotsEl.innerHTML = "";
+    pages.forEach(function (p, i) {
+      var b = doc.createElement("button");
+      b.type = "button";
+      b.className = "sv-dot" + (i === CUR ? " on" : "");
+      b.setAttribute("data-page", String(i));
+      b.setAttribute("role", "tab");
+      b.setAttribute("aria-selected", i === CUR ? "true" : "false");
+      b.title = p.name || ("页面 " + (i + 1));
+      b.setAttribute("aria-label", b.title);
+      dotsEl.appendChild(b);
+    });
+    pageInfoEl.textContent = (CUR + 1) + " / " + pages.length;
+    var page = pages[CUR];
+    pageNameEl.textContent = page ? (page.name || "") : "";
+    doc.title = (DEF.name || "监控大屏") + (page && page.name ? " · " + page.name : "") + " · 智能运维监控平台";
+  }
+
+  function showPage(idx) {
+    if (!DEF || !DEF.pages.length) return;
+    var page = DEF.pages[idx];
+    if (!page) return;
+    stopSched();
+    if (PAGE_CTL && PAGE_CTL.cleanup) { try { PAGE_CTL.cleanup(); } catch (e) {} }
+    PAGE_CTL = null;
+    CUR = idx;
+    SC.resetLinkage(DEF.linkage || { enabled: false });
+    PAGE_CTX = {
+      definition: DEF,
+      theme: DEF.theme,
+      size: DEF.size,
+      linkage: DEF.linkage || { enabled: false },
+      cycle: SC.beginCycle(),
+      pageId: page.id
+    };
+    PAGE_CTL = SC.renderPage(stage, page, PAGE_CTX);
+    if (!PAGE_CTL) {
+      bootEmpty("页面渲染失败", "该页面没有可用的组件定义");
+      return;
+    }
+    PAGE_CTX.refreshComponent = function (comp) { return PAGE_CTL.refreshComponent(comp); };
+    SCHED = SC.scheduleRefresh([page], PAGE_CTX);
+    var visible = (page.components || []).filter(function (c) { return c && !c.hidden; });
+    if (!visible.length) {
+      stage.insertAdjacentHTML("beforeend",
+        '<div class="bs-empty-board" style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)">' +
+        "该页面暂无组件<br><small>请在“大屏设计器”中添加组件后重新发布</small></div>");
+    }
+    updateNav();
+    resetRotate();
+  }
+
+  function go(idx) {
+    if (!DEF || !DEF.pages.length) return;
+    var n = DEF.pages.length;
+    var next = ((idx % n) + n) % n;
+    if (next === CUR) { resetRotate(); return; }
+    showPage(next);
+    wake();
+  }
+
+  /* ---------------- 自动轮播 ---------------- */
+  function resetRotate() {
+    if (!rotation.sec || !DEF || DEF.pages.length <= 1) return;
+    rotation.deadline = Date.now() + rotation.sec * 1000;
+    progFill.style.width = "0%";
+    if (!rotation.timer) rotation.timer = setInterval(rotateStep, 100);
+  }
+  function rotateStep() {
+    if (!rotation.sec || !DEF || DEF.pages.length <= 1) {
+      if (rotation.timer) { clearInterval(rotation.timer); rotation.timer = 0; }
+      return;
+    }
+    if (doc.hidden) return;
+    if (rotation.deadline && Date.now() >= rotation.deadline) {
+      go(CUR + 1);
+      return;
+    }
+    var left = Math.max(0, rotation.deadline - Date.now());
+    progFill.style.width = ((1 - left / (rotation.sec * 1000)) * 100).toFixed(2) + "%";
+  }
+  doc.addEventListener("visibilitychange", function () {
+    if (!rotation.sec) return;
+    if (doc.hidden) {
+      rotation.hiddenAt = Date.now();
+    } else if (rotation.hiddenAt) {
+      var gap = Date.now() - rotation.hiddenAt;
+      rotation.hiddenAt = 0;
+      if (rotation.deadline) rotation.deadline += gap;
+    }
+  });
+
+  /* ---------------- 键盘 ---------------- */
+  doc.addEventListener("keydown", function (e) {
+    if (e.defaultPrevented) return;
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    var tag = (e.target && e.target.tagName || "").toLowerCase();
+    if (tag === "input" || tag === "textarea" || tag === "select") return;
+    var key = e.key;
+    if (key === "ArrowLeft" || key === "PageUp") {
+      e.preventDefault(); go(CUR - 1);
+    } else if (key === "ArrowRight" || key === "PageDown") {
+      e.preventDefault(); go(CUR + 1);
+    } else if (key === "f" || key === "F") {
+      e.preventDefault(); toggleFullscreen(); wake();
+    } else if (key === "Escape") {
+      if (!fsActive()) {
+        location.href = "/screen-builder?id=" + encodeURIComponent(DASH_ID);
+      }
+    }
+  });
+
+  prevBtn.addEventListener("click", function () { go(CUR - 1); });
+  nextBtn.addEventListener("click", function () { go(CUR + 1); });
+  dotsEl.addEventListener("click", function (e) {
+    var b = e.target && e.target.closest ? e.target.closest("[data-page]") : null;
+    if (!b) return;
+    go(parseInt(b.getAttribute("data-page"), 10) || 0);
+  });
+  boot.addEventListener("click", function (e) {
+    var btn = e.target && e.target.closest ? e.target.closest("[data-ds-retry]") : null;
+    if (!btn) return;
+    load();
+  });
+
+  /* ---------------- 加载 ---------------- */
+  function ensureScale() {
+    if (!DEF) return;
+    SCALE = SC.applyStageScale(host, stage, DEF.size || { w: 1920, h: 1080 });
+  }
+
+  function needDesigner(status, perms) {
+    if (status === "published") return false;
+    return !hasPerm(perms, "screen:designer");
+  }
+
+  function start(me) {
+    var pages = DEF.pages || [];
+    if (!pages.length) {
+      bootEmpty("看板暂无页面", "请在大屏设计器中添加页面后重新发布");
+      return;
+    }
+    dashNameEl.textContent = DEF.name || "监控大屏";
+    backLink.href = "/screen-builder" + (DASH_ID ? "?id=" + encodeURIComponent(DASH_ID) : "");
+    if (!needDesigner(DEF._status || "published", me && me.perms)) {
+      draftBadge.hidden = (DEF._status || "published") === "published";
+    } else {
+      bootEmpty("草稿尚未发布", "草稿仅大屏设计者可预览，请发布后再访问该大屏");
+      return;
+    }
+    hideBoot();
+    stage.innerHTML = "";
+    SC.clearCache();
+    var idx = Math.min(START_PAGE, pages.length - 1);
+    showPage(idx);
+    ensureScale();
+  }
+
+  async function load() {
+    stopRequested = false;
+    bootLoading();
+    if (!DASH_ID) {
+      bootEmpty("未指定大屏", "请在地址中携带 ?id= 参数，或从大屏设计器打开预览");
+      return;
+    }
+    try {
+      var results = await Promise.all([
+        SC.http("/api/dashboards/" + encodeURIComponent(DASH_ID)),
+        SC.http("/api/me").catch(function () { return null; })
+      ]);
+      if (stopRequested) return;
+      var dash = results[0] && results[0].dashboard;
+      if (!dash) throw new Error("看板不存在或已删除");
+      DEF = SC.normalizeV2(dash.definition || {});
+      DEF._status = dash.status || "published";
+      if (!DEF.name && dash.name) DEF.name = dash.name;
+      start(results[1]);
+    } catch (ex) {
+      if (stopRequested) return;
+      bootError(ex && ex.message ? ex.message : String(ex));
+    }
+  }
+
+  if (window.DS) {
+    DS.initBrand();
+    DS.bindThemeBridge();
+    if (DS.icon) doc.getElementById("logoIco").innerHTML = DS.icon("monitor", 18);
+  }
+
+  load();
+})();
+</script>
+</body>
+</html>
