@@ -8,6 +8,7 @@ import urllib.parse
 import http.cookies
 from http.server import BaseHTTPRequestHandler
 
+from service import screen_schema as SS
 from service import screen_templates as ST
 
 APP = None  # 由 server.py 启动时注入：{"store","iam","factory","web_dir"}
@@ -165,14 +166,40 @@ def _perm_caps(perms):
 
 
 def _definition_of(row):
-    """读取看板行中的 definition（可能是 JSON 字符串 / 旧数组 / 新对象）。"""
+    """读取看板行中的 definition（JSON 字符串 / v1 数组或对象 / v2）。
+
+    读取宽容：统一经 screen_schema.normalize 迁移到 v2，但不写回数据库；
+    首次保存时才升级存储，避免批量改写历史看板。
+    """
     d = row.get("definition") if row else None
     if isinstance(d, str):
         try:
             d = json.loads(d)
         except (TypeError, ValueError):
             d = []
-    return _norm_definition(d)
+    return SS.normalize(d)
+
+
+# 大屏读权限：设计优先 screen:view；iam.py 现有菜单种子（screen 模块）只有
+# screen:overall / alertTop10 / deptHealth / designer，没有 screen:view。
+_SCREEN_READ_PERMS = ("screen:view", "screen:overall", "screen:alertTop10",
+                      "screen:deptHealth", "screen:designer")
+
+
+def _screen_view_allowed(user):
+    """只读大屏访问：screen:view 未登记时仅要求已登录，登记后自动收紧。
+
+    当前 iam.py 的 MENU / ROLE_PERMS 均无 screen:view；若直接 check 会让
+    只读角色 403。任一角色显式登记该能力点后，按它 + 既有 screen:* 分支判定。
+    """
+    iam = APP["iam"]
+    roles = getattr(iam, "roles", {}) or {}
+    registered = any("screen:view" in (perms or []) for perms in roles.values())
+    if not registered:
+        return True
+    if iam.check(user, "screen:view"):
+        return True
+    return any(iam.check(user, perm) for perm in _SCREEN_READ_PERMS[1:])
 
 
 # 旧版 CMDB 端点保持原样，由 do_GET/do_POST 中的既有分支处理
@@ -684,6 +711,9 @@ class Handler(BaseHTTPRequestHandler):
             return _send_file(self, os.path.join(APP["web_dir"], "screen-builder.html"), CTYPES[".html"])
         if path in ("/dashboard-view", "/dashboard-view.html"):
             return _send_file(self, os.path.join(APP["web_dir"], "dashboard-view.html"), CTYPES[".html"])
+        # 大屏全屏展示端（R5 新入口；文件由渲染组提供）
+        if path in ("/screen-view", "/screen-view.html"):
+            return _send_file(self, os.path.join(APP["web_dir"], "screen-view.html"), CTYPES[".html"])
         if path in ("/cmdb-console", "/cmdb-console.html"):
             return _send_file(self, os.path.join(APP["web_dir"], "cmdb-console.html"), CTYPES[".html"])
         if path in ("/ops-console", "/ops-console.html"):
@@ -1004,6 +1034,15 @@ class Handler(BaseHTTPRequestHandler):
             tasks = APP["repo"].list_collect_tasks(s["tenant"])
             return _send_json(self, 200, {"tasks": [dict(t) for t in tasks]})
 
+        # ---- 大屏数据源目录（设计器属性面板） ----
+        if path == "/api/screen/sources":
+            s = _require_auth(self)
+            if not s:
+                return _send_json(self, 401, {"error": "未登录"})
+            if not _screen_view_allowed(s["user"]):
+                return _send_json(self, 403, {"error": "无权限"})
+            return _send_json(self, 200, SS.catalog())
+
         # ---- 大屏模板库 ----
         if path == "/api/screen_templates" or path.startswith("/api/screen_templates/"):
             s = _require_auth(self)
@@ -1024,7 +1063,7 @@ class Handler(BaseHTTPRequestHandler):
             s = _require_auth(self)
             if not s:
                 return _send_json(self, 401, {"error": "未登录"})
-            if not APP["iam"].check(s["user"], "screen:designer"):
+            if not _screen_view_allowed(s["user"]):
                 return _send_json(self, 403, {"error": "无权限"})
             if path == "/api/dashboards":
                 status = (qs.get("status") or [""])[0]
@@ -1564,18 +1603,23 @@ class Handler(BaseHTTPRequestHandler):
             if not tpl:
                 return _send_json(self, 404, {"error": "模板不存在"})
             sys_name = (payload.get("sys") or "").strip()
-            definition = ST.clone_definition(key, sys_name)
+            raw_definition = ST.clone_definition(key, sys_name)
+            definition, errors = SS.normalize_and_validate(raw_definition)
+            if errors:
+                return _send_json(self, 400, {"error": "模板 definition 不合法",
+                                              "details": errors})
             name = (payload.get("name") or "").strip() or (tpl["name"] + " 副本")
             did = "db-%s-%d" % (s["tenant"], int(time.time() * 1000))
             APP["repo"].save_dashboard({
                 "id": did, "tenant": s["tenant"], "name": name, "status": "draft",
-                "definition": _norm_definition(definition),
+                "definition": definition,
                 "created_by": s["user"], "created": time.time()})
             APP["iam"].audit(s["user"], "dashboard_clone",
                              "%s from %s sys=%s" % (did, key, sys_name), module="screen")
+            comp_count = sum(len(pg["components"]) for pg in definition["pages"])
             return _send_json(self, 200, {
                 "ok": True, "id": did, "name": name,
-                "message": "已从模板「%s」克隆 %d 个面板" % (tpl["name"], len(definition["panels"]))})
+                "message": "已从模板「%s」克隆 %d 个面板" % (tpl["name"], comp_count)})
 
         # ---- 大屏看板 ----
         if path == "/api/dashboards" or path.startswith("/api/dashboards/"):
@@ -1586,15 +1630,41 @@ class Handler(BaseHTTPRequestHandler):
                 return _send_json(self, 403, {"error": "无权限"})
             repo = APP["repo"]
             if path == "/api/dashboards":
+                raw_def = payload.get("definition")
+                definition, errors = SS.normalize_and_validate(
+                    raw_def if raw_def is not None else [])
+                if errors:
+                    return _send_json(self, 400, {"error": "definition 不合法",
+                                                  "details": errors})
                 did = "db-%s-%d" % (s["tenant"], int(time.time()))
                 repo.save_dashboard({"id": did, "tenant": s["tenant"],
                                      "name": payload.get("name") or "未命名看板",
                                      "status": "draft",
-                                     "definition": _norm_definition(payload.get("definition") or []),
+                                     "definition": definition,
                                      "created_by": s["user"], "created": time.time()})
                 APP["iam"].audit(s["user"], "dashboard_create", did, module="screen")
                 return _send_json(self, 200, {"ok": True, "id": did})
             did = path[len("/api/dashboards/"):]
+            if did.endswith("/clone"):
+                src_id = did[:-len("/clone")]
+                src = repo.get_dashboard(src_id)
+                if not src or src.get("tenant") != s["tenant"]:
+                    return _send_json(self, 404, {"error": "看板不存在"})
+                definition, errors = SS.normalize_and_validate(_definition_of(src))
+                if errors:
+                    return _send_json(self, 400, {"error": "看板 definition 不合法",
+                                                  "details": errors})
+                name = (payload.get("name") or "").strip() or (
+                    (src.get("name") or "未命名看板") + " 副本")
+                new_id = "db-%s-%d" % (s["tenant"], int(time.time() * 1000))
+                repo.save_dashboard({
+                    "id": new_id, "tenant": s["tenant"], "name": name,
+                    "status": "draft", "definition": definition,
+                    "created_by": s["user"], "created": time.time()})
+                APP["iam"].audit(s["user"], "dashboard_clone",
+                                 "%s from %s" % (new_id, src_id), module="screen")
+                return _send_json(self, 200, {"ok": True, "id": new_id,
+                                              "name": name})
             if did.endswith("/publish"):
                 repo.set_dashboard_status(did[:-8], "published")
                 APP["iam"].audit(s["user"], "dashboard_publish", did[:-8], module="screen")
@@ -1612,8 +1682,13 @@ class Handler(BaseHTTPRequestHandler):
             if not d or d.get("tenant") != s["tenant"]:
                 return _send_json(self, 404, {"error": "看板不存在"})
             # 只带 name 时保留原有面板与联动配置，避免误清空
-            new_def = (_norm_definition(payload["definition"])
-                       if "definition" in payload else _definition_of(d))
+            if "definition" in payload:
+                new_def, errors = SS.normalize_and_validate(payload["definition"])
+                if errors:
+                    return _send_json(self, 400, {"error": "definition 不合法",
+                                                  "details": errors})
+            else:
+                new_def = _definition_of(d)
             repo.save_dashboard({"id": did, "tenant": s["tenant"],
                                  "name": payload.get("name", d.get("name", "未命名看板")),
                                  "status": d.get("status", "draft"),
