@@ -3,6 +3,7 @@
 import os
 import sys
 import time
+import signal
 import threading
 from http.server import ThreadingHTTPServer
 
@@ -191,6 +192,15 @@ def _run_single_process():
     print("  数据开发:  dev_zhang / Dev@123")
     print("  已接入: 规则引擎 / 工单流转 / Medallion 数据湖 / 多后端持久化")
     print("=" * 56)
+
+    # R6 优雅停机：SIGTERM（容器/k8s 正常回收信号）触发 serve_forever 退出，
+    # 走 finally 统一收尾（停后台线程、关数据流、关连接），避免硬杀丢数据。
+    def _graceful(signum, frame):
+        print("\n收到信号 %s，正在优雅停机…" % signum)
+        threading.Thread(target=server.shutdown, daemon=True).start()
+
+    signal.signal(signal.SIGTERM, _graceful)
+
     try:
         server.serve_forever()
     except KeyboardInterrupt:

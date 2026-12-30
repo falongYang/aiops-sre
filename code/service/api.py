@@ -12,6 +12,7 @@ from service import screen_schema as SS
 from service import screen_templates as ST
 
 APP = None  # 由 server.py 启动时注入：{"store","iam","factory","web_dir"}
+_START_TS = time.time()  # R6 探活端点：进程启动时刻（/healthz uptime）
 
 
 def _send_json(handler, code, obj):
@@ -699,6 +700,18 @@ class Handler(BaseHTTPRequestHandler):
         qs = urllib.parse.parse_qs(parsed.query)
         if path == "/api/health":
             return _send_json(self, 200, {"status": "ok"})
+        # R6 探活端点：liveness 免依赖；readiness 探测数据库连通（均免登录）
+        if path == "/healthz":
+            return _send_json(self, 200, {"ok": True,
+                                          "uptime": round(time.time() - _START_TS, 1)})
+        if path == "/readyz":
+            try:
+                APP["repo"]._q("SELECT 1")
+                db_ok = True
+            except Exception:
+                db_ok = False
+            return _send_json(self, 200 if db_ok else 503,
+                              {"ok": db_ok, "db": "up" if db_ok else "down"})
         if _collector_dispatch(self,"GET",path,qs,{}):
             return
 
@@ -724,6 +737,10 @@ class Handler(BaseHTTPRequestHandler):
                               CTYPES[".html"])
         if path in ("/sre-console", "/sre-console.html"):
             return _send_file(self, os.path.join(APP["web_dir"], "sre-console.html"),
+                              CTYPES[".html"])
+        # R6 电信增强工作台：重保/告警治理/数据接入/安全合规四合一
+        if path in ("/telecom-console", "/telecom-console.html"):
+            return _send_file(self, os.path.join(APP["web_dir"], "telecom-console.html"),
                               CTYPES[".html"])
         # 独立能力页：V2 术语字典 / 日志检索 / 指标趋势 / 接入工作台，
         # V3 告警处置台 / API 文档中心

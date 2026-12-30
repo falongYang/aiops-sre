@@ -70,6 +70,19 @@ class PlatformService(CoreMixin, AlertMixin, SysMixin, SREMixin, ConfigCenterMix
         self.sre_ext = SREExtService(platform=self)
         self.itsm.ensure()
         self.sre_ext.ensure()
+        # R6：电信契合缺口补齐——重保/告警治理/数据接入/安全合规四服务。
+        # 命名即跨服务探测协议：alertgov/ingest 经 platform.assurance、
+        # platform.alertgov、platform.ingest 动态探测，勿改名。
+        from service.assurance import AssuranceService
+        from service.alertgov import AlertGovService
+        from service.ingest_ext import IngestService
+        from service.security_ext import SecurityService
+        self.assurance = AssuranceService(repo, iam=iam, platform=self)
+        self.alertgov = AlertGovService(repo, iam=iam, platform=self)
+        self.ingest = IngestService(repo, iam=iam, platform=self)
+        self.security = SecurityService(repo, iam=iam, platform=self)
+        for _svc in (self.assurance, self.alertgov, self.ingest, self.security):
+            _svc.ensure()
 
     # ==================== 后台周期任务 ====================
     def tick(self, force=False):
@@ -124,6 +137,13 @@ class PlatformService(CoreMixin, AlertMixin, SysMixin, SREMixin, ConfigCenterMix
                 out.setdefault(tid, {})["sre_ext"] = self.sre_ext.tick(tid)
             except Exception as e:
                 out.setdefault(tid, {})["sre_ext"] = {"error": str(e)[:120]}
+            # R6：重保状态流转（draft→active→closed）与治理统计聚合
+            for _name, _svc in (("assurance", self.assurance),
+                                ("alertgov", self.alertgov)):
+                try:
+                    out.setdefault(tid, {})[_name] = _svc.tick(tid)
+                except Exception as e:
+                    out.setdefault(tid, {})[_name] = {"error": str(e)[:120]}
         return out
 
     # ==================== AI 配置 ====================
@@ -414,6 +434,13 @@ class PlatformService(CoreMixin, AlertMixin, SysMixin, SREMixin, ConfigCenterMix
         if path.startswith("/api/ext/itsm/"):
             return self._itsm_dispatch("GET", path, self._query_payload(qs),
                                        tenant, user)
+        # R6：电信契合四服务 GET 分派（path 形如 /api/ext/assurance/plans）
+        for _prefix, _svc in (("/api/ext/assurance/", self.assurance),
+                              ("/api/ext/alertgov/", self.alertgov),
+                              ("/api/ext/ingest/", self.ingest),
+                              ("/api/ext/security/", self.security)):
+            if path.startswith(_prefix):
+                return _svc.api_get(tenant, path, self._query_payload(qs))
         if path.startswith("/api/ext/sre/"):
             from service.sre_ext import GET_ROUTES
             if self._sre_route(path) in GET_ROUTES:
@@ -782,6 +809,16 @@ class PlatformService(CoreMixin, AlertMixin, SysMixin, SREMixin, ConfigCenterMix
             return 200, self.sre_pilot.handle("POST", path[len(SRE_PILOT_PREFIX):], tenant, user, p)
         if path.startswith("/api/ext/itsm/"):
             return self._itsm_dispatch("POST", path, p, tenant, user)
+        # R6：电信契合四服务 POST 分派（/api/ext/ingest/channel/test 等）
+        # 注意：assurance.api_post 签名为 (tenant, path, payload, user)，其余为
+        # (tenant, user, path, body)——集成时已逐一核对，勿统一"优化"。
+        if path.startswith("/api/ext/assurance/"):
+            return self.assurance.api_post(tenant, path, p, user)
+        for _prefix, _svc in (("/api/ext/alertgov/", self.alertgov),
+                              ("/api/ext/ingest/", self.ingest),
+                              ("/api/ext/security/", self.security)):
+            if path.startswith(_prefix):
+                return _svc.api_post(tenant, user, path, p)
         if path.startswith("/api/ext/sre/"):
             from service.sre_ext import POST_ROUTES
             if self._sre_route(path) in POST_ROUTES:

@@ -1,0 +1,1421 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>电信增强工作台 · 智能运维监控平台</title>
+<style>
+/* ==========================================================================
+ * telecom-console.html —— R6 电信增强工作台（单文件：内嵌 CSS + JS）
+ * 四分区：重保模式 / 告警治理 / 数据接入 / 安全合规
+ * 设计令牌对齐 design-tokens.css（浅色 :root + 暗色 data-theme="dark"），
+ * ds-tokens.js 主题桥注入品牌色后自动跟随；零第三方依赖。
+ * ========================================================================== */
+:root{
+  --ds-brand:#008844;--ds-brand-2:#2AB381;
+  --ds-brand-50:#EEF6F2;--ds-brand-100:#DEF2E8;--ds-brand-200:#C0EDD6;
+  --ds-brand-300:#7BEAB2;--ds-brand-400:#0AC466;--ds-brand-500:var(--ds-brand);
+  --ds-brand-600:#006E38;--ds-brand-700:#005A2D;--ds-brand-800:#004B25;
+  --ds-brand-900:#002C16;--ds-brand-950:#00140A;
+  --ds-on-brand:#000000;--ds-brand-fg:var(--ds-on-brand);
+  --ds-brand-soft:color-mix(in srgb,var(--ds-brand) 12%,transparent);
+  --ds-ok:#009B4D;--ds-warn:#E9871A;--ds-danger:#D94B3D;--ds-info:#3B7FD4;
+  --ds-ink:#16241C;--ds-ink-2:#33453A;--ds-muted:#6B7A72;
+  --ds-line:#E2E9E5;--ds-line-2:#EDF2EF;--ds-bg:#F4F7F5;
+  --ds-surface:#FFFFFF;--ds-surface-2:#FBFDFC;
+  --ds-fs-caption:12px;--ds-fs-sm:13px;--ds-fs-h4:16px;--ds-lh:1.5;
+  --ds-sp-2:8px;--ds-sp-3:12px;--ds-sp-4:16px;
+  --ds-r-ctrl:8px;--ds-r-card:12px;--ds-r-pop:14px;
+  --ds-shadow-card:0 1px 3px rgba(20,50,35,.07);
+  --ds-shadow-pop:0 12px 32px rgba(20,50,35,.16);
+  --ds-ease:160ms cubic-bezier(.2,.7,.2,1);
+  --ds-grid-gap:clamp(12px,1vw,20px);
+}
+html[data-theme="dark"]{
+  color-scheme:dark;
+  --ds-brand:#34C77B;--ds-brand-2:#2DE19F;
+  --ds-brand-50:#123A28;--ds-brand-100:#154A2F;--ds-brand-200:#17613C;
+  --ds-brand-300:#187E4B;--ds-brand-400:#19A45E;--ds-brand-500:var(--ds-brand);
+  --ds-brand-600:#2BA968;--ds-brand-700:#228C56;--ds-brand-800:#1A6E44;
+  --ds-brand-900:#135132;--ds-brand-950:#0D3621;
+  --ds-ok:#34C77B;--ds-warn:#F0A647;--ds-danger:#F0736A;--ds-info:#6AA6F0;
+  --ds-ink:#E6EFE9;--ds-ink-2:#B9C9C0;--ds-muted:#8FA398;
+  --ds-line:#2C3A32;--ds-line-2:#223029;--ds-bg:#121A15;
+  --ds-surface:#1A241E;--ds-surface-2:#1F2B24;
+  --ds-shadow-card:0 1px 3px rgba(0,0,0,.35);
+  --ds-shadow-pop:0 12px 32px rgba(0,0,0,.5);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--ds-bg);color:var(--ds-ink);font-size:13px;
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+svg.ds-icon{vertical-align:-2px}
+a{color:var(--ds-brand-600)}
+:where(a,button,input,select,textarea,[tabindex]):focus-visible{
+  outline:2px solid var(--ds-brand);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;
+    animation-iteration-count:1!important;transition-duration:.001ms!important}
+}
+
+/* ---------- 页头 / Tab ---------- */
+.tc-wrap{max-width:none;margin:0 auto;padding:16px clamp(20px,2.5vw,44px) 46px}
+.tc-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;
+  flex-wrap:wrap;margin-bottom:14px}
+.tc-head h1{font-size:20px;margin:0 0 4px;color:var(--ds-ink)}
+.tc-head .sub{color:var(--ds-muted);font-size:12px;line-height:1.7;max-width:720px}
+.tc-head .right{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tc-crumb{font-size:11.5px;color:var(--ds-muted);margin-bottom:6px}
+.tc-crumb b{color:var(--ds-brand-600)}
+.tc-tabs{display:flex;gap:5px;margin-bottom:14px;border-bottom:1px solid var(--ds-line)}
+.tc-tabs button{border:0;background:transparent;padding:9px 18px;font-size:13px;
+  font-weight:700;color:var(--ds-muted);cursor:pointer;font-family:inherit;
+  border-bottom:2px solid transparent;margin-bottom:-1px}
+.tc-tabs button:hover{color:var(--ds-brand)}
+.tc-tabs button.on{color:var(--ds-brand-600);border-bottom-color:var(--ds-brand)}
+.tc-sec{display:block}
+.tc-sec[hidden]{display:none!important}
+
+/* ---------- 面板 / KPI / 工具条 ---------- */
+.tc-panel{background:var(--ds-surface);border:1px solid var(--ds-line);
+  border-radius:var(--ds-r-card);padding:14px 16px;box-shadow:var(--ds-shadow-card);
+  margin-bottom:13px}
+.tc-panel h2{font-size:14px;margin:0 0 3px;color:var(--ds-ink);
+  display:flex;align-items:center;gap:6px}
+.tc-panel h2::before{content:"";width:3px;height:13px;border-radius:2px;
+  background:var(--ds-brand);display:inline-block}
+.tc-panel h3{font-size:12.5px;margin:14px 0 8px;color:var(--ds-ink)}
+.tc-panel .hint,.hint{color:var(--ds-muted);font-size:11.5px;line-height:1.7;margin:2px 0 10px}
+.tc-toolbar{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;
+  flex-wrap:wrap;margin-bottom:10px}
+.tc-toolbar-main{color:var(--ds-muted);font-size:12px;flex:1 1 360px;line-height:1.7}
+.tc-toolbar-main b{color:var(--ds-ink);font-size:13px}
+.tc-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+  gap:10px;margin-bottom:13px}
+.tc-kpi{background:var(--ds-surface);border:1px solid var(--ds-line);
+  border-radius:var(--ds-r-card);padding:11px 14px;box-shadow:var(--ds-shadow-card)}
+.tc-kpi .l{font-size:11px;color:var(--ds-muted)}
+.tc-kpi .v{font-size:21px;font-weight:800;color:var(--ds-ink);margin:4px 0 1px;line-height:1.15}
+.tc-kpi .s{font-size:10.5px;color:var(--ds-brand-600)}
+
+/* ---------- 按钮 / 表单 ---------- */
+.tc-btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;
+  border:1px solid var(--ds-line);border-radius:var(--ds-r-ctrl);padding:7px 14px;
+  font-size:12.5px;font-weight:600;cursor:pointer;background:var(--ds-surface);
+  color:var(--ds-ink-2);font-family:inherit;white-space:nowrap;transition:border-color var(--ds-ease),background var(--ds-ease);height:32px}
+.tc-btn:hover{border-color:var(--ds-brand);background:var(--ds-brand-50);color:var(--ds-brand-600)}
+.tc-btn.pri{background:var(--ds-brand);border-color:var(--ds-brand);color:var(--ds-on-brand)}
+.tc-btn.pri:hover{background:var(--ds-brand-600);border-color:var(--ds-brand-600)}
+.tc-btn.danger{color:var(--ds-danger);border-color:color-mix(in srgb,var(--ds-danger) 36%,var(--ds-line))}
+.tc-btn.danger:hover{background:color-mix(in srgb,var(--ds-danger) 9%,var(--ds-surface))}
+.tc-btn.sm{padding:4px 10px;height:26px;font-size:11.5px}
+.tc-btn:disabled{opacity:.5;cursor:not-allowed}
+.tc-in,.tc-sel{height:32px;padding:0 10px;border:1px solid var(--ds-line);
+  border-radius:var(--ds-r-ctrl);background:var(--ds-surface);color:var(--ds-ink);
+  font-size:12.5px;outline:none;font-family:inherit;width:100%;min-width:0}
+.tc-in:focus,.tc-sel:focus{border-color:var(--ds-brand);
+  box-shadow:0 0 0 3px var(--ds-brand-soft)}
+.tc-fld{display:flex;flex-direction:column;gap:4px;min-width:0;
+  font-size:11px;color:var(--ds-muted);font-weight:600}
+.tc-form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));
+  gap:10px 12px}
+.tc-form-foot{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.tc-switch{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;
+  color:var(--ds-muted);cursor:pointer;user-select:none}
+.tc-switch input{accent-color:var(--ds-brand);width:15px;height:15px;margin:0}
+
+/* ---------- 徽标 / chips / tag ---------- */
+.tc-chips{display:flex;gap:5px;flex-wrap:wrap}
+.tc-chip{padding:1px 8px;border-radius:20px;border:1px solid var(--ds-line);
+  background:var(--ds-surface-2);color:var(--ds-ink-2);font-size:10.5px;line-height:1.7}
+.tc-chip b{color:var(--ds-danger)}
+.tc-tag{display:inline-block;padding:2px 9px;border-radius:12px;font-size:11px;
+  font-weight:700;background:var(--ds-brand-50);color:var(--ds-brand-600)}
+.tc-tag.gray{background:var(--ds-surface-2);color:var(--ds-muted);border:1px solid var(--ds-line)}
+.tc-lv{display:inline-flex;align-items:center;padding:1px 9px;border-radius:20px;
+  font-size:10.5px;font-weight:800;border:1px solid transparent}
+.tc-lv.lv-special{background:color-mix(in srgb,var(--ds-danger) 13%,var(--ds-surface));
+  border-color:color-mix(in srgb,var(--ds-danger) 30%,transparent);color:var(--ds-danger)}
+.tc-lv.lv-1{background:color-mix(in srgb,var(--ds-warn) 15%,var(--ds-surface));
+  border-color:color-mix(in srgb,var(--ds-warn) 32%,transparent);color:var(--ds-warn)}
+.tc-lv.lv-2{background:color-mix(in srgb,var(--ds-info) 13%,var(--ds-surface));
+  border-color:color-mix(in srgb,var(--ds-info) 30%,transparent);color:var(--ds-info)}
+.tc-st{display:inline-flex;align-items:center;gap:5px;padding:1px 9px;border-radius:20px;
+  font-size:10.5px;font-weight:700;white-space:nowrap}
+.tc-st.st-draft{background:color-mix(in srgb,var(--ds-muted) 14%,var(--ds-surface));
+  border:1px solid color-mix(in srgb,var(--ds-muted) 30%,transparent);color:var(--ds-muted)}
+.tc-st.st-active{background:color-mix(in srgb,var(--ds-ok) 12%,var(--ds-surface));
+  border:1px solid color-mix(in srgb,var(--ds-ok) 30%,transparent);color:var(--ds-ok)}
+.tc-st.st-active::before{content:"";width:6px;height:6px;border-radius:50%;
+  background:currentColor;animation:tc-pulse 1.6s infinite}
+.tc-st.st-closed{background:color-mix(in srgb,var(--ds-ink) 8%,var(--ds-surface));
+  border:1px solid var(--ds-line);color:var(--ds-muted)}
+.tc-st.st-open{background:color-mix(in srgb,var(--ds-danger) 12%,var(--ds-surface));
+  border:1px solid color-mix(in srgb,var(--ds-danger) 30%,transparent);color:var(--ds-danger)}
+.tc-st.st-open::before{content:"";width:6px;height:6px;border-radius:50%;
+  background:currentColor;animation:tc-pulse 1.1s infinite}
+.tc-st.st-recovered{background:color-mix(in srgb,var(--ds-ok) 12%,var(--ds-surface));
+  border:1px solid color-mix(in srgb,var(--ds-ok) 28%,transparent);color:var(--ds-ok)}
+@keyframes tc-pulse{
+  0%{box-shadow:0 0 0 0 color-mix(in srgb,currentColor 45%,transparent)}
+  70%{box-shadow:0 0 0 5px transparent}
+  100%{box-shadow:0 0 0 0 transparent}}
+
+/* ---------- 卡片 ---------- */
+.tc-card-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));
+  gap:var(--ds-grid-gap)}
+.tc-card{border:1px solid var(--ds-line);border-radius:var(--ds-r-card);
+  background:var(--ds-surface);padding:13px 14px;box-shadow:var(--ds-shadow-card);
+  display:flex;flex-direction:column;gap:8px;min-width:0}
+.tc-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.tc-card-head h3{margin:0;font-size:13px;color:var(--ds-ink);line-height:1.4}
+.tc-code{color:var(--ds-muted);font-size:10.5px;line-height:1.6;
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+.tc-meta{display:flex;gap:8px;flex-wrap:wrap;color:var(--ds-muted);font-size:11.5px;line-height:1.7}
+.tc-meta b{color:var(--ds-ink-2);font-weight:600}
+.tc-card-foot{display:flex;gap:8px;align-items:center;margin-top:auto;flex-wrap:wrap}
+.tc-muted{color:var(--ds-muted)}
+.tc-mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11px}
+
+/* ---------- 表格 ---------- */
+.tc-table-wrap{overflow:auto;border:1px solid var(--ds-line);border-radius:9px}
+table.tc-tb{width:100%;border-collapse:collapse;font-size:12px}
+.tc-tb th{background:var(--ds-surface-2);color:var(--ds-ink);font-weight:700;
+  text-align:left;padding:8px 10px;border-bottom:1px solid var(--ds-line);white-space:nowrap}
+.tc-tb td{padding:7px 10px;border-bottom:1px solid var(--ds-line-2);color:var(--ds-ink-2);
+  vertical-align:top;white-space:nowrap}
+.tc-tb tr:last-child td{border-bottom:0}
+.tc-tb tbody tr:hover td{background:var(--ds-brand-50)}
+.tc-tb td.wrap{white-space:normal;word-break:break-word}
+.tc-tb td.num{text-align:right}
+
+/* ---------- 时间线 ---------- */
+.tc-timeline{list-style:none;margin:4px 0 0;padding:2px 0 2px 14px;
+  border-left:2px solid var(--ds-brand-200)}
+.tc-timeline li{position:relative;padding:0 0 12px 12px;font-size:11.5px;
+  color:var(--ds-ink-2);line-height:1.7}
+.tc-timeline li::before{content:"";position:absolute;left:-19px;top:5px;width:8px;height:8px;
+  border-radius:50%;background:var(--ds-brand);border:2px solid var(--ds-surface)}
+.tc-timeline .tl-head{display:flex;gap:8px;justify-content:space-between;align-items:center;
+  flex-wrap:wrap;font-weight:700;color:var(--ds-ink)}
+.tc-timeline .tl-ts{color:var(--ds-muted);font-size:10.5px;font-weight:400;white-space:nowrap}
+
+/* ---------- 横向柱状（by_sev / drops_by_reason）---------- */
+.tc-hbar-row{display:grid;grid-template-columns:46px 1fr 52px;gap:8px;align-items:center;
+  margin-bottom:6px;font-size:11px;color:var(--ds-muted)}
+.tc-hbar{height:12px;border-radius:6px;background:var(--ds-surface-2);
+  border:1px solid var(--ds-line-2);overflow:hidden}
+.tc-hbar i{display:block;height:100%;border-radius:6px;min-width:2px}
+.tc-hbar i.sev-1{background:var(--ds-danger)}
+.tc-hbar i.sev-2{background:var(--ds-warn)}
+.tc-hbar i.sev-3{background:var(--ds-info)}
+.tc-hbar i.sev-4{background:var(--ds-muted)}
+.tc-hbar i.s-drop{background:var(--ds-danger)}
+.tc-hbar-v{text-align:right;color:var(--ds-ink-2);font-weight:600}
+
+/* ---------- 趋势柱状图 ---------- */
+.tc-bars{display:flex;align-items:flex-end;gap:6px;height:150px;padding:6px 4px 0}
+.tc-bar-col{flex:1;display:flex;flex-direction:column;align-items:center;
+  justify-content:flex-end;gap:5px;min-width:0;height:100%}
+.tc-bar{width:100%;max-width:46px;display:flex;flex-direction:column;
+  border-radius:5px 5px 2px 2px;overflow:hidden;background:var(--ds-surface-2)}
+.tc-bar i{display:block}
+.tc-bar i.s-sil{background:var(--ds-warn)}
+.tc-bar i.s-cmp{background:var(--ds-info)}
+.tc-bar i.s-sto{background:var(--ds-brand)}
+.tc-bar-l{font-size:10px;color:var(--ds-muted);white-space:nowrap}
+.tc-legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px;font-size:11px;color:var(--ds-muted)}
+.tc-legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.tc-legend .s-sil{background:var(--ds-warn)}
+.tc-legend .s-cmp{background:var(--ds-info)}
+.tc-legend .s-sto{background:var(--ds-brand)}
+
+/* ---------- RCA 置信度 ---------- */
+.tc-conf{display:flex;align-items:center;gap:8px}
+.tc-conf-bar{flex:1;height:8px;border-radius:5px;background:var(--ds-surface-2);
+  border:1px solid var(--ds-line-2);overflow:hidden}
+.tc-conf-bar i{display:block;height:100%;border-radius:5px;
+  background:linear-gradient(90deg,var(--ds-brand),var(--ds-brand-2))}
+.tc-conf b{color:var(--ds-ink);font-size:12px}
+
+/* ---------- 等保清单 ---------- */
+.tc-score{display:flex;align-items:baseline;gap:10px;margin:6px 0 12px;flex-wrap:wrap}
+.tc-score .big{font-size:34px;font-weight:800;color:var(--ds-brand-600);line-height:1}
+.tc-score .sub{color:var(--ds-muted);font-size:12px;line-height:1.7}
+.tc-cl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px}
+.tc-cl-group{border:1px solid var(--ds-line);border-radius:10px;padding:10px 12px;
+  background:var(--ds-surface-2)}
+.tc-cl-group h3{margin:0 0 8px;font-size:12px;color:var(--ds-ink)}
+.tc-cl-item{padding:7px 0;border-top:1px dashed var(--ds-line);font-size:11.5px}
+.tc-cl-group .tc-cl-item:first-of-type{border-top:0;padding-top:0}
+.tc-cl-main{display:flex;justify-content:space-between;gap:6px;align-items:center}
+.tc-cl-main b{color:var(--ds-ink);font-size:11.5px;line-height:1.5}
+.tc-cl-sub{color:var(--ds-muted);font-size:10.5px;margin:3px 0 5px;line-height:1.6}
+.tc-cl-status{display:inline-flex;padding:0 8px;border-radius:20px;font-size:10px;font-weight:800;line-height:1.8;white-space:nowrap}
+.tc-cl-status.is-ok{background:color-mix(in srgb,var(--ds-ok) 13%,var(--ds-surface));color:var(--ds-ok)}
+.tc-cl-status.is-warn{background:color-mix(in srgb,var(--ds-warn) 15%,var(--ds-surface));color:var(--ds-warn)}
+.tc-cl-status.is-bad{background:color-mix(in srgb,var(--ds-danger) 13%,var(--ds-surface));color:var(--ds-danger)}
+
+/* ---------- 状态块 / 空态 / loading ---------- */
+.tc-loading{padding:24px;text-align:center;color:var(--ds-muted);font-size:12.5px}
+.tc-empty{padding:34px;text-align:center;color:var(--ds-muted);font-size:12.5px}
+.tc-empty.sm{padding:16px;font-size:11.5px}
+.tc-state{padding:26px 18px;border:1px solid color-mix(in srgb,var(--ds-danger) 30%,var(--ds-line));
+  border-radius:var(--ds-r-card);background:var(--ds-surface);text-align:center;
+  color:var(--ds-muted);font-size:12px}
+.tc-state .t{display:block;color:var(--ds-ink);font-weight:700;margin-bottom:4px}
+.tc-state .tc-btn{margin-top:10px}
+.tc-doc{background:var(--ds-surface-2);border:1px solid var(--ds-line);border-radius:8px;
+  padding:10px 12px;word-break:break-all;line-height:1.7;font-size:11.5px;
+  color:var(--ds-ink-2);margin-top:8px}
+
+/* ---------- toast / 弹窗 ---------- */
+.tc-toast{position:fixed;right:18px;bottom:18px;z-index:2100;
+  max-width:min(460px,calc(100vw - 36px));padding:10px 16px;border-radius:10px;
+  background:var(--ds-ink);color:var(--ds-surface);font-size:12px;line-height:1.6;
+  box-shadow:var(--ds-shadow-pop);opacity:0;transform:translateY(6px);pointer-events:none;
+  transition:opacity var(--ds-ease),transform var(--ds-ease)}
+.tc-toast.show{opacity:1;transform:translateY(0)}
+.tc-toast.bad{background:var(--ds-danger);color:#fff}
+.tc-mask{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;
+  justify-content:center;padding:20px;
+  background:color-mix(in srgb,var(--ds-brand-950) 55%,transparent)}
+.tc-mask[hidden]{display:none!important}
+.tc-modal{width:min(760px,96vw);max-height:90vh;display:flex;flex-direction:column;
+  background:var(--ds-surface);color:var(--ds-ink);border:1px solid var(--ds-line);
+  border-radius:var(--ds-r-pop);box-shadow:var(--ds-shadow-pop);overflow:hidden}
+.tc-modal-head{display:flex;justify-content:space-between;align-items:center;gap:8px;
+  padding:13px 16px;border-bottom:1px solid var(--ds-line)}
+.tc-modal-head h2{margin:0;font-size:15px}
+.tc-modal-x{border:0;background:transparent;color:var(--ds-muted);font-size:20px;
+  line-height:1;cursor:pointer;padding:0 2px;font-family:inherit}
+.tc-modal-x:hover{color:var(--ds-danger)}
+.tc-modal-body{padding:14px 16px;overflow:auto;line-height:1.7}
+.tc-modal-foot{display:flex;justify-content:flex-end;gap:8px;padding:11px 16px;
+  border-top:1px solid var(--ds-line);background:var(--ds-surface-2)}
+.tc-modal-sec{margin:16px 0 8px;font-size:13px;color:var(--ds-ink);font-weight:700;
+  border-left:3px solid var(--ds-brand);padding-left:8px}
+.tc-modal-sec:first-child{margin-top:0}
+</style>
+</head>
+<body>
+<div class="tc-wrap">
+  <div class="tc-head">
+    <div>
+      <div class="tc-crumb">电信增强 <b>/</b> 重保 · 治理 · 接入 · 安全</div>
+      <h1>电信增强工作台</h1>
+      <div class="sub">重保模式、告警治理、数据接入与安全合规统一入口；读取电信增强扩展接口（assurance / alertgov / ingest / security），写操作走全局提示与状态刷新。</div>
+    </div>
+    <div class="right">
+      <span class="tc-tag" id="tcHeadSec">重保模式</span>
+      <span class="tc-tag gray" id="tcHeadUpdated">—</span>
+    </div>
+  </div>
+
+  <div class="tc-tabs" id="tcTabs" role="tablist" aria-label="电信增强分区分页">
+    <button type="button" id="tab-assurance" data-sec="assurance" role="tab" aria-selected="true" aria-controls="sec-assurance" class="on">重保模式</button>
+    <button type="button" id="tab-gov" data-sec="gov" role="tab" aria-selected="false" aria-controls="sec-gov" tabindex="-1">告警治理</button>
+    <button type="button" id="tab-ingest" data-sec="ingest" role="tab" aria-selected="false" aria-controls="sec-ingest" tabindex="-1">数据接入</button>
+    <button type="button" id="tab-security" data-sec="security" role="tab" aria-selected="false" aria-controls="sec-security" tabindex="-1">安全合规</button>
+  </div>
+
+  <div id="tcView">
+    <section class="tc-sec" id="sec-assurance" role="tabpanel" aria-labelledby="tab-assurance">
+      <div class="tc-loading">正在加载重保计划…</div>
+    </section>
+    <section class="tc-sec" id="sec-gov" role="tabpanel" aria-labelledby="tab-gov" hidden>
+      <div class="tc-loading">切换到此分区后加载告警治理。</div>
+    </section>
+    <section class="tc-sec" id="sec-ingest" role="tabpanel" aria-labelledby="tab-ingest" hidden>
+      <div class="tc-loading">切换到此分区后加载数据接入。</div>
+    </section>
+    <section class="tc-sec" id="sec-security" role="tabpanel" aria-labelledby="tab-security" hidden>
+      <div class="tc-loading">切换到此分区后加载安全合规。</div>
+    </section>
+  </div>
+</div>
+
+<div id="tcToast" class="tc-toast" role="status" aria-live="polite"></div>
+
+<div class="tc-mask" id="tcModalMask" hidden>
+  <div class="tc-modal" role="dialog" aria-modal="true" aria-labelledby="tcModalTitle">
+    <div class="tc-modal-head">
+      <h2 id="tcModalTitle">详情</h2>
+      <button type="button" class="tc-modal-x" id="tcModalX" data-act="modal-close" aria-label="关闭弹窗">×</button>
+    </div>
+    <div class="tc-modal-body" id="tcModalBody"></div>
+    <div class="tc-modal-foot" id="tcModalFoot"></div>
+  </div>
+</div>
+
+<script src="/static/ds-tokens.js"></script>
+<script src="/static/icons.js"></script>
+<script>
+/* ==========================================================================
+ * telecom-console 主逻辑（原生 JS，模板字符串渲染 + 事件委托，零第三方）
+ * SC.http(path, opts) —— 统一 fetch 封装（错误进 toast）；
+ * 四分区懒加载：assurance / gov / ingest / security；?sec= 深链。
+ * ========================================================================== */
+(function (global) {
+  "use strict";
+
+  const SECS = ["assurance", "gov", "ingest", "security"];
+  const SEC_CN = { assurance: "重保模式", gov: "告警治理", ingest: "数据接入", security: "安全合规" };
+  const ST_CN = { draft: "草拟", active: "保障中", closed: "已关闭" };
+  const ST_CLS = { draft: "st-draft", active: "st-active", closed: "st-closed" };
+  const RCA_CN = { open: "候选", confirmed: "已确认", dismissed: "已驳回" };
+  const CL_STATUS_CN = { pass: "符合", warn: "关注", fail: "不符合" };
+  const CL_STATUS_CLS = { pass: "is-ok", warn: "is-warn", fail: "is-bad" };
+
+  const S = {
+    sec: "assurance", busy: {}, loading: {}, loaded: {},
+    plans: [], detail: null, gov: null, silences: [],
+    channels: [], ingestStats: null, security: null
+  };
+  let toastTimer = null;
+
+  /* ------------------------------------------------------------ 基础工具 */
+  function $(id) { return document.getElementById(id); }
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, c => (
+      { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]
+    ));
+  }
+  function hit(event, selector) {
+    const target = event && event.target;
+    return target && target.closest ? target.closest(selector) : null;
+  }
+  function num(value, fallback) {
+    const n = Number(value);
+    return isFinite(n) ? n : fallback;
+  }
+  function toId(value) {
+    return /^\d+$/.test(String(value)) ? Number(value) : value;
+  }
+  function fmtTs(value) {
+    if (value == null || value === "") return "—";
+    let date;
+    if (typeof value === "number" || /^\d+(\.\d+)?$/.test(String(value))) {
+      let ts = Number(value);
+      if (!isFinite(ts)) return String(value);
+      if (ts > 1e12) ts = ts / 1000;
+      date = new Date(ts * 1000);
+    } else {
+      date = new Date(value);
+    }
+    if (isNaN(date.getTime())) return String(value);
+    try {
+      return date.toLocaleString("zh-CN", {
+        hour12: false, month: "2-digit", day: "2-digit",
+        hour: "2-digit", minute: "2-digit"
+      });
+    } catch (e) { return String(value); }
+  }
+  function fmtDay(value) {
+    let date;
+    if (typeof value === "number" || /^\d+(\.\d+)?$/.test(String(value))) {
+      let ts = Number(value);
+      if (ts > 1e12) ts = ts / 1000;
+      date = new Date(ts * 1000);
+    } else {
+      date = new Date(value);
+    }
+    if (isNaN(date.getTime())) return String(value || "");
+    const p = n => String(n).padStart(2, "0");
+    return p(date.getMonth() + 1) + "-" + p(date.getDate());
+  }
+  function fmtNum(value, fallback) {
+    if (value == null || value === "") return fallback == null ? "—" : fallback;
+    const n = Number(value);
+    if (!isFinite(n)) return fallback == null ? "—" : fallback;
+    if (Math.abs(n) >= 10000) return (n / 10000).toFixed(1) + " 万";
+    if (Math.abs(n) >= 100) return String(Math.round(n));
+    if (Math.abs(n) >= 10) return n.toFixed(1);
+    return String(Math.round(n * 100) / 100);
+  }
+  function ico(name, size) {
+    return global.DS && global.DS.icon ? global.DS.icon(name, size || 14) : "";
+  }
+  function maskToken(token) {
+    const s = String(token == null ? "" : token);
+    return s.length <= 4 ? s : "••••" + s.slice(-4);
+  }
+  function levelInfo(level) {
+    const lv = String(level == null ? "" : level).toLowerCase();
+    if (lv.indexOf("spec") >= 0 || lv.indexOf("特") >= 0) return { cn: "特级", cls: "lv-special" };
+    if (lv.indexOf("1") >= 0 || lv.indexOf("一") >= 0) return { cn: "一级", cls: "lv-1" };
+    return { cn: "二级", cls: "lv-2" };
+  }
+  function secOfTs(value) {
+    const s = String(value || "");
+    return s.length === 16 ? s + ":00" : s;
+  }
+  function toEpoch(value) {
+    const date = new Date(secOfTs(value));
+    const t = date.getTime();
+    return isFinite(t) ? Math.round(t / 1000) : 0;
+  }
+  function isOn(value) {
+    return !(value === false || value === 0 || value === "0");
+  }
+
+  function toast(message, bad) {
+    const el = $("tcToast");
+    if (!el) return;
+    el.textContent = String(message == null ? "" : message);
+    el.classList.toggle("bad", !!bad);
+    el.classList.add("show");
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+  }
+
+  function withBusy(key, button, work) {
+    if (S.busy[key]) return Promise.resolve();
+    S.busy[key] = true;
+    if (button) { button.disabled = true; button.setAttribute("aria-busy", "true"); }
+    const done = () => {
+      S.busy[key] = false;
+      if (button) { button.disabled = false; button.removeAttribute("aria-busy"); }
+    };
+    let result;
+    try { result = work(); } catch (err) { done(); return Promise.reject(err); }
+    return Promise.resolve(result).then(value => { done(); return value; },
+      err => { done(); throw err; });
+  }
+
+  /* ------------------------------------------------------------ fetch 封装 */
+  function http(path, opts) {
+    opts = opts || {};
+    const init = { method: opts.method || "GET", credentials: "same-origin" };
+    if (opts.body !== undefined) {
+      init.headers = { "Content-Type": "application/json" };
+      init.body = JSON.stringify(opts.body);
+    }
+    return global.fetch(path, init).then(res =>
+      res.json().catch(() => null).then(data => {
+        if (!res.ok || (data && data.ok === false)) {
+          throw new Error((data && (data.error || data.message)) || ("HTTP " + res.status));
+        }
+        return data;
+      })
+    );
+  }
+
+  /* ------------------------------------------------------------ 分区切换 */
+  function renderHead(note) {
+    const a = $("tcHeadSec"), b = $("tcHeadUpdated");
+    if (a) a.textContent = SEC_CN[S.sec] || "电信增强";
+    if (b) b.textContent = note || "—";
+  }
+  function loadingBlock(text) {
+    return '<div class="tc-loading">' + esc(text || "加载中…") + "</div>";
+  }
+  function errorBlock(sec, message) {
+    return '<div class="tc-state" role="alert"><span class="t">' +
+      esc(SEC_CN[sec] || "数据") + "加载失败</span>" + esc(message || "请稍后重试") +
+      '<div><button type="button" class="tc-btn sm" data-act="retry" data-sec="' +
+      esc(sec) + '">重试</button></div></div>';
+  }
+  function renderSectionError(sec, message) {
+    const panel = $("sec-" + sec);
+    if (panel) panel.innerHTML = errorBlock(sec, message);
+    renderHead("加载失败");
+  }
+
+  function switchSection(sec, opts) {
+    opts = opts || {};
+    if (SECS.indexOf(sec) < 0) sec = "assurance";
+    S.sec = sec;
+    SECS.forEach(name => {
+      const panel = $("sec-" + name);
+      if (panel) panel.hidden = name !== sec;
+      const tab = document.querySelector('#tcTabs [data-sec="' + name + '"]');
+      if (tab) {
+        const on = name === sec;
+        tab.classList.toggle("on", on);
+        tab.setAttribute("aria-selected", on ? "true" : "false");
+        tab.tabIndex = on ? 0 : -1;
+      }
+    });
+    if (!opts.skipUrl) {
+      try {
+        const url = new URL(global.location.href);
+        url.searchParams.set("sec", sec);
+        global.history.replaceState(null, "", url.toString());
+      } catch (e) { /* file:// 或受限环境忽略 */ }
+    }
+    loadSection(sec, !!opts.force);
+  }
+
+  function loadSection(sec, force) {
+    if (sec === "assurance") return loadAssurance(force);
+    if (sec === "gov") return loadGov(force);
+    if (sec === "ingest") return loadIngest(force);
+    if (sec === "security") return loadSecurity(force);
+    return undefined;
+  }
+
+  /* ------------------------------------------------------------ Tab1 重保模式 */
+  function loadAssurance(force) {
+    if (S.loading.assurance) return;
+    if (S.loaded.assurance && !force) return;
+    S.loading.assurance = true;
+    const panel = $("sec-assurance");
+    if (panel) panel.innerHTML = loadingBlock("正在加载重保计划…");
+    http("/api/ext/assurance/plans").then(data => {
+      S.plans = (data && data.plans) || [];
+      S.loaded.assurance = true;
+      renderAssurance();
+    }).catch(err => renderSectionError("assurance", err.message))
+      .then(() => { S.loading.assurance = false; });
+  }
+
+  function planCardHtml(p) {
+    const lv = levelInfo(p.level);
+    const st = String(p.status || "draft");
+    const systems = Array.isArray(p.systems) ? p.systems : [];
+    return '<article class="tc-card" data-plan-card="' + esc(p.id) + '">' +
+      '<div class="tc-card-head"><div><h3>' + esc(p.name || "未命名重保") + "</h3>" +
+      '<div class="tc-code">#' + esc(p.id) + " · 负责人 " + esc(p.owner || "未指定") + "</div></div>" +
+      '<div class="tc-chips"><span class="tc-lv ' + esc(lv.cls) + '">' + esc(lv.cn) + "</span>" +
+      '<span class="tc-st ' + esc(ST_CLS[st] || "st-draft") + '">' + esc(ST_CN[st] || st) + "</span>" +
+      (p.in_window ? '<span class="tc-tag">窗口内</span>' : "") + "</div></div>" +
+      '<div class="tc-meta">' + ico("clock") + " " +
+      esc(fmtTs(p.start_ts)) + " ~ " + esc(fmtTs(p.end_ts)) + "</div>" +
+      (systems.length ? '<div class="tc-chips">' +
+        systems.map(s => '<span class="tc-chip">' + esc(s) + "</span>").join("") + "</div>" : "") +
+      '<div class="tc-card-foot">' +
+      '<button type="button" class="tc-btn sm" data-act="plan-detail" data-id="' + esc(p.id) +
+      '">详情 / 战报</button>' +
+      (st !== "closed" ? '<button type="button" class="tc-btn sm pri" data-act="plan-close" data-id="' +
+        esc(p.id) + '">关闭重保</button>' : "") +
+      "</div></article>";
+  }
+
+  function renderAssurance() {
+    const panel = $("sec-assurance");
+    if (!panel) return;
+    const cards = S.plans.map(planCardHtml).join("");
+    panel.innerHTML =
+      '<div class="tc-panel"><div class="tc-toolbar">' +
+      '<div class="tc-toolbar-main"><b>重保计划（' + S.plans.length + "）</b> " +
+      "保障前报备、保障中强化监测、保障后战报；时间窗内状态自动流转 draft → active → closed，" +
+      "特级重保 SEV 全量升 1 档、一级重保 SEV2 → SEV1、二级仅标记。</div>" +
+      '<div class="tc-toolbar-actions"><button type="button" class="tc-btn sm" data-act="reload-assurance">' +
+      ico("refresh") + " 刷新</button></div></div>" +
+      (cards ? '<div class="tc-card-grid">' + cards + "</div>"
+        : '<div class="tc-empty">暂无重保计划，可在下方新建。</div>') +
+      "</div>" +
+      '<div class="tc-panel"><h2>' + ico("plus") + " 新建重保</h2>" +
+      '<p class="hint">时间窗内自动升档标记告警；关闭后生成战报（窗口内告警分布、MTTA / MTTR、vs 前 7 天基线）。</p>' +
+      '<div class="tc-form-grid">' +
+      '<label class="tc-fld">名称<input class="tc-in" id="tcPlanName" maxlength="120" placeholder="如：国庆重保"></label>' +
+      '<label class="tc-fld">等级<select class="tc-sel" id="tcPlanLevel">' +
+      '<option value="特级">特级（SEV 全量升 1 档）</option>' +
+      '<option value="一级">一级（SEV2 → SEV1）</option>' +
+      '<option value="二级">二级（仅标记）</option></select></label>' +
+      '<label class="tc-fld">开始时间<input class="tc-in" id="tcPlanStart" type="datetime-local"></label>' +
+      '<label class="tc-fld">结束时间<input class="tc-in" id="tcPlanEnd" type="datetime-local"></label>' +
+      '<label class="tc-fld">负责人<input class="tc-in" id="tcPlanOwner" maxlength="60" placeholder="如：张三"></label>' +
+      '<label class="tc-fld">覆盖系统（逗号分隔）<input class="tc-in" id="tcPlanSystems" maxlength="240" placeholder="boss, crm, checkout"></label>' +
+      "</div>" +
+      '<div class="tc-form-foot"><button type="button" class="tc-btn pri" data-act="plan-create">创建重保</button></div>' +
+      "</div>";
+    renderHead(S.plans.length + " 个重保计划");
+  }
+
+  function createPlan(button) {
+    const name = String(($("tcPlanName") || {}).value || "").trim();
+    const start = String(($("tcPlanStart") || {}).value || "").trim();
+    const end = String(($("tcPlanEnd") || {}).value || "").trim();
+    if (!name) { toast("请填写重保名称", true); return; }
+    if (!start || !end) { toast("请填写完整的重保时间窗", true); return; }
+    const body = {
+      name: name,
+      level: String(($("tcPlanLevel") || {}).value || "二级"),
+      start_ts: toEpoch(start),
+      end_ts: toEpoch(end),
+      owner: String(($("tcPlanOwner") || {}).value || "").trim(),
+      systems: String(($("tcPlanSystems") || {}).value || "")
+        .split(/[,，]/).map(s => s.trim()).filter(Boolean)
+    };
+    return withBusy("plan-create", button, () =>
+      http("/api/ext/assurance/plan", { method: "POST", body: body })
+        .then(() => { toast("重保计划已创建"); loadAssurance(true); })
+        .catch(err => toast("创建失败：" + err.message, true)));
+  }
+
+  function closePlan(id, button) {
+    return withBusy("plan-close-" + id, button, () =>
+      http("/api/ext/assurance/plan/close", { method: "POST", body: { id: toId(id) } })
+        .then(data => {
+          S.detail = data || {};
+          toast("重保已关闭，战报已生成");
+          openModal("重保战报", detailHtml(),
+            '<button type="button" class="tc-btn pri" data-act="modal-close">关闭</button>');
+          loadAssurance(true);
+        })
+        .catch(err => toast("关闭失败：" + err.message, true)));
+  }
+
+  function openPlanDetail(id, button) {
+    return withBusy("plan-detail-" + id, button, () =>
+      http("/api/ext/assurance/plan?id=" + encodeURIComponent(id))
+        .then(data => {
+          S.detail = data || {};
+          const name = ((data && data.plan) || {}).name || id;
+          openModal("重保详情：" + name, detailHtml(),
+            '<button type="button" class="tc-btn pri" data-act="modal-close">关闭</button>');
+        })
+        .catch(err => toast("加载详情失败：" + err.message, true)));
+  }
+
+  function detailHtml() {
+    const d = S.detail || {};
+    const p = d.plan || {};
+    const logs = Array.isArray(d.logs) ? d.logs : [];
+    const lv = levelInfo(p.level);
+    const st = String(p.status || "draft");
+    const systems = Array.isArray(p.systems) ? p.systems : [];
+    let html = '<div class="tc-meta">' +
+      '<span>等级 <b><span class="tc-lv ' + esc(lv.cls) + '">' + esc(lv.cn) + "</span></b></span>" +
+      '<span>状态 <b>' + esc(ST_CN[st] || st) + "</b></span>" +
+      "<span>时间窗 " + esc(fmtTs(p.start_ts)) + " ~ " + esc(fmtTs(p.end_ts)) + "</span>" +
+      "<span>负责人 " + esc(p.owner || "—") + "</span></div>";
+    if (systems.length) {
+      html += '<div class="tc-chips">' +
+        systems.map(s => '<span class="tc-chip">' + esc(s) + "</span>").join("") + "</div>";
+    }
+    html += '<h3 class="tc-modal-sec">重保日志时间线（' + logs.length + "）</h3>";
+    html += logs.length
+      ? '<ol class="tc-timeline">' + logs.map(l =>
+          '<li><div class="tl-head"><b>' + esc(l.action || "记录") + "</b>" +
+          '<span class="tl-ts">' + esc(fmtTs(l.ts)) + "</span></div>" +
+          "<div>" + esc(l.actor || "—") + (l.detail ? " · " + esc(l.detail) : "") + "</div></li>"
+        ).join("") + "</ol>"
+      : '<div class="tc-empty sm">暂无重保日志。</div>';
+    const report = p.report || d.report;
+    html += '<h3 class="tc-modal-sec">战报</h3>';
+    html += (st === "closed" || report)
+      ? reportHtml(report)
+      : '<div class="tc-empty sm">重保关闭后自动生成战报（告警分布、MTTA / MTTR、vs 基线）。</div>';
+    return html;
+  }
+
+  function reportHtml(report) {
+    if (!report) return '<div class="tc-empty sm">暂无战报数据。</div>';
+    const bySev = report.by_sev || {};
+    const sevKeys = ["SEV1", "SEV2", "SEV3", "SEV4"];
+    const max = Math.max.apply(null, [1].concat(sevKeys.map(k => num(bySev[k], 0))));
+    const bars = sevKeys.map(k => {
+      const v = num(bySev[k], 0);
+      return '<div class="tc-hbar-row"><span>' + k + '</span><div class="tc-hbar">' +
+        '<i class="sev-' + k.slice(3) + '" style="width:' +
+        Math.round(v / max * 100) + '%"></i></div><span class="tc-hbar-v">' +
+        esc(fmtNum(v, 0)) + "</span></div>";
+    }).join("");
+    const total = report.total != null ? report.total : report.alerts_total;
+    const hasMtta = report.mtta_min != null || report.mtta != null;
+    const hasMttr = report.mttr_min != null || report.mttr != null;
+    const kpi3 = hasMtta
+      ? { l: "MTTA", v: fmtNum(report.mtta_min != null ? report.mtta_min : report.mtta, "—") + " 分", s: "平均响应时长" }
+      : { l: "升档告警", v: report.boosted != null ? fmtNum(report.boosted, 0) : "—", s: "boosted（重保升档标记数）" };
+    const kpi4 = hasMttr
+      ? { l: "MTTR", v: fmtNum(report.mttr_min != null ? report.mttr_min : report.mttr, "—") + " 分", s: "平均恢复时长" }
+      : { l: "基线日均", v: report.baseline_daily_avg != null ? fmtNum(report.baseline_daily_avg, "—") : "—", s: "重保前 7 天日均告警量" };
+    let html = '<div class="tc-kpis">' +
+      '<div class="tc-kpi"><div class="l">窗口内告警</div><div class="v">' +
+      esc(fmtNum(total, "—")) + '</div><div class="s">alerts_total</div></div>' +
+      '<div class="tc-kpi"><div class="l">vs 基线</div><div class="v">' +
+      (report.vs_baseline_pct == null ? "—" : esc(report.vs_baseline_pct + "%")) +
+      '</div><div class="s">vs_baseline_pct（vs 前 7 天基线）</div></div>' +
+      '<div class="tc-kpi"><div class="l">' + esc(kpi3.l) + '</div><div class="v">' +
+      esc(kpi3.v) + '</div><div class="s">' + esc(kpi3.s) + "</div></div>" +
+      '<div class="tc-kpi"><div class="l">' + esc(kpi4.l) + '</div><div class="v">' +
+      esc(kpi4.v) + '</div><div class="s">' + esc(kpi4.s) + "</div></div></div>";
+    html += '<div class="tc-modal-sec">各 SEV 分布（by_sev）</div>' + bars;
+    const tl = Array.isArray(report.timeline) ? report.timeline : [];
+    if (tl.length) {
+      html += '<div class="tc-modal-sec">战报时间线</div><ol class="tc-timeline">' +
+        tl.map(t =>
+          '<li><div class="tl-head"><b>' +
+          esc(t.label || t.event || t.action || "节点") + "</b>" +
+          (t.ts != null || t.date != null
+            ? '<span class="tl-ts">' + esc(fmtTs(t.ts != null ? t.ts : t.date)) + "</span>"
+            : "") + "</div>" +
+          ((t.detail || t.text)
+            ? "<div>" + (t.actor ? esc(t.actor) + " · " : "") + esc(t.detail || t.text) + "</div>"
+            : "") + "</li>"
+        ).join("") + "</ol>";
+    }
+    return html;
+  }
+
+  /* ------------------------------------------------------------ Tab2 告警治理 */
+  function loadGov(force) {
+    if (S.loading.gov) return;
+    if (S.loaded.gov && !force) return;
+    S.loading.gov = true;
+    const panel = $("sec-gov");
+    if (panel) panel.innerHTML = loadingBlock("正在加载告警治理统计…");
+    Promise.all([
+      http("/api/ext/alertgov/stats?days=7"),
+      http("/api/ext/alertgov/silences"),
+      http("/api/ext/alertgov/storms").catch(() => null),
+      http("/api/ext/alertgov/rcas").catch(() => null)
+    ]).then(pair => {
+      S.gov = pair[0] || {};
+      if (!Array.isArray(S.gov.storms) && pair[2] && Array.isArray(pair[2].storms)) {
+        S.gov.storms = pair[2].storms;
+      }
+      if (!Array.isArray(S.gov.rcas) && pair[3] && Array.isArray(pair[3].rcas)) {
+        S.gov.rcas = pair[3].rcas;
+      }
+      if (!Array.isArray(S.gov.storms)) S.gov.storms = [];
+      if (!Array.isArray(S.gov.rcas)) S.gov.rcas = [];
+      S.silences = (pair[1] && pair[1].silences) || [];
+      S.loaded.gov = true;
+      renderGov();
+    }).catch(err => renderSectionError("gov", err.message))
+      .then(() => { S.loading.gov = false; });
+  }
+
+  function govTotals() {
+    const gov = S.gov || {};
+    let t = gov.totals;
+    if (!t || t.received == null) {
+      t = { received: 0, silenced: 0, compressed: 0, stored: 0 };
+      (gov.series || []).forEach(s => {
+        t.received += num(s.received, 0);
+        t.silenced += num(s.silenced, 0);
+        t.compressed += num(s.compressed, 0);
+        t.stored += num(s.stored, 0);
+      });
+    }
+    return t;
+  }
+
+  function govBarsHtml() {
+    const series = (S.gov.series || []).slice(-7);
+    if (!series.length) return '<div class="tc-empty sm">暂无趋势数据。</div>';
+    const max = Math.max.apply(null, [1].concat(series.map(s => num(s.received, 0))));
+    return '<div class="tc-bars">' + series.map(s => {
+      const received = num(s.received, 0);
+      const segs = [
+        ["s-sil", num(s.silenced, 0)],
+        ["s-cmp", num(s.compressed, 0)],
+        ["s-sto", num(s.stored, 0)]
+      ];
+      const height = Math.max(4, Math.round(received / max * 100));
+      return '<div class="tc-bar-col" title="' + esc(fmtDay(s.ts)) +
+        ' 接收 ' + received + ' / 静默 ' + num(s.silenced, 0) +
+        " / 压缩 " + num(s.compressed, 0) + " / 入库 " + num(s.stored, 0) + '">' +
+        '<div class="tc-bar" style="height:' + height + '%">' +
+        segs.filter(seg => seg[1] > 0)
+          .map(seg => '<i class="' + seg[0] + '" style="flex:' + seg[1] + '"></i>').join("") +
+        '</div><span class="tc-bar-l">' + esc(fmtDay(s.ts)) + "</span></div>";
+    }).join("") + "</div>" +
+    '<div class="tc-legend"><span><i class="s-sil"></i>静默</span>' +
+    "<span><i class=\"s-cmp\"></i>压缩</span><span><i class=\"s-sto\"></i>入库</span></div>";
+  }
+
+  function evidenceChips(evidence) {
+    let list = evidence;
+    if (typeof list === "string") {
+      try { list = JSON.parse(list); } catch (e) { list = list ? [list] : []; }
+    }
+    if (!Array.isArray(list)) list = list == null ? [] : [list];
+    if (!list.length) return '<span class="tc-chip">无证据</span>';
+    return list.map(item => {
+      if (item != null && typeof item === "object") {
+        const kind = item.type || item.kind || item.factor || item.rule || "证据";
+        const detail = item.detail || item.desc || item.message ||
+          item.reason || item.text || "";
+        return '<span class="tc-chip" title="' + esc(detail) + '">' + esc(kind) +
+          (detail ? "：" + esc(String(detail).slice(0, 40)) : "") + "</span>";
+      }
+      return '<span class="tc-chip">' + esc(String(item)) + "</span>";
+    }).join("");
+  }
+
+  function renderGov() {
+    const panel = $("sec-gov");
+    if (!panel) return;
+    const t = govTotals();
+    const storms = Array.isArray(S.gov.storms) ? S.gov.storms : [];
+    const rcas = Array.isArray(S.gov.rcas) ? S.gov.rcas : [];
+    const kpis = [
+      ["接收告警", t.received, "received"],
+      ["静默丢弃", t.silenced, "silenced"],
+      ["压缩合并", t.compressed, "compressed"],
+      ["实际入库", t.stored, "stored"]
+    ].map(k => '<div class="tc-kpi"><div class="l">' + k[0] + '</div><div class="v">' +
+      esc(fmtNum(k[1], 0)) + '</div><div class="s">' + k[2] + "</div></div>").join("");
+
+    const stormRows = storms.map(st => {
+      const open = st.status === "open";
+      return "<tr><td class=\"wrap\">" + esc(fmtTs(st.window_start)) + " ~ " +
+        esc(fmtTs(st.window_end)) + '</td><td class="num">' +
+        esc(fmtNum(st.peak_rate, "—")) + ' 条/分</td><td class="num">' +
+        esc(fmtNum(st.avg_rate, "—")) + ' 条/分</td><td><span class="tc-st ' +
+        (open ? "st-open" : "st-recovered") + '">' + (open ? "风暴中" : "已恢复") +
+        "</span></td><td>" + (open
+          ? '<button type="button" class="tc-btn sm" data-act="storm-ack" data-id="' +
+            esc(st.id) + '">确认恢复</button>'
+          : "—") + "</td></tr>";
+    }).join("") || '<tr><td colspan="5" class="tc-empty sm">暂无风暴事件。</td></tr>';
+
+    const rcaCards = rcas.map(r => {
+      const status = String(r.status || "open");
+      const conf = Math.round(num(r.confidence, 0) * 100);
+      const cls = status === "confirmed" ? "st-active"
+        : status === "dismissed" ? "st-closed" : "st-open";
+      return '<article class="tc-card" data-rca-card="' + esc(r.id) + '">' +
+        '<div class="tc-card-head"><div><h3>' + esc(r.system || "未知系统") + "</h3>" +
+        '<div class="tc-code">根因告警 ' + esc(r.root_alert_id || "—") + " · " +
+        esc(fmtTs(r.ts)) + "</div></div>" +
+        '<div class="tc-chips"><span class="tc-st ' + cls + '">' +
+        esc(RCA_CN[status] || status) + "</span></div></div>" +
+        '<div class="tc-conf"><div class="tc-conf-bar"><i style="width:' + conf +
+        '%"></i></div><b>' + conf + "%</b><span class=\"tc-muted\">置信度</span></div>" +
+        '<div class="tc-chips">' + evidenceChips(r.evidence) + "</div>" +
+        (status === "open" ? '<div class="tc-card-foot">' +
+          '<button type="button" class="tc-btn sm pri" data-act="rca-confirm" data-id="' +
+          esc(r.id) + '">确认根因</button>' +
+          '<button type="button" class="tc-btn sm danger" data-act="rca-dismiss" data-id="' +
+          esc(r.id) + '">驳回</button></div>' : "") +
+        "</article>";
+    }).join("");
+
+    const silRows = S.silences.map(sl => {
+      const on = isOn(sl.enabled);
+      return "<tr><td>" + esc(sl.sys || "—") + '</td><td><span class="tc-tag gray">' +
+        esc(sl.level || "all") + "</span></td><td class=\"wrap\">" +
+        esc(fmtTs(sl.start_ts)) + " ~ " + esc(fmtTs(sl.end_ts)) +
+        '</td><td class="wrap">' + esc(sl.reason || "—") + "</td><td>" +
+        (on ? '<span class="tc-st st-active">生效中</span>'
+          : '<span class="tc-st st-closed">已停用</span>') + "</td><td>" +
+        (on
+          ? '<button type="button" class="tc-btn sm danger" data-act="silence-disable" data-id="' +
+            esc(sl.id) + '">停用</button>'
+          : "—") + "</td></tr>";
+    }).join("") || '<tr><td colspan="6" class="tc-empty sm">暂无静默规则。</td></tr>';
+
+    panel.innerHTML =
+      '<div class="tc-kpis">' + kpis + "</div>" +
+      '<div class="tc-panel"><h2>' + ico("chart") + " 近 " + esc(num(S.gov.days, 7)) +
+      " 天治理趋势</h2>" +
+      '<p class="hint">告警进入治理管道依次经过静默、压缩、风暴检测与根因评分；柱高为当日接收量，分段为静默 / 压缩 / 入库。</p>' +
+      govBarsHtml() + "</div>" +
+      '<div class="tc-panel"><h2>' + ico("alert") + " 风暴事件（" + storms.length + "）</h2>" +
+      '<p class="hint">全租户 5 分钟滑动窗口告警速率超过阈值即记风暴（open → recovered）；确认后标记恢复。</p>' +
+      '<div class="tc-table-wrap"><table class="tc-tb"><thead><tr>' +
+      "<th>时间窗</th><th>峰值速率</th><th>平均速率</th><th>状态</th><th>操作</th>" +
+      "</tr></thead><tbody>" + stormRows + "</tbody></table></div></div>" +
+      '<div class="tc-panel"><h2>' + ico("search") + " 根因候选 RCA（" + rcas.length + "）</h2>" +
+      '<p class="hint">规则引擎评分（同源聚集 / 拓扑传播 / 级别权重 / 时间相关）≥ 0.6 生成候选；确认或驳回后留痕。</p>' +
+      (rcaCards ? '<div class="tc-card-grid">' + rcaCards + "</div>"
+        : '<div class="tc-empty sm">暂无根因候选。</div>') + "</div>" +
+      '<div class="tc-panel"><h2>' + ico("bell") + " 静默规则（" + S.silences.length + "）</h2>" +
+      '<div class="tc-table-wrap"><table class="tc-tb"><thead><tr>' +
+      "<th>系统</th><th>级别</th><th>时间窗</th><th>原因</th><th>状态</th><th>操作</th>" +
+      "</tr></thead><tbody>" + silRows + "</tbody></table></div>" +
+      '<h3>新建静默</h3>' +
+      '<div class="tc-form-grid">' +
+      '<label class="tc-fld">系统<input class="tc-in" id="tcSilSys" maxlength="60" placeholder="如 boss"></label>' +
+      '<label class="tc-fld">级别<select class="tc-sel" id="tcSilLevel">' +
+      '<option value="all">all（全部级别）</option><option value="SEV1">SEV1</option>' +
+      '<option value="SEV2">SEV2</option><option value="SEV3">SEV3</option>' +
+      '<option value="SEV4">SEV4</option></select></label>' +
+      '<label class="tc-fld">开始时间<input class="tc-in" id="tcSilStart" type="datetime-local"></label>' +
+      '<label class="tc-fld">结束时间<input class="tc-in" id="tcSilEnd" type="datetime-local"></label>' +
+      '<label class="tc-fld">原因<input class="tc-in" id="tcSilReason" maxlength="120" placeholder="如：变更窗口静默"></label>' +
+      "</div>" +
+      '<div class="tc-form-foot"><button type="button" class="tc-btn pri" data-act="silence-create">创建静默</button></div>' +
+      "</div>";
+    renderHead("近 " + num(S.gov.days, 7) + " 天接收 " + fmtNum(t.received, 0) + " 条");
+  }
+
+  function stormAck(id, button) {
+    return withBusy("storm-ack-" + id, button, () =>
+      http("/api/ext/alertgov/storm/ack", { method: "POST", body: { id: toId(id) } })
+        .then(() => { toast("风暴已确认恢复"); loadGov(true); })
+        .catch(err => toast("确认失败：" + err.message, true)));
+  }
+
+  function rcaDecide(id, act, button) {
+    return withBusy("rca-" + id, button, () =>
+      http("/api/ext/alertgov/rca/" + act, { method: "POST", body: { id: toId(id) } })
+        .then(() => { toast(act === "confirm" ? "根因已确认" : "根因已驳回"); loadGov(true); })
+        .catch(err => toast("操作失败：" + err.message, true)));
+  }
+
+  function silenceCreate(button) {
+    const sys = String(($("tcSilSys") || {}).value || "").trim();
+    const start = String(($("tcSilStart") || {}).value || "").trim();
+    const end = String(($("tcSilEnd") || {}).value || "").trim();
+    if (!sys) { toast("请填写静默系统", true); return; }
+    if (!start || !end) { toast("请填写完整的静默时间窗", true); return; }
+    const body = {
+      sys: sys,
+      level: String(($("tcSilLevel") || {}).value || "all"),
+      start_ts: toEpoch(start),
+      end_ts: toEpoch(end),
+      reason: String(($("tcSilReason") || {}).value || "").trim()
+    };
+    return withBusy("silence-create", button, () =>
+      http("/api/ext/alertgov/silence", { method: "POST", body: body })
+        .then(() => { toast("静默规则已创建"); loadGov(true); })
+        .catch(err => toast("创建失败：" + err.message, true)));
+  }
+
+  function silenceDisable(id, button) {
+    return withBusy("silence-disable-" + id, button, () =>
+      http("/api/ext/alertgov/silence/disable", { method: "POST", body: { id: toId(id) } })
+        .then(() => { toast("静默规则已停用"); loadGov(true); })
+        .catch(err => toast("停用失败：" + err.message, true)));
+  }
+
+  /* ------------------------------------------------------------ Tab3 数据接入 */
+  function loadIngest(force) {
+    if (S.loading.ingest) return;
+    if (S.loaded.ingest && !force) return;
+    S.loading.ingest = true;
+    const panel = $("sec-ingest");
+    if (panel) panel.innerHTML = loadingBlock("正在加载数据接入通道…");
+    Promise.all([
+      http("/api/ext/ingest/channels"),
+      http("/api/ext/ingest/stats?days=1")
+    ]).then(pair => {
+      S.channels = (pair[0] && pair[0].channels) || [];
+      S.ingestStats = pair[1] || {};
+      S.loaded.ingest = true;
+      renderIngest();
+    }).catch(err => renderSectionError("ingest", err.message))
+      .then(() => { S.loading.ingest = false; });
+  }
+
+  function ingestTotals() {
+    const stats = S.ingestStats || {};
+    const out = { received: 0, stored: 0, dropped: 0 };
+    (stats.series || []).forEach(s => {
+      out.received += num(s.received, 0);
+      out.stored += num(s.stored, 0);
+      out.dropped += num(s.dropped, 0);
+    });
+    return out;
+  }
+
+  function dropsHtml() {
+    const stats = S.ingestStats || {};
+    const drops = stats.drops_by_reason || stats.drops || {};
+    const keys = Object.keys(drops);
+    if (!keys.length) return '<div class="tc-empty sm">无丢弃记录。</div>';
+    const max = Math.max.apply(null, [1].concat(keys.map(k => num(drops[k], 0))));
+    return keys.map(k =>
+      '<div class="tc-hbar-row"><span class="tc-mono">' + esc(k) + '</span><div class="tc-hbar">' +
+      '<i class="s-drop" style="width:' + Math.round(num(drops[k], 0) / max * 100) +
+      '%"></i></div><span class="tc-hbar-v">' + esc(fmtNum(drops[k], 0)) + "</span></div>"
+    ).join("");
+  }
+
+  function renderIngest() {
+    const panel = $("sec-ingest");
+    if (!panel) return;
+    const t = ingestTotals();
+    const kpis = [
+      ["接收事件", t.received, "received"],
+      ["入库事件", t.stored, "stored"],
+      ["丢弃事件", t.dropped, "dropped"]
+    ].map(k => '<div class="tc-kpi"><div class="l">' + k[0] + '</div><div class="v">' +
+      esc(fmtNum(k[1], 0)) + '</div><div class="s">' + k[2] + "</div></div>").join("");
+
+    const cards = S.channels.map(c => {
+      const on = isOn(c.enabled);
+      return '<article class="tc-card" data-ch-card="' + esc(c.id) + '">' +
+        '<div class="tc-card-head"><div><h3>' + esc(c.name || c.key || "未命名通道") + "</h3>" +
+        '<div class="tc-code">' + esc(c.key || "—") + " · " + esc(c.protocol || "webhook") +
+        " · 限速 " + esc(fmtNum(c.rate_per_sec, "—")) + " 条/秒</div></div>" +
+        '<div class="tc-chips"><span class="tc-st ' + (on ? "st-active" : "st-closed") +
+        '">' + (on ? "启用" : "停用") + "</span></div></div>" +
+        '<div class="tc-meta"><span>令牌 <code class="tc-mono">' + esc(maskToken(c.token)) +
+        "</code></span>" + (c.desc ? "<span>" + esc(c.desc) + "</span>" : "") + "</div>" +
+        '<div class="tc-card-foot">' +
+        '<label class="tc-switch"><input type="checkbox" data-act="ch-toggle" data-id="' +
+        esc(c.id) + '"' + (on ? " checked" : "") + '><span>启用</span></label>' +
+        '<button type="button" class="tc-btn sm" data-act="ch-rotate" data-id="' + esc(c.id) +
+        '">' + ico("refresh") + " 轮换令牌</button>" +
+        '<button type="button" class="tc-btn sm" data-act="ch-test" data-id="' + esc(c.id) +
+        '">测试推送</button></div></article>';
+    }).join("");
+
+    panel.innerHTML =
+      '<div class="tc-kpis">' + kpis + "</div>" +
+      '<div class="tc-panel"><h2>' + ico("server") + " 接入通道（" + S.channels.length + "）</h2>" +
+      '<p class="hint">网管北向 / Syslog / 第三方系统多源接入：令牌校验 → 令牌桶限流 → 字段归一化 → 留痕转告警治理管道；令牌只显示末 4 位，轮换后旧令牌立即失效。</p>' +
+      (cards ? '<div class="tc-card-grid">' + cards + "</div>"
+        : '<div class="tc-empty sm">暂无接入通道，可在下方新建。</div>') + "</div>" +
+      '<div class="tc-panel"><h2>' + ico("wrench") + " 新建通道</h2>" +
+      '<p class="hint">创建后令牌仅完整展示一次，请立即复制保存；Webhook 推送地址见接口文档 /api/ext/ingest/channel。</p>' +
+      '<div class="tc-form-grid">' +
+      '<label class="tc-fld">通道 key<input class="tc-in" id="tcChKey" maxlength="60" placeholder="如 nm-north"></label>' +
+      '<label class="tc-fld">名称<input class="tc-in" id="tcChName" maxlength="120" placeholder="如 网管北向"></label>' +
+      '<label class="tc-fld">协议<select class="tc-sel" id="tcChProto">' +
+      '<option value="webhook">webhook（HTTP 推送）</option>' +
+      '<option value="syslog">syslog（UDP 转发）</option>' +
+      '<option value="pull">pull（主动拉取）</option></select></label>' +
+      '<label class="tc-fld">限速（条/秒）<input class="tc-in" id="tcChRate" type="number" min="1" max="10000" value="50"></label>' +
+      '<label class="tc-fld">说明<input class="tc-in" id="tcChDesc" maxlength="240" placeholder="可选"></label>' +
+      "</div>" +
+      '<div class="tc-form-foot"><button type="button" class="tc-btn pri" data-act="ch-create">创建通道</button></div>' +
+      "</div>" +
+      '<div class="tc-panel"><h2>' + ico("warn") + " 丢弃原因（drops_by_reason）</h2>" +
+      '<p class="hint">限流超限与非法令牌等丢弃按原因计数，用于调通道限速与令牌治理。</p>' +
+      dropsHtml() + "</div>";
+    renderHead(S.channels.length + " 个通道 · 接收 " + fmtNum(t.received, 0));
+  }
+
+  function openTokenModal(token) {
+    openModal("通道令牌（仅此一次完整展示）",
+      '<p class="hint">请立即复制保存；关闭后将只显示末 4 位。</p>' +
+      '<div class="tc-doc tc-mono">' + esc(String(token == null ? "" : token)) + "</div>",
+      '<button type="button" class="tc-btn pri" data-act="modal-close">我已保存</button>');
+  }
+
+  function channelCreate(button) {
+    const key = String(($("tcChKey") || {}).value || "").trim();
+    if (!key) { toast("请填写通道 key", true); return; }
+    const body = {
+      key: key,
+      name: String(($("tcChName") || {}).value || "").trim(),
+      protocol: String(($("tcChProto") || {}).value || "webhook"),
+      rate_per_sec: num(($("tcChRate") || {}).value, 50),
+      desc: String(($("tcChDesc") || {}).value || "").trim()
+    };
+    return withBusy("ch-create", button, () =>
+      http("/api/ext/ingest/channel", { method: "POST", body: body })
+        .then(data => {
+          toast("通道已创建");
+          if (data && data.token) openTokenModal(data.token);
+          loadIngest(true);
+        })
+        .catch(err => toast("创建失败：" + err.message, true)));
+  }
+
+  function channelToggle(input) {
+    const id = toId(input.getAttribute("data-id"));
+    const enable = !!input.checked;
+    return withBusy("ch-toggle-" + id, null, () =>
+      http("/api/ext/ingest/channel/" + (enable ? "enable" : "disable"),
+        { method: "POST", body: { id: id } })
+        .then(() => { toast(enable ? "通道已启用" : "通道已停用"); loadIngest(true); })
+        .catch(err => { toast("操作失败：" + err.message, true); loadIngest(true); }));
+  }
+
+  function channelRotate(id, button) {
+    return withBusy("ch-rotate-" + id, button, () =>
+      http("/api/ext/ingest/channel/rotate", { method: "POST", body: { id: toId(id) } })
+        .then(data => {
+          toast("令牌已轮换，旧令牌立即失效");
+          if (data && data.token) openTokenModal(data.token);
+          loadIngest(true);
+        })
+        .catch(err => toast("轮换失败：" + err.message, true)));
+  }
+
+  function channelTest(id, button) {
+    return withBusy("ch-test-" + id, button, () =>
+      http("/api/ext/ingest/channel/test", { method: "POST", body: { id: toId(id) } })
+        .then(data => {
+          toast("测试推送完成：接受 " + num(data && data.accepted, 0) +
+            " 条，丢弃 " + num(data && data.dropped, 0) + " 条");
+        })
+        .catch(err => toast("测试失败：" + err.message, true)));
+  }
+
+  /* ------------------------------------------------------------ Tab4 安全合规 */
+  function loadSecurity(force) {
+    if (S.loading.security) return;
+    if (S.loaded.security && !force) return;
+    S.loading.security = true;
+    const panel = $("sec-security");
+    if (panel) panel.innerHTML = loadingBlock("正在加载安全合规配置…");
+    Promise.all([
+      http("/api/ext/security/mask-config"),
+      http("/api/ext/security/login-policy"),
+      http("/api/ext/security/login-attempts?days=7"),
+      http("/api/ext/security/checklist")
+    ]).then(pair => {
+      S.security = {
+        mask: pair[0] || {},
+        policy: pair[1] || {},
+        attempts: pair[2] || {},
+        checklist: pair[3] || {}
+      };
+      S.loaded.security = true;
+      renderSecurity();
+    }).catch(err => renderSectionError("security", err.message))
+      .then(() => { S.loading.security = false; });
+  }
+
+  function clItemHtml(it) {
+    const status = String(it.status || "warn");
+    const cn = CL_STATUS_CN[status] || status;
+    const cls = CL_STATUS_CLS[status] || "is-warn";
+    return '<div class="tc-cl-item" data-cl-item="' + esc(it.id) + '">' +
+      '<div class="tc-cl-main"><b>' + esc(it.title || it.id) + "</b>" +
+      '<span class="tc-cl-status ' + cls + '">' + esc(cn) + "</span></div>" +
+      (it.current ? '<div class="tc-cl-sub">当前：' + esc(it.current) + "</div>" : "") +
+      (it.hint ? '<div class="tc-cl-sub">' + esc(it.hint) + "</div>" : "") +
+      '<button type="button" class="tc-btn sm" data-act="cl-note" data-id="' + esc(it.id) +
+      '" data-title="' + esc(it.title || it.id) + '">备注</button></div>';
+  }
+
+  function renderSecurity() {
+    const panel = $("sec-security");
+    if (!panel) return;
+    const sec = S.security || {};
+    const mask = sec.mask || {};
+    const policy = sec.policy || {};
+    const att = sec.attempts || {};
+    const cl = sec.checklist || {};
+    const attempts = Array.isArray(att.attempts) ? att.attempts : [];
+    const failedBy = att.failed_by_user || {};
+    const items = Array.isArray(cl.items) ? cl.items : [];
+
+    const groups = [];
+    const index = {};
+    items.forEach(it => {
+      const domain = it.domain || "其他";
+      if (!(domain in index)) { index[domain] = []; groups.push(index[domain]); }
+      index[domain].push(it);
+    });
+    const score = typeof cl.passed === "number"
+      ? cl.passed + " / " + (cl.total != null ? cl.total : items.length)
+      : "—";
+
+    const failedChips = Object.keys(failedBy).map(u =>
+      '<span class="tc-chip"><b>' + esc(u) + "</b> 失败 " + esc(fmtNum(failedBy[u], 0)) + " 次</span>"
+    ).join("");
+
+    const attemptRows = attempts.map(a =>
+      "<tr><td class=\"wrap\">" + esc(fmtTs(a.ts)) + "</td><td>" + esc(a.username || "—") +
+      '</td><td class="tc-mono">' + esc(a.ip || "—") + "</td><td>" +
+      (a.ok ? '<span class="tc-cl-status is-ok">成功</span>'
+        : '<span class="tc-cl-status is-bad">失败</span>') + "</td></tr>"
+    ).join("");
+
+    panel.innerHTML =
+      '<div class="tc-panel"><h2>' + ico("shield") + " 展示层脱敏</h2>" +
+      '<p class="hint">开启后站内信 / 工单描述中的手机号、身份证、邮箱在展示时自动脱敏（存储原文不变）。</p>' +
+      '<div class="tc-toolbar">' +
+      '<label class="tc-switch"><input type="checkbox" data-act="mask-toggle"' +
+      (mask.enabled ? " checked" : "") + '><span>脱敏开关</span></label>' +
+      '<div class="tc-toolbar-actions">' +
+      '<input class="tc-in" id="tcMaskInput" style="max-width:340px" placeholder="输入含手机号的文本，如：联系人 13812345678">' +
+      '<button type="button" class="tc-btn pri" data-act="mask-demo">脱敏演示</button></div></div>' +
+      '<div class="tc-doc" id="tcMaskOut">演示结果将显示在这里。</div></div>' +
+      '<div class="tc-panel"><h2>' + ico("key") + " 登录策略</h2>" +
+      '<p class="hint">由 /api/login 集成层生效：连续失败达到阈值后锁定账号指定分钟数。</p>' +
+      '<div class="tc-form-grid">' +
+      '<label class="tc-fld">口令最小长度<input class="tc-in" id="tcPolicyMinLen" type="number" min="6" max="64" value="' +
+      esc(num(policy.min_length, 8)) + '"></label>' +
+      '<label class="tc-fld">锁定阈值（次）<input class="tc-in" id="tcPolicyThreshold" type="number" min="1" max="20" value="' +
+      esc(num(policy.lockout_threshold, 5)) + '"></label>' +
+      '<label class="tc-fld">锁定时长（分钟）<input class="tc-in" id="tcPolicyMinutes" type="number" min="1" max="1440" value="' +
+      esc(num(policy.lockout_minutes, 15)) + '"></label>' +
+      '<label class="tc-switch" style="align-self:end"><input type="checkbox" id="tcPolicyComplex"' +
+      (policy.require_complex ? " checked" : "") +
+      '><span>要求复杂口令（大小写 + 数字）</span></label></div>' +
+      '<div class="tc-form-foot"><button type="button" class="tc-btn pri" data-act="policy-save">保存登录策略</button></div></div>' +
+      '<div class="tc-panel"><h2>' + ico("user") + " 登录尝试记录（近 7 天）</h2>" +
+      (failedChips ? '<div class="tc-chips" style="margin-bottom:8px">' + failedChips + "</div>"
+        : "") +
+      '<div class="tc-table-wrap"><table class="tc-tb"><thead><tr>' +
+      "<th>时间</th><th>用户</th><th>来源 IP</th><th>结果</th>" +
+      "</tr></thead><tbody>" +
+      (attemptRows || '<tr><td colspan="4" class="tc-empty sm">暂无登录尝试记录。</td></tr>') +
+      "</tbody></table></div></div>" +
+      '<div class="tc-panel"><h2>' + ico("list") + " 等保自查清单</h2>" +
+      '<div class="tc-score"><span class="big">' + esc(score) + "</span>" +
+      '<span class="sub">已达标项 / 总项数 · score ' +
+      esc(cl.score != null ? cl.score + "%" : "—") +
+      " · 身份鉴别×3 / 访问控制×3 / 安全审计×2 / 入侵防范×2 / 数据完整×2，每项支持备注留痕。</span></div>" +
+      '<div class="tc-cl-grid">' + groups.map(g =>
+        '<div class="tc-cl-group"><h3>' + esc(g[0] && g[0].domain || "其他") + "（" + g.length + "）</h3>" +
+        g.map(clItemHtml).join("") + "</div>"
+      ).join("") + "</div></div>";
+    renderHead("等保自查 " + score);
+  }
+
+  function maskToggle(input) {
+    const enabled = !!input.checked;
+    return withBusy("mask-toggle", null, () =>
+      http("/api/ext/security/mask-config", { method: "POST", body: { enabled: enabled } })
+        .then(() => toast(enabled ? "展示层脱敏已开启" : "展示层脱敏已关闭"))
+        .catch(err => { toast("保存失败：" + err.message, true); loadSecurity(true); }));
+  }
+
+  function maskDemo(button) {
+    const input = $("tcMaskInput");
+    const text = input ? String(input.value || "").trim() : "";
+    if (!text) { toast("请输入演示文本", true); return; }
+    return withBusy("mask-demo", button, () =>
+      http("/api/ext/security/mask-text?text=" + encodeURIComponent(text))
+        .then(data => {
+          const out = $("tcMaskOut");
+          if (out) out.textContent = "脱敏结果：" + ((data && data.masked) || text);
+          toast("脱敏演示完成");
+        })
+        .catch(err => toast("脱敏演示失败：" + err.message, true)));
+  }
+
+  function savePolicy(button) {
+    const body = {
+      min_length: num(($("tcPolicyMinLen") || {}).value, 8),
+      require_complex: !!($("tcPolicyComplex") || {}).checked,
+      lockout_threshold: num(($("tcPolicyThreshold") || {}).value, 5),
+      lockout_minutes: num(($("tcPolicyMinutes") || {}).value, 15)
+    };
+    return withBusy("policy-save", button, () =>
+      http("/api/ext/security/login-policy", { method: "POST", body: body })
+        .then(() => toast("登录策略已保存"))
+        .catch(err => toast("保存失败：" + err.message, true)));
+  }
+
+  function noteItem(id, title) {
+    let note = null;
+    try {
+      note = global.prompt("等保自查项「" + (title || id) + "」备注（留痕）：", "");
+    } catch (e) { note = null; }
+    if (note == null) return;
+    const text = String(note).trim();
+    if (!text) { toast("备注为空，未提交", true); return; }
+    return withBusy("cl-note-" + id, null, () =>
+      http("/api/ext/security/checklist/note",
+        { method: "POST", body: { item_id: id, note: text } })
+        .then(() => { toast("备注已保存"); loadSecurity(true); })
+        .catch(err => toast("保存备注失败：" + err.message, true)));
+  }
+
+  /* ------------------------------------------------------------ 弹窗 */
+  function openModal(title, body, foot) {
+    const mask = $("tcModalMask");
+    if (!mask) return;
+    const titleEl = $("tcModalTitle");
+    if (titleEl) titleEl.textContent = title || "详情";
+    const bodyEl = $("tcModalBody");
+    if (bodyEl) bodyEl.innerHTML = body || "";
+    const footEl = $("tcModalFoot");
+    if (footEl) footEl.innerHTML = foot || "";
+    mask.hidden = false;
+  }
+  function closeModal() {
+    const mask = $("tcModalMask");
+    if (mask) mask.hidden = true;
+  }
+
+  /* ------------------------------------------------------------ 事件绑定 */
+  function bindTabs() {
+    const tabs = $("tcTabs");
+    if (!tabs) return;
+    tabs.addEventListener("click", event => {
+      const tab = hit(event, "[data-sec]");
+      if (tab) switchSection(tab.getAttribute("data-sec"));
+    });
+    tabs.addEventListener("keydown", event => {
+      const keys = { ArrowRight: 1, ArrowLeft: -1, Home: "first", End: "last" };
+      const move = keys[event.key];
+      if (!move) return;
+      event.preventDefault();
+      let next;
+      if (move === "first") next = 0;
+      else if (move === "last") next = SECS.length - 1;
+      else next = (SECS.indexOf(S.sec) + move + SECS.length) % SECS.length;
+      switchSection(SECS[next]);
+      const tab = document.querySelector('#tcTabs [data-sec="' + SECS[next] + '"]');
+      if (tab && tab.focus) tab.focus();
+    });
+  }
+
+  function bindView() {
+    const view = $("tcView");
+    if (!view) return;
+    view.addEventListener("click", event => {
+      const el = hit(event, "[data-act]");
+      if (!el) return;
+      const act = el.getAttribute("data-act");
+      const id = el.getAttribute("data-id");
+      if (act === "retry") { loadSection(el.getAttribute("data-sec") || S.sec, true); return; }
+      if (act === "reload-assurance") { loadAssurance(true); return; }
+      if (act === "plan-create") { createPlan(el); return; }
+      if (act === "plan-detail") { openPlanDetail(id, el); return; }
+      if (act === "plan-close") { closePlan(id, el); return; }
+      if (act === "storm-ack") { stormAck(id, el); return; }
+      if (act === "rca-confirm") { rcaDecide(id, "confirm", el); return; }
+      if (act === "rca-dismiss") { rcaDecide(id, "dismiss", el); return; }
+      if (act === "silence-create") { silenceCreate(el); return; }
+      if (act === "silence-disable") { silenceDisable(id, el); return; }
+      if (act === "ch-create") { channelCreate(el); return; }
+      if (act === "ch-rotate") { channelRotate(id, el); return; }
+      if (act === "ch-test") { channelTest(id, el); return; }
+      if (act === "mask-demo") { maskDemo(el); return; }
+      if (act === "policy-save") { savePolicy(el); return; }
+      if (act === "cl-note") { noteItem(id, el.getAttribute("data-title")); return; }
+    });
+    view.addEventListener("change", event => {
+      const toggle = hit(event, '[data-act="ch-toggle"]');
+      if (toggle) { channelToggle(toggle); return; }
+      const mask = hit(event, '[data-act="mask-toggle"]');
+      if (mask) { maskToggle(mask); return; }
+    });
+  }
+
+  function bindModal() {
+    const mask = $("tcModalMask");
+    if (!mask) return;
+    mask.addEventListener("click", event => {
+      if (event.target === mask) { closeModal(); return; }
+      const el = hit(event, "[data-act]");
+      if (el && el.getAttribute("data-act") === "modal-close") closeModal();
+    });
+    document.addEventListener("keydown", event => {
+      if (event.key !== "Escape") return;
+      const maskEl = $("tcModalMask");
+      if (maskEl && !maskEl.hidden) closeModal();
+    });
+  }
+
+  function init() {
+    const DS = global.DS;
+    if (DS) {
+      try { DS.initBrand(); } catch (e) { /* 非关键 */ }
+      try { DS.bindThemeBridge(); } catch (e) { /* 非关键 */ }
+    }
+    bindTabs();
+    bindView();
+    bindModal();
+    let sec = "assurance";
+    try {
+      const requested = new URLSearchParams(global.location.search).get("sec");
+      if (requested && SECS.indexOf(requested) >= 0) sec = requested;
+    } catch (e) { /* 非浏览器环境回退重保 */ }
+    switchSection(sec, { skipUrl: true });
+  }
+
+  global.SC = {
+    http: http,
+    state: S,
+    switchSection: switchSection,
+    reload: loadSection
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
+})(typeof window !== "undefined" ? window : this);
+</script>
+</body>
+</html>

@@ -385,6 +385,10 @@
     { k: "sre-deployments", m: "SRE", t: "部署与变更" },
     { k: "sre-config", m: "SRE", t: "SRE 算法参数" },
     { k: "sre-service", m: "SRE", t: "SRE 服务与策略", src: "/sre-console?sec=matrix&solo=SRE" },
+    { k: "telecom-assurance", m: "电信增强", t: "重保模式", src: "/telecom-console?sec=assurance" },
+    { k: "telecom-gov", m: "电信增强", t: "告警治理", src: "/telecom-console?sec=gov" },
+    { k: "telecom-ingest", m: "电信增强", t: "数据接入", src: "/telecom-console?sec=ingest" },
+    { k: "telecom-security", m: "电信增强", t: "安全合规", src: "/telecom-console?sec=security" },
     { k: "sre-glossary", m: "平台字典", t: "平台术语字典" },
     { k: "config-center", m: "配置中心", t: "配置对象管理" }
   ].concat((window.CX && window.CX.tabs) || []);
