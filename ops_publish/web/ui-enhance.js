@@ -8,7 +8,7 @@
  * 4) 通知 toast 的设计系统配色（如页面未提供覆盖）
  * 全部通过 DOM 观察器延迟执行，兼容动态渲染与自由排版；可安全重复调用。
  * ========================================================================== */
-(function () {
+(function (global) {
   "use strict";
   var viewEl = document.getElementById("view");
   if (!viewEl) return; // 仅门户加载；独立能力页不注入
@@ -35,9 +35,12 @@
           desc: "当前筛选条件下没有可展示的记录"
         });
       } else {
-        empty.innerHTML = '<div class="ds-state-ico">🗂️</div>' +
+        // 兜底路径与 DS.empty 同构（ds-empty 包装不可缺，独立环境/降级时选择器仍可命中）
+        empty.innerHTML = '<div class="ds-state ds-empty" role="status">' +
+          '<div class="ds-state-ico">🗂️</div>' +
           '<div class="ds-state-title">暂无数据</div>' +
-          '<div class="ds-state-desc">当前筛选条件下没有可展示的记录</div>';
+          '<div class="ds-state-desc">当前筛选条件下没有可展示的记录</div>' +
+          '</div>';
       }
       empty.className = "";
       var inner = empty.firstElementChild;
@@ -69,4 +72,4 @@
   } else {
     refresh();
   }
-})();
+})(typeof window !== "undefined" ? window : this);

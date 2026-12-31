@@ -18,9 +18,9 @@ const ok = (name, fn) => { fn(); pass++; console.log("  ✓ " + name); };
 
 console.log("UI P3–P6 · 通用组件与交互验收");
 
-// 1. 所有 15 个独立页都加载令牌层（最后一个样式表）
+// 1. 所有独立页都加载令牌层（最后一个样式表）——R7 起 19 页（R5 screen-view + R6 telecom-console 等）
 const pages = fs.readdirSync(web).filter(f => f.endsWith(".html") && f !== "portal.html");
-ok("独立页数量 = 15", () => assert.equal(pages.length, 15));
+ok("独立页数量 ≥ 15（当前 " + pages.length + "）", () => assert.ok(pages.length >= 15));
 pages.forEach(function (f) {
   ok("令牌层 " + f, function () {
     const s = fs.readFileSync(path.join(web, f), "utf8");

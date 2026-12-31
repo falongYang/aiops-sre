@@ -11,6 +11,8 @@ import time
 import uuid
 from datetime import datetime, time as _time, timedelta, timezone
 
+from service import common
+
 try:
     from zoneinfo import ZoneInfo
 except ImportError:  # pragma: no cover - Python < 3.9 fallback
@@ -184,19 +186,10 @@ class ItsmError(ValueError):
         self.code = code
 
 
-def _j(value, default):
-    if isinstance(value, str):
-        try:
-            return json.loads(value)
-        except (TypeError, ValueError):
-            return default
-    if value is None:
-        return default
-    return value
-
-
-def _js(value):
-    return json.dumps(value, ensure_ascii=False, default=str)
+# R7：统一工具层——原本地 _j/_js 实现收敛至 service.common
+# （所有调用点显式传非 None default，行为等价，调用点不动）。
+_j = common.jload
+_js = common.jdumps
 
 
 def _present(value):
@@ -501,9 +494,8 @@ class ItsmService:
         return datetime.fromtimestamp(float(now if now is not None else self._now()),
                                       _tzobj(_calendar(cal).get("tz")))
 
-    @staticmethod
-    def _fmt(dt):
-        return dt.strftime("%Y-%m-%d %H:%M:%S")
+    # R7：统一工具层——datetime→strftime 语义由 common.fmt_ts 兼容保留
+    _fmt = staticmethod(common.fmt_ts)
 
     def _fmt_now(self, now=None, cal=None):
         return self._fmt(self._now_dt(now, cal))

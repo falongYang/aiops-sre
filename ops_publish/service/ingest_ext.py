@@ -3,8 +3,11 @@
 
 - 表由 ``IngestService.ensure()`` 幂等创建，SQLite / MySQL 双兼容 DDL
   （MySQL 追加 ``ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`` 后缀）。
-- 不 import alertgov / assurance：告警治理经 ``platform.alertgov`` 动态探测，
-  未接入时事件仍正常落 ``raw_events``（status=stored）。
+- 不 import assurance：告警治理经 ``platform.alertgov`` 动态探测，未接入时
+  事件仍正常落 ``raw_events``（status=stored）；``sev_norm`` 为纯函数，
+  统一引用 ``service.alertgov`` 权威版（alertgov 不反向 import 本模块）。
+- ``gov.process`` 放行（含压缩）后把 normalized 事件映射落 ``ext_alert_events``，
+  silenced 不落表；治理异常静默吞掉，不影响接入主链路。
 - Syslog 的 UDP 监听不在本进程实现（保持零依赖单进程）：部署方可选
   ``nc -u -l 514 | while read line; do curl -d "{...}" webhook; done``
   桥接，本模块仅提供 ``parse_syslog`` 纯函数做 RFC3164 简化解析。
@@ -15,6 +18,8 @@ import secrets
 import threading
 import time
 import uuid
+
+from service.alertgov import sev_norm
 
 PROTOCOLS = ("webhook", "syslog", "pull")
 DEFAULT_RATE = 10
@@ -28,13 +33,8 @@ _SYSLOG_RE = re.compile(
     r"^<(\d{1,3})>([A-Z][a-z]{2}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2})"
     r"\s+(\S+)\s+([^:\s]+):\s*(.*)$")
 
-_SEV_MAP = {
-    "critical": "SEV1", "high": "SEV2", "medium": "SEV3", "low": "SEV4",
-    "sev1": "SEV1", "sev2": "SEV2", "sev3": "SEV3", "sev4": "SEV4",
-    "p1": "SEV1", "p2": "SEV2", "p3": "SEV3", "p4": "SEV4",
-    "1": "SEV1", "2": "SEV2", "3": "SEV3", "4": "SEV4",
-    "紧急": "SEV1", "严重": "SEV2", "一般": "SEV3", "提示": "SEV4",
-}
+# SEV1-SEV4 → 展示口径级别（ext_alert_events.level 与全站告警口径一致）
+SEV_CN = {"SEV1": "紧急", "SEV2": "严重", "SEV3": "一般", "SEV4": "提示"}
 
 _DDL = (
     """CREATE TABLE IF NOT EXISTS ingest_channels(
@@ -71,12 +71,6 @@ _INDEX_MYSQL = (
 
 def _js(value):
     return json.dumps(value, ensure_ascii=False, default=str)
-
-
-def sev_norm(value, default="SEV4"):
-    """级别归一：low/medium/high/critical → SEV4/3/2/1，未知回落 default。"""
-    key = str(value if value not in (None, "") else "").strip().lower()
-    return _SEV_MAP.get(key, default)
 
 
 def parse_syslog(line):
@@ -278,6 +272,48 @@ class IngestService:
              _js(normalized) if normalized else "", status, drop_reason))
         return rid
 
+    def _store_alert_event(self, tenant, key, normalized, gov_alert, actions=None):
+        """治理放行后把 normalized 事件映射落 ``ext_alert_events``。
+
+        字段映射：rule→fingerprint、level→level_final（SEV 口径），展示级别
+        ``level`` 用中文口径与全站告警一致；compressed 行 labels 合并
+        compress_group/gov 标记，通过行合并 assurance / rca 标记（JSON merge）。
+        """
+        actions = list(actions or [])
+        sev = sev_norm(normalized.get("level"))
+        labels = {"origin": "ingest", "channel": str(key)}
+        if "compressed" in actions:
+            labels["compress_group"] = (gov_alert or {}).get("compress_group") or ""
+            labels["gov"] = "compressed"
+        for mark in ("assurance", "rca_score", "rca_case"):
+            value = (gov_alert or {}).get(mark)
+            if value not in (None, ""):
+                labels[mark] = value
+        row = {
+            "id": str(normalized.get("id") or ("ae:ingest:" + uuid.uuid4().hex[:16])),
+            "tenant": tenant,
+            "ts": float(normalized.get("ts") or self._now()),
+            "source": str(key),
+            "system": normalized.get("system") or "",
+            "dept": str(normalized.get("dept") or ""),
+            "level": SEV_CN.get(sev, sev),
+            "title": str(normalized.get("rule") or "外部告警"),
+            "message": str(normalized.get("message") or normalized.get("rule") or ""),
+            "fingerprint": str(normalized.get("rule") or ""),
+            "labels": labels,
+            "value": float(normalized.get("value") or 0),
+            "state": "firing",
+            "cluster_id": "",
+            "level_final": sev,
+            "created": float(normalized.get("received_ts") or self._now()),
+        }
+        self.repo.bulk_insert(
+            "ext_alert_events",
+            ("id", "tenant", "ts", "source", "system", "dept", "level",
+             "title", "message", "fingerprint", "labels", "value", "state",
+             "cluster_id", "level_final", "created"), [row])
+        return row
+
     def normalize(self, event, now=None):
         """字段归一化：接受 {ts,system,rule,level,message,source} 或蛇形同义。
 
@@ -312,7 +348,7 @@ class IngestService:
         }, None
 
     def ingest(self, tenant, key, token, events, now=None):
-        """Webhook 入口：校验通道 → 令牌桶限流 → 归一化 → 落库 → 转发告警治理。"""
+        """Webhook 入口：校验通道 → 限流 → 归一化 → 落 raw_events → 治理放行后落 ext_alert_events。"""
         with self._lock:
             channel = self._find_by_key(tenant, key)
         if not channel:
@@ -342,8 +378,12 @@ class IngestService:
             accepted += 1
             if gov is not None:
                 try:
-                    gov.process(tenant, normalized)
-                    alerts_stored += 1
+                    result = gov.process(tenant, normalized) or {}
+                    actions = result.get("actions") or []
+                    if "silenced" not in actions:
+                        self._store_alert_event(tenant, key, normalized,
+                                                result.get("alert"), actions)
+                        alerts_stored += 1
                 except Exception:
                     pass  # 告警治理故障不影响接入主链路
         return (200, {"accepted": accepted, "dropped": dropped,

@@ -61,6 +61,7 @@
     pmResult: null,
     editingPolicy: null,
     modalKind: "",
+    modalCtrl: null,
     classifyImpact: "high",
     classifyUrgency: "critical",
     classify: null
@@ -73,6 +74,9 @@
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
     });
   }
+  /* R7 C/D 批 OpsKit 收敛（双保险）：ops-kit.js 已加载时优先复用 esc 单实现
+   * （纯函数等价替换）；C 批未产出时本地实现兜底，不硬依赖 C 批时序 */
+  esc = (global.OpsKit && global.OpsKit.esc) || esc;
   function $(id) { return document.getElementById(id); }
   function clone(value) {
     if (value == null) return value;
@@ -154,7 +158,7 @@
     return global.DS && global.DS.icon ? global.DS.icon(name, size || 14) : "";
   }
 
-  function toast(message, bad) {
+  function localToast(message, bad) {
     var el = $("sreToast");
     if (!el) return;
     el.textContent = String(message == null ? "" : message);
@@ -163,6 +167,17 @@
     if (toastTimer) clearTimeout(toastTimer);
     toastTimer = setTimeout(function () { el.classList.remove("show"); }, 2600);
   }
+
+  /* R7 C/D 批 toast 单 DOM 收敛（双保险）：OpsKit.toast 存在时委托其提示
+   * （message/bad 语义保持，提示 DOM 由 OpsKit 单例管理）；未加载或委托异常时
+   * 回退本地 sreToast，避免与 C 批签名差异阻断提示 */
+  var opsToast = global.OpsKit && global.OpsKit.toast;
+  var toast = typeof opsToast === "function"
+    ? function (message, bad) {
+        try { opsToast(message, !!bad); }
+        catch (e) { localToast(message, bad); }
+      }
+    : localToast;
 
   function api(path, opts) {
     opts = opts || {};
@@ -830,8 +845,10 @@
     }).join("");
   }
 
-  function renderPolicyForm(policy) {
-    var steps = policy.steps.map(function (step, index) {
+  /* R7 D 批：升级步骤为 1–10 动态行（数组语义超出 FormEngine 单字段模型），
+   * 步骤行保留自定义段渲染，由 addStep/removeStep 局部刷新 */
+  function policyStepsHtml(policy) {
+    return policy.steps.map(function (step, index) {
       return '<div class="sre-step-row" data-step-row="' + index + '">' +
         '<span class="sre-step-no">' + (index + 1) + "</span>" +
         '<label class="sre-fld"><span>after_min（分）</span>' +
@@ -846,32 +863,44 @@
         '<button type="button" class="v2-btn sm danger" data-act="remove-step" data-idx="' +
         index + '">删除</button></div>';
     }).join("");
+  }
 
-    return '<div class="sre-form-grid">' +
-      '<label class="sre-fld">策略名称<input class="v2-in" id="srePolicyName" maxlength="120" value="' +
-      esc(policy.name) + '"></label>' +
-      '<label class="sre-fld">服务编码（留空 = 全部服务）<input class="v2-in" id="srePolicyServiceCode" maxlength="80" value="' +
-      esc(policy.service_code) + '"></label>' +
-      '<label class="sre-fld">确认时限（分钟）<input class="v2-in sre-num" id="srePolicyAck" type="number" min="0" max="1440" value="' +
-      esc(policy.ack_timeout_min) + '"></label>' +
-      '<label class="sre-fld">重复提醒（分钟）<input class="v2-in sre-num" id="srePolicyRepeat" type="number" min="0" max="1440" value="' +
-      esc(policy.repeat_min) + '"></label>' +
-      '<label class="sre-fld">启用状态<select class="v2-sel" id="srePolicyEnabled">' +
-      '<option value="1"' + (policy.enabled ? " selected" : "") + ">启用</option>" +
-      '<option value="0"' + (!policy.enabled ? " selected" : "") + ">停用</option></select></label></div>" +
-      '<div class="sre-step-head"><span>升级步骤（1–10 步，after_min 必须严格递增）</span>' +
-      '<button type="button" class="v2-btn sm" data-act="add-step">添加步骤</button></div>' +
-      '<div id="sreSteps">' + steps + "</div>" +
-      '<datalist id="sreRoleList">' + roleSuggestions().map(function (role) {
-        return '<option value="' + esc(role) + '"></option>';
-      }).join("") + "</datalist>" +
-      '<div class="sre-form-err" id="srePolicyErr" role="alert"></div>';
+  /* R7 D 批：policy 表单 FormEngine schema 化（itsm 已示范路线）。
+   * 基础字段走 schema（name/service_code/ack_timeout_min/repeat_min/enabled），
+   * 步骤区与错误框作为自定义段追加在 FormEngine 输出之后 */
+  function policyFormBody(policy) {
+    return function (host) {
+      var ctrl = FormEngine.render(host, [
+        { key: "name", label: "策略名称", required: true, full: true, maxlen: 120 },
+        { key: "service_code", label: "服务编码（留空 = 全部服务）", maxlen: 80 },
+        { key: "ack_timeout_min", label: "确认时限（分钟）", type: "number", min: 0, max: 1440 },
+        { key: "repeat_min", label: "重复提醒（分钟）", type: "number", min: 0, max: 1440 },
+        { key: "enabled", label: "启用状态", type: "select", options: [["1", "启用"], ["0", "停用"]] }
+      ], { values: {
+        name: policy.name || "",
+        service_code: policy.service_code || "",
+        ack_timeout_min: policy.ack_timeout_min,
+        repeat_min: policy.repeat_min,
+        enabled: policy.enabled ? "1" : "0"
+      } });
+      var extra = document.createElement("div");
+      extra.innerHTML =
+        '<div class="sre-step-head"><span>升级步骤（1–10 步，after_min 必须严格递增）</span>' +
+        '<button type="button" class="v2-btn sm" data-act="add-step">添加步骤</button></div>' +
+        '<div id="sreSteps">' + policyStepsHtml(policy) + "</div>" +
+        '<datalist id="sreRoleList">' + roleSuggestions().map(function (role) {
+          return '<option value="' + esc(role) + '"></option>';
+        }).join("") + "</datalist>" +
+        '<div class="sre-form-err" id="srePolicyErr" role="alert"></div>';
+      host.appendChild(extra);
+      return ctrl;
+    };
   }
 
   function openPolicyModal(policy) {
     S.editingPolicy = normalizePolicy(policy || defaultPolicy());
     openModal(S.editingPolicy.id ? "编辑升级策略" : "新建升级策略",
-      renderPolicyForm(S.editingPolicy),
+      policyFormBody(S.editingPolicy),
       '<button type="button" class="v2-btn" data-act="modal-close">取消</button>' +
       '<button type="button" class="v2-btn pri" data-act="save-policy">保存策略</button>',
       "policy");
@@ -884,14 +913,17 @@
 
   function collectPolicyDraft() {
     if (!S.editingPolicy) return null;
-    var nameEl = $("srePolicyName");
-    if (!nameEl) return S.editingPolicy;
+    var ctrl = S.modalCtrl;
+    if (!ctrl) return S.editingPolicy;
+    /* R7 D 批：基础字段改从 FormEngine ctrl.getValues() 收集（原逐 DOM id 读取语义不变：
+       number 空值 Number("") === 0、select "1"/"0" 转 boolean、字符串 trim） */
+    var values = ctrl.getValues();
     var policy = S.editingPolicy;
-    policy.name = String(nameEl.value || "").trim();
-    policy.service_code = String(($("srePolicyServiceCode") || {}).value || "").trim();
-    policy.ack_timeout_min = Number(($("srePolicyAck") || {}).value);
-    policy.repeat_min = Number(($("srePolicyRepeat") || {}).value);
-    policy.enabled = String(($("srePolicyEnabled") || {}).value) === "1";
+    policy.name = String(values.name || "").trim();
+    policy.service_code = String(values.service_code || "").trim();
+    policy.ack_timeout_min = Number(values.ack_timeout_min);
+    policy.repeat_min = Number(values.repeat_min);
+    policy.enabled = String(values.enabled) === "1";
     var rows = document.querySelectorAll("#sreSteps [data-step-row]");
     policy.steps = Array.prototype.map.call(rows, function (row) {
       function val(field) {
@@ -945,8 +977,9 @@
       role: roleSuggestions()[0] || "运维值班员",
       channel: "站内信"
     });
-    var body = $("sreModalBody");
-    if (body) body.innerHTML = renderPolicyForm(policy);
+    /* R7 D 批：FormEngine 基础字段不重渲染，仅局部刷新步骤区（输入不丢失） */
+    var steps = $("sreSteps");
+    if (steps) steps.innerHTML = policyStepsHtml(policy);
   }
 
   function removeStep(index) {
@@ -957,11 +990,15 @@
       return;
     }
     policy.steps.splice(index, 1);
-    var body = $("sreModalBody");
-    if (body) body.innerHTML = renderPolicyForm(policy);
+    var steps = $("sreSteps");
+    if (steps) steps.innerHTML = policyStepsHtml(policy);
   }
 
   function savePolicy(button) {
+    /* R7 D 批：先跑 FormEngine 字段级校验（required/数值范围，标红首错字段），
+       再走原 validatePolicy 业务级校验（isInt/严格递增/1–10 步），语义不变 */
+    var ctrl = S.modalCtrl;
+    if (ctrl && !ctrl.validate()) return;
     var policy = collectPolicyDraft();
     if (!policy) return;
     var message = validatePolicy(policy);
@@ -1343,25 +1380,40 @@
     renderHead("复盘模板", templates.length + " 个模板", S.pmResult ? "已创建复盘草稿" : "review_ops");
   }
 
+  /* R7 D 批：复盘表单 FormEngine schema 化（itsm 已示范路线）。
+   * ticket/incident 跨字段「至少填一个」校验超出单字段 required 模型，
+   * 保留在 savePostmortem（提示框 srePmErr 追加在 FormEngine 输出之后） */
   function openPostmortemModal() {
     var options = (S.templates || []).map(function (tpl) {
-      return '<option value="' + esc(tpl.template) + '"' +
-        (tpl.template === S.templateKey ? " selected" : "") + ">" +
-        esc(tpl.name || tpl.template) + "</option>";
-    }).join("");
-    if (!options) options = '<option value="default">默认模板（后端自动创建）</option>';
-    var html = '<div class="sre-form-grid">' +
-      '<label class="sre-fld">ITSM 工单引用<input class="v2-in" id="srePmTicket" maxlength="96" placeholder="ticket id / code"></label>' +
-      '<label class="sre-fld">SRE 事故引用<input class="v2-in" id="srePmIncident" maxlength="96" placeholder="incident ref"></label>' +
-      '<label class="sre-fld">复盘模板<select class="v2-sel" id="srePmTemplate">' + options + "</select></label>" +
-      '<label class="sre-fld">服务编码<input class="v2-in" id="srePmService" maxlength="80" placeholder="可选"></label>' +
-      '<label class="sre-fld full">影响范围<textarea class="v2-in sre-textarea" id="srePmImpact" rows="2" placeholder="留空则从工单/事故读取"></textarea></label>' +
-      '<label class="sre-fld full">根因<textarea class="v2-in sre-textarea" id="srePmRoot" rows="2" placeholder="留空则从工单/事故读取"></textarea></label>' +
-      '<label class="sre-fld full">恢复过程<textarea class="v2-in sre-textarea" id="srePmRecovery" rows="2" placeholder="留空则从工单/事故读取"></textarea></label>' +
-      '<label class="sre-fld full">改进措施<textarea class="v2-in sre-textarea" id="srePmImprove" rows="2" placeholder="留空则从工单/事故读取"></textarea></label>' +
-      '</div><div class="sre-form-err" id="srePmErr" role="alert"></div>' +
-      '<div class="sre-hint">工单与事故引用至少填一个；同一事故/工单重复提交会返回已有复盘（replayed）。</div>';
-    openModal("从工单或事故创建复盘", html,
+      return [tpl.template, tpl.name || tpl.template];
+    });
+    if (!options.length) options = [["default", "默认模板（后端自动创建）"]];
+    openModal("从工单或事故创建复盘",
+      function (host) {
+        var ctrl = FormEngine.render(host, {
+          desc: "工单与事故引用至少填一个；同一事故/工单重复提交会返回已有复盘（replayed）。",
+          fields: [
+            { key: "ticket", label: "ITSM 工单引用", maxlen: 96, placeholder: "ticket id / code" },
+            { key: "incident", label: "SRE 事故引用", maxlen: 96, placeholder: "incident ref" },
+            { key: "template", label: "复盘模板", type: "select", options: options },
+            { key: "service", label: "服务编码", maxlen: 80, placeholder: "可选" },
+            { key: "impact", label: "影响范围", type: "textarea", rows: 2, full: true,
+              placeholder: "留空则从工单/事故读取" },
+            { key: "root_cause", label: "根因", type: "textarea", rows: 2, full: true,
+              placeholder: "留空则从工单/事故读取" },
+            { key: "recovery", label: "恢复过程", type: "textarea", rows: 2, full: true,
+              placeholder: "留空则从工单/事故读取" },
+            { key: "improvement", label: "改进措施", type: "textarea", rows: 2, full: true,
+              placeholder: "留空则从工单/事故读取" }
+          ]
+        }, { values: { template: S.templateKey || (options[0] && options[0][0]) } });
+        var err = document.createElement("div");
+        err.className = "sre-form-err";
+        err.id = "srePmErr";
+        err.setAttribute("role", "alert");
+        host.appendChild(err);
+        return ctrl;
+      },
       '<button type="button" class="v2-btn" data-act="modal-close">取消</button>' +
       '<button type="button" class="v2-btn pri" data-act="save-postmortem">创建复盘草稿</button>',
       "postmortem");
@@ -1373,8 +1425,10 @@
   }
 
   function savePostmortem(button) {
-    var ticket = String(($("srePmTicket") || {}).value || "").trim();
-    var incident = String(($("srePmIncident") || {}).value || "").trim();
+    /* R7 D 批：改从 FormEngine ctrl.getValues() 收集（原逐 DOM id 读取语义不变） */
+    var values = S.modalCtrl ? S.modalCtrl.getValues() : {};
+    var ticket = String(values.ticket || "").trim();
+    var incident = String(values.incident || "").trim();
     if (!ticket && !incident) {
       setPmError("请至少填写工单引用或事故引用");
       return;
@@ -1382,19 +1436,14 @@
     var body = {};
     if (ticket) body.ticket_ref = ticket;
     if (incident) body.incident_ref = incident;
-    var template = String(($("srePmTemplate") || {}).value || "").trim();
+    var template = String(values.template || "").trim();
     if (template) body.template = template;
-    var service = String(($("srePmService") || {}).value || "").trim();
+    var service = String(values.service || "").trim();
     if (service) body.service = service;
-    var fieldMap = [
-      ["impact", "#srePmImpact"], ["root_cause", "#srePmRoot"],
-      ["recovery", "#srePmRecovery"], ["improvement", "#srePmImprove"]
-    ];
     var fields = {};
-    fieldMap.forEach(function (pair) {
-      var el = document.querySelector(pair[1]);
-      var value = el ? String(el.value || "").trim() : "";
-      if (value) fields[pair[0]] = value;
+    ["impact", "root_cause", "recovery", "improvement"].forEach(function (key) {
+      var value = String(values[key] || "").trim();
+      if (value) fields[key] = value;
     });
     if (Object.keys(fields).length) body.fields = fields;
     setPmError("");
@@ -1421,14 +1470,25 @@
   }
 
   /* ---------------------------------------------------------------- 弹窗 */
+  /* R7 D 批 FormEngine 收敛：body 为函数时走 FormEngine 渲染（itsm 已示范路线），
+   * 返回的 ctrl 存入 S.modalCtrl 供保存逻辑 getValues()/validate()；
+   * body 为字符串时仍为纯展示弹窗（时间轴预览 / 错误态）。sre-modal 外壳不变 */
   function openModal(title, body, footer, kind) {
     var mask = $("sreModalMask");
     if (!mask) return;
     S.modalKind = kind || "";
+    S.modalCtrl = null;
     var titleEl = $("sreModalTitle");
     if (titleEl) titleEl.textContent = title || "详情";
     var bodyEl = $("sreModalBody");
-    if (bodyEl) bodyEl.innerHTML = body || "";
+    if (bodyEl) {
+      bodyEl.innerHTML = "";
+      if (typeof body === "function") {
+        S.modalCtrl = body(bodyEl) || null;
+      } else {
+        bodyEl.innerHTML = body || "";
+      }
+    }
     var footEl = $("sreModalFoot");
     if (footEl) footEl.innerHTML = footer || "";
     mask.hidden = false;
@@ -1443,6 +1503,7 @@
     var mask = $("sreModalMask");
     if (mask) mask.hidden = true;
     S.modalKind = "";
+    S.modalCtrl = null;
     S.editingPolicy = null;
   }
 

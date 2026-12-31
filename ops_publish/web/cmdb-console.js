@@ -8,29 +8,24 @@ const S = {
 const $ = (id) => document.getElementById(id);
 const green = () => (window.DS ? (DS.get("brand") || "#0A7F4B") : "#0A7F4B");
 const DIMS = ["业务域", "技术栈", "重要等级", "环境", "责任团队", "合规等级"];
-const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g,
-  (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
-const fmt = (ts) => ts ? new Date(Number(ts) * 1000).toLocaleString("zh-CN", {hour12: false}) : "-";
+/* R7-C 前端工具层收敛：esc / fmt 别名指向 OpsKit 单源实现
+ *（本地实现体已删除，调用点不动；ops-kit.js 需先于本脚本加载） */
+const esc = OpsKit.esc;
+const fmt = OpsKit.fmtTime;
 const cut = (s, n) => { const x = String(s || ""); return x.length > n ? x.slice(0, n) + "…" : x; };
 
+/* R7-C：内部 fetch 封装收敛到 OpsKit.http（JSON 头 / 同源会话 / 非 2xx 统一抛错） */
 async function api(path, opts) {
-  const r = await fetch(path, Object.assign({credentials: "same-origin"}, opts || {}));
-  let j = {};
-  try { j = await r.json(); } catch (e) { /* ignore */ }
-  if (!r.ok) throw new Error(j.error || ("HTTP " + r.status));
-  return j;
+  return OpsKit.http(path, opts);
 }
 function post(path, body) {
   return api(path, {method: "POST", headers: {"Content-Type": "application/json"},
                     body: JSON.stringify(body || {})});
 }
+/* P1 交互件收敛：Toast 时长统一 2600ms（与 OpsUI.toast 一致）
+ * R7-C：本地 .toast 动态 DOM 收敛到 OpsKit.toast（单 DOM / 3s / 同 msg 合并计数） */
 function toast(msg, bad) {
-  const d = document.createElement("div");
-  d.className = "toast"; d.textContent = msg;
-  d.style.background = bad ? "#a2372b" : "#173d29";
-  document.body.appendChild(d);
-  /* P1 交互件收敛：Toast 时长统一 2600ms（与 OpsUI.toast 一致） */
-  setTimeout(() => d.remove(), 2600);
+  return OpsKit.toast(msg, bad);
 }
 /* P3 暗色闭环 + T1 品牌色：统一走 DS.bindThemeBridge 接收门户 ops:theme 广播 */
 if (window.DS && DS.bindThemeBridge) DS.bindThemeBridge();

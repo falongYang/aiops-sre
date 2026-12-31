@@ -1,7 +1,7 @@
 /* UI R3.2 验收：存量 emoji → SVG 迁移（icons.js 48 图标 + 六文件消费点 + 映射完整性）
  * 运行：NODE_PATH=/tmp/aiops-oncall-verify/node_modules node code/web/verification/ui-r3-icons.cjs
  * 覆盖：① 图标全集 48（含 R3.2 新增 21）；② OV_ICONS / CARD_ICONS 值全为合法 icon name；
- *       ③ EMOJI2ICON 覆盖 service/iam.py MENU 全部 15 个 icon emoji（FE0F 剥离后）；
+ *       ③ EMOJI2ICON 覆盖 service/iam.py MENU 全部 16 个 icon emoji（FE0F 剥离后，R7 增电信增强📡）；
  *       ④ app.js / ops-console.js / theme-panel.js / ui-enhance.js /
  *          alert-console.html / cmdb-console.html 六文件消费点；⑤ emoji 回退保留。
  */
@@ -76,10 +76,10 @@ ok("ops-console.js CARD_ICONS 16 组值全部为合法 icon name", () => {
 });
 
 /* ---------- 3. EMOJI2ICON 覆盖 iam.py MENU 全部 icon emoji ---------- */
-ok("EMOJI2ICON 覆盖 service/iam.py MENU 全部 15 个 icon emoji", () => {
+ok("EMOJI2ICON 覆盖 service/iam.py MENU 全部 16 个 icon emoji", () => {
   const menuEmojis = [...new Set((iamPy.match(/"icon": "([^"]+)"/g) || [])
     .map(s => s.replace(/"icon": "|"/g, "").replace(/\uFE0F/g, "")))];
-  assert.equal(menuEmojis.length, 15, "MENU icon emoji 应为 15 个，实际 " + menuEmojis.length);
+  assert.equal(menuEmojis.length, 16, "MENU icon emoji 应为 16 个，实际 " + menuEmojis.length);
   const m = appJs.match(/const EMOJI2ICON = \{([\s\S]*?)\};/);
   assert.ok(m, "EMOJI2ICON 未找到");
   for (const em of menuEmojis) {

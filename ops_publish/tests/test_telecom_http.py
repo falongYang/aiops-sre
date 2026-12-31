@@ -210,6 +210,45 @@ class TelecomHttpTests(unittest.TestCase):
     def test_security_requires_auth(self):
         self.request("GET", "/api/ext/security/checklist", expected=401)
 
+    # ---------- 门户入口可达性（R6 入口补齐契约） ----------
+    def test_portal_menu_has_telecom_entry(self):
+        """门户侧栏必须存在「电信增强」顶级模块，四个分区入口齐全。"""
+        me = self.request("GET", "/api/me", sid=self.admin)
+        mod = next((m for m in me["menu"] if m["key"] == "telecom"), None)
+        self.assertIsNotNone(mod, "门户菜单缺少 telecom 模块")
+        self.assertEqual(mod["title"], "电信增强")
+        self.assertEqual([s["key"] for s in mod["sub"]],
+                         ["assurance", "gov", "ingest", "security"])
+        self.assertEqual([s["title"] for s in mod["sub"]],
+                         ["重保模式", "告警治理", "数据接入", "安全合规"])
+
+    def test_all_builtin_roles_can_see_telecom_entry(self):
+        """内置角色随版本自动补齐 telecom:view，非超管也能在侧栏看到入口。"""
+        for uname in ("ops_admin", "dev_zhang", "operator_li", "viewer_wang"):
+            sid = self.iam.sessions.create(uname, "hq")
+            me = self.request("GET", "/api/me", sid=sid)
+            keys = [m["key"] for m in me["menu"]]
+            self.assertIn("telecom", keys, "%s 看不到电信增强入口" % uname)
+
+    def test_telecom_view_and_frontend_entry_contract(self):
+        """入口契约：views 映射 focus + ops-console 四深链 + app.js solo 收敛。"""
+        from service.views import OPS_CONSOLE_SUBS, OPS_CONSOLE_TITLES
+        expect = {"assurance": "telecom-assurance", "gov": "telecom-gov",
+                  "ingest": "telecom-ingest", "security": "telecom-security"}
+        for sub, focus in expect.items():
+            self.assertEqual(OPS_CONSOLE_SUBS.get(("telecom", sub)), focus)
+            self.assertIn(focus, OPS_CONSOLE_TITLES)
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        with open(os.path.join(root, "web", "ops-console.js"), encoding="utf-8") as fh:
+            oc = fh.read()
+        for sec in expect:
+            self.assertIn("/telecom-console?sec=" + sec, oc,
+                          "ops-console 缺少 %s 深链" % sec)
+        with open(os.path.join(root, "web", "app.js"), encoding="utf-8") as fh:
+            app = fh.read()
+        self.assertIn('module==="telecom"', app,
+                      "门户打开 telecom 模块需带 solo 收敛到电信增强组")
+
 
 if __name__ == "__main__":
     unittest.main()

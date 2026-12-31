@@ -131,6 +131,70 @@ class AlertGovTests(unittest.TestCase):
         self.assertEqual(len(body["silences"]), 1)
         self.assertEqual(body["silences"][0]["enabled"], 0)
 
+    # ---------------------------------------------------------------- 双静默表（R7）
+    def _add_engine_silence(self, scope_value, level_filter="all",
+                            start=None, end=None):
+        self.repo._exec(
+            "INSERT INTO silences(id,name,scope_type,scope_value,level_filter,"
+            "start_ts,end_ts,reason,created_by,created) VALUES(?,?,?,?,?,?,?,?,?,?)",
+            ("sil-%s" % scope_value, "engine 静默", "system", scope_value,
+             level_filter, start or (self.now - 60), end or (self.now + 3600),
+             "升级窗口", "tester", self.now))
+
+    def test_engine_silences_table_merged(self):
+        self._add_engine_silence("crm")
+        hit = self.svc.process("hq", self.alert(), now=self.now + 10)
+        self.assertEqual(hit["actions"], ["silenced"],
+                         "engine silences 命中应与 silence_rules 同效")
+        miss = self.svc.process("hq", self.alert(system="billing"),
+                                now=self.now + 11)
+        self.assertEqual(miss["actions"], [])
+
+    def test_engine_silences_level_filter_and_expiry(self):
+        self._add_engine_silence("crm", level_filter="SEV2",
+                                 end=self.now + 600)
+        sev2 = self.svc.process("hq", self.alert(level="SEV2"), now=self.now + 5)
+        self.assertEqual(sev2["actions"], ["silenced"])
+        sev3 = self.svc.process("hq", self.alert(level="SEV3"), now=self.now + 6)
+        self.assertEqual(sev3["actions"], [], "level_filter 不匹配不应静默")
+        expired = self.svc.process("hq", self.alert(level="SEV2"),
+                                   now=self.now + 700)
+        self.assertEqual(expired["actions"], [], "窗口外静默应自动失效")
+
+    def test_silence_rules_and_engine_table_union(self):
+        self.svc.create_silence("hq", {"sys": "crm", "level": "all",
+            "start_ts": self.now, "end_ts": self.now + 600, "reason": "r"}, "t")
+        self._add_engine_silence("billing")
+        for system in ("crm", "billing"):
+            out = self.svc.process("hq", self.alert(system=system),
+                                   now=self.now + 10)
+            self.assertIn("silenced", out["actions"],
+                          "%s 应命中任一静默表" % system)
+        clean = self.svc.process("hq", self.alert(system="oss"), now=self.now + 12)
+        self.assertEqual(clean["actions"], [])
+
+    def test_engine_silences_missing_table_tolerated(self):
+        self.repo._exec("DROP TABLE silences")
+        out = self.svc.process("hq", self.alert(), now=self.now)
+        self.assertEqual(out["actions"], [], "engine 静默表缺失应容错跳过")
+
+    def test_sev_norm_authoritative_matrix(self):
+        # 权威版（alertgov 21 项）独有映射：旧 ingest_ext 16 项版无这些键
+        self.assertEqual(sev_norm("fatal"), "SEV1")
+        self.assertEqual(sev_norm("error"), "SEV2")
+        self.assertEqual(sev_norm("warning"), "SEV3")
+        self.assertEqual(sev_norm("info"), "SEV4")
+        self.assertEqual(sev_norm("debug"), "SEV4")
+        self.assertEqual(sev_norm("  High  "), "SEV2")
+
+    def test_compress_group_shared_between_leader_and_compressed(self):
+        first = self.svc.process("hq", self.alert(), now=self.now)
+        second = self.svc.process("hq", self.alert(), now=self.now + 5)
+        self.assertEqual(second["actions"], ["compressed"])
+        self.assertEqual(second["alert"]["compress_group"],
+                         first["alert"]["compress_group"],
+                         "压缩条应复用组长 compress_group 组键")
+
     # ---------------------------------------------------------------- 压缩
     def test_compress_window_merge_and_new_window(self):
         first = self.svc.process("hq", self.alert(), now=self.now)

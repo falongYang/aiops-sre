@@ -124,9 +124,7 @@ svg.linechart{background:#fbfdfc;border:1px solid var(--line);border-radius:8px;
 .mbox .body{padding:16px 18px;display:grid;grid-template-columns:1fr 1fr;gap:11px}
 .mbox .body .full{grid-column:1/-1}
 .mbox footer{padding:12px 18px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px}
-#toast{position:fixed;right:20px;bottom:20px;background:var(--ds-ink);color:#fff;padding:10px 16px;
-  border-radius:8px;font-size:12px;box-shadow:0 8px 24px rgba(0,0,0,.2);display:none;z-index:80;max-width:420px}
-#toast.err{background:#9d2f24}
+/* R7-C：#toast 专有 DOM/CSS 已删除，统一走 OpsKit.toast 自建单 DOM（ops-kit.js） */
 .loading{padding:40px;text-align:center;color:var(--muted)}
 .errbox{padding:14px;border:1px solid #f0b9b2;background:#fdeceb;color:#a5342a;border-radius:8px}
 .empty{padding:24px;text-align:center;color:var(--muted)}
@@ -184,9 +182,10 @@ svg.linechart{background:#fbfdfc;border:1px solid var(--line);border-radius:8px;
     <button class="btn" id="mOk" onclick="OC.submitModal()">保存</button>
   </footer>
 </div></div>
-<div id="toast"></div>
 <div id="glosstip"></div>
 <script src="/static/ds-tokens.js"></script>
+<!-- R7-C：前端工具层单源（esc/http/toast/fmtTime/$/$$/debounce），须在 console-ext / ops-console 之前 -->
+<script src="/static/ops-kit.js"></script>
 <script src="/static/form-engine.js"></script>
 <script src="/static/wz-steps.js"></script>
 <script src="/static/icons.js"></script>

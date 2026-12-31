@@ -11,8 +11,7 @@ from http.server import ThreadingHTTPServer
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from service import data, iam, views, api          # noqa: E402
-from service import engine, ticket, lake            # noqa: E402
-from service import notify                          # noqa: E402
+from service import engine, lake                   # noqa: E402
 from service import db                              # noqa: E402
 from service import dataflow as _df                 # noqa: E402
 from service import cmdb as _cmdb                  # noqa: E402
@@ -137,11 +136,6 @@ def _run_single_process():
 
     store = data.DataStore()
     iam_svc = iam.IAM(repo)
-    notify_svc = notify.NotifyService(repo)
-    eng = engine.AlertEngine(store, repo, notify_svc)
-    tk = ticket.TicketWorkflow(repo)
-    base = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "lake")
-    lk = lake.Lake(store, eng, base, repo)
     # 实时数据流管理器（Kafka + ClickHouse + Iceberg），服务不可达时优雅降级
     dfm = _df.DataFlowManager(repo=repo, store=store, iam=iam_svc,
                               base_dir=os.path.dirname(os.path.abspath(__file__)))
@@ -151,20 +145,29 @@ def _run_single_process():
         print("  CMDB 租户 %-8s 配置项 %-5s 关系 %-5s" % (
             s["tenant"], s.get("cis", "-"), s.get("rels", "-")))
     # 平台扩展：日志中心 / 指标体系 / 告警智能 / 影响面 / 系统管理（幂等播种）
-    ext_svc = _ext.PlatformService(repo, store, cmdb=cmdb_svc, engine=eng,
+    # R7：NotifyService / TicketWorkflow 不再在 server 本地实例化，
+    # 统一复用 ext 内单实例（ext.py:62-63）；AlertEngine 构造依赖 notify，
+    # 与 ext_svc(engine=eng) 构成环，故 ext_svc 先建、engine 随后回注。
+    ext_svc = _ext.PlatformService(repo, store, cmdb=cmdb_svc, engine=None,
                                    iam=iam_svc, dataflow=dfm)
+    eng = engine.AlertEngine(store, repo, ext_svc.notify)
+    ext_svc.engine = eng
+    base = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "lake")
+    lk = lake.Lake(store, eng, base, repo)
     _t0 = time.time()
     for _t, _s in ext_svc.bootstrap().items():
         print("  扩展 租户 %-8s 指标样本 %-6s 日志 %-5s 告警事件 %-4s (%.1fs)" % (
             _t, _s["metric_samples"], _s["logs"], _s["alert_events"],
             time.time() - _t0))
-    factory = views.ViewFactory(store, iam_svc, eng, tk, lk, notify_svc, repo, dfm,
+    factory = views.ViewFactory(store, iam_svc, eng, ext_svc.tickets, lk,
+                                ext_svc.notify, repo, dfm,
                                 cmdb=cmdb_svc, ext=ext_svc)
     # 报表中心的汇总图表接口复用视图工厂的各业务图表数据源
     ext_svc.factory = factory
     web_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web")
     api.APP = {"store": store, "iam": iam_svc, "factory": factory,
-               "engine": eng, "tickets": tk, "lake": lk, "notify": notify_svc,
+               "engine": eng, "tickets": ext_svc.tickets, "lake": lk,
+               "notify": ext_svc.notify,
                "repo": repo, "web_dir": web_dir, "dataflow": dfm,
                "cmdb": cmdb_svc, "ext": ext_svc}
 

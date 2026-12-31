@@ -2,7 +2,8 @@
 """R6 电信契合缺口补齐 · 告警治理规则引擎（alertgov）。
 
 新告警入库前先过治理管道 ``process``：静默 → 压缩 → 重保标记 → 风暴 → 根因评分 → 放行。
-- 静默：命中 enabled 静默规则（系统 + 级别 + 时间窗）直接丢弃计数；
+- 静默：双表合并判定——alertgov ``silence_rules``（租户内 enabled 规则）与 engine
+  ``silences``（alert-console 创建的全局静默，无 tenant 列）任一命中即丢弃计数；
 - 压缩：同 (system, rule) 300 秒滑动窗口内第 2 条起合并，首条放行并附 compress_group；
 - 重保标记：``platform.assurance`` 存在时调 ``annotate(alert, tenant, now)`` 注入重保上下文；
 - 风暴：5 分钟滑动速率 > max(2.0, 3×日均基线) 记 storm 事件，回落 < 1.0 自动恢复；
@@ -106,6 +107,7 @@ class AlertGovService:
         self._ensured = False
         # 内存滑动窗口（_lock 保护）：压缩 / 同源聚集 / 风暴 / 统计缓冲
         self._compress, self._compress_counts = {}, {}  # tenant -> {(system, rule): deque[ts] / 压缩计数}
+        self._compress_groups = {}  # tenant -> {(system, rule): 组长压缩组键}，窗口内复用
         self._recent, self._storm_win, self._stats = {}, {}, {}
         self.ensure()
 
@@ -159,10 +161,11 @@ class AlertGovService:
             if self._silence_hit(tenant, system, level, now):  # 阶段 1 静默：命中即丢弃
                 self._bump(tenant, "silenced", now)
                 return {"actions": actions + ["silenced"], "alert": alert}
-            if not self._compress_track(tenant, system, rule, ts, now):  # 阶段 2 压缩
+            passed, group = self._compress_track(tenant, system, rule, ts, now)
+            alert["compress_group"] = group  # 阶段 2 压缩：组长与压缩条共用组键
+            if not passed:
                 self._bump(tenant, "compressed", now)
                 return {"actions": actions + ["compressed"], "alert": alert}
-            alert["compress_group"] = "%s|%s|%d" % (system, rule, int(now))
             self._assurance_annotate(alert, tenant, now)  # 阶段 3 重保标记（动态探测）
             if self._storm_track(tenant, ts, system, now):  # 阶段 4 风暴
                 actions.append("storm_tick")
@@ -185,13 +188,14 @@ class AlertGovService:
 
     # ------------------------------------------------------------------ 静默
     def _silence_hit(self, tenant, system, level, now):
-        # 命中 enabled 静默规则：sys 精确或 *，level 匹配或 all，now 在时间窗内
+        # 双静默表合并判定：alertgov.silence_rules + engine silences（alert-console
+        # 创建，全局表无 tenant 列），任一命中即静默
         try:
             rows = self.repo._q(
                 "SELECT sys, level, start_ts, end_ts FROM silence_rules "
                 "WHERE tenant=? AND enabled=1", (tenant,))
         except Exception:
-            return False
+            rows = []
         for row in rows:
             pattern = str(row.get("sys") or "*")
             if pattern != "*" and pattern != system:
@@ -205,13 +209,46 @@ class AlertGovService:
                 continue
             if start <= now <= end:
                 return True
+        return self._engine_silence_hit(system, level, now)
+
+    def _engine_silence_hit(self, system, level, now):
+        # engine 静默表（silences）：scope_type=all/system 精确或通配 +
+        # level_filter 归一匹配 + now 在窗口内；表缺失时静默跳过（容错）
+        try:
+            rows = self.repo._q(
+                "SELECT scope_type, scope_value, level_filter, "
+                "start_ts, end_ts FROM silences")
+        except Exception:
+            return False
+        for row in rows:
+            scope = str(row.get("scope_type") or "all")
+            value = str(row.get("scope_value") or "")
+            if scope in ("", "all"):
+                if value not in ("", "*", system):
+                    continue
+            elif scope == "system":
+                if value not in ("", "*", system):
+                    continue
+            else:
+                continue  # dept 等范围无系统上下文，不参与本判定
+            want = str(row.get("level_filter") or "all")
+            if want not in ("all", "") and sev_norm(want) != level:
+                continue
+            try:
+                start, end = float(row.get("start_ts") or 0), float(row.get("end_ts") or 0)
+            except (TypeError, ValueError):
+                continue
+            if start <= now <= end:
+                return True
         return False
 
     # ------------------------------------------------------------------ 压缩
     def _compress_track(self, tenant, system, rule, ts, now):
-        # 同 (system, rule) 300 秒滑动窗口：首条记录时间戳并放行，False 表示压缩
+        # 同 (system, rule) 300 秒滑动窗口：首条创建窗口并生成组键，
+        # 窗口内后续条压缩并复用组长组键；返回 (是否放行, 压缩组键)
         key = (system, rule)
         bucket = self._compress.setdefault(tenant, {})
+        groups = self._compress_groups.setdefault(tenant, {})
         win = bucket.get(key)
         if win is None:
             win = bucket[key] = deque(maxlen=COMPRESS_MAXLEN)
@@ -221,9 +258,11 @@ class AlertGovService:
         if win:
             counts = self._compress_counts.setdefault(tenant, {})
             counts[key] = int(counts.get(key) or 0) + 1
-            return False
+            return False, groups.get(key) or ""
+        group = "%s|%s|%d" % (system, rule, int(now))
+        groups[key] = group
         win.append(float(ts))
-        return True
+        return True, group
 
     # ------------------------------------------------------------------ 重保
     def _assurance_annotate(self, alert, tenant, now):

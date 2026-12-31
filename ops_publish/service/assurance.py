@@ -14,6 +14,8 @@ import threading
 import time
 import uuid
 
+from service import common
+
 LEVELS = ("特级", "一级", "二级")
 SEVS = ("SEV1", "SEV2", "SEV3", "SEV4")
 
@@ -36,6 +38,8 @@ class AssuranceError(ValueError):
 
 
 def _j(value, default):
+    # R7：保留本地实现——_decode 的 report 解析传 default=None 依赖原样返回
+    # None（统一版会归一为 {}，把 API 的 report: null 变 {}，外部行为不等价）。
     if isinstance(value, str):
         try:
             return json.loads(value)
@@ -46,15 +50,10 @@ def _j(value, default):
     return value
 
 
-def _js(value):
-    return json.dumps(value, ensure_ascii=False, default=str)
-
-
-def _fmt_ts(ts):
-    try:
-        return time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(float(ts)))
-    except (TypeError, ValueError, OSError, OverflowError):
-        return str(ts)
+# R7：统一工具层——原本地 _js/_fmt_ts 实现收敛至 service.common
+# （_js 调用点单参等价；_fmt_ts 唯一调用点 :320 传 float，行为等价）。
+_js = common.jdumps
+_fmt_ts = common.fmt_ts
 
 
 def sev_boost(level, sev):

@@ -1,9 +1,11 @@
 # -*- coding: utf-8 -*-
 """R6 数据接入扩展单测：通道 / 令牌 / 限流 / 归一化 / Syslog / 统计 / 告警转发。"""
+import json
 import os
 import tempfile
 import unittest
 
+from service import alertgov as alertgov_mod
 from service.db import Repo
 from service.ingest_ext import IngestService, parse_syslog, sev_norm
 
@@ -23,17 +25,18 @@ class Clock:
 
 
 class FakeAlertGov:
-    """alertgov 动态探测 mock：记录调用，可选抛错验证吞异常。"""
+    """alertgov 动态探测 mock：记录调用，可选抛错 / 指定治理动作。"""
 
-    def __init__(self, fail=False):
+    def __init__(self, fail=False, actions=None):
         self.calls = []
         self.fail = fail
+        self.actions = list(actions or [])
 
     def process(self, tenant, alert):
         self.calls.append({"tenant": tenant, "alert": alert})
         if self.fail:
             raise RuntimeError("alertgov down")
-        return {"actions": [], "alert": alert}
+        return {"actions": list(self.actions), "alert": alert}
 
 
 class FakePlatform:
@@ -243,6 +246,14 @@ class NormalizeTests(IngestTestBase):
         self.assertEqual(sev_norm("SEV1"), "SEV1")
         self.assertEqual(sev_norm("unknown-sev"), "SEV4")
 
+    def test_sev_norm_authoritative_from_alertgov(self):
+        # R7：sev_norm 统一引用 alertgov 权威版（21 项），解除本地 16 项旧映射
+        self.assertIs(sev_norm, alertgov_mod.sev_norm)
+        self.assertEqual(sev_norm("fatal"), "SEV1")
+        self.assertEqual(sev_norm("error"), "SEV2")
+        self.assertEqual(sev_norm("warning"), "SEV3")
+        self.assertEqual(sev_norm("info"), "SEV4")
+
 
 class AlertGovForwardTests(IngestTestBase):
     def test_forwards_to_alertgov(self):
@@ -381,6 +392,55 @@ class ApiRouteTests(IngestTestBase):
         code, _ = self.svc.api_post(TENANT, "admin", "channel/test",
                                     {"id": "ghost"})
         self.assertEqual(code, 404)
+
+
+class AlertEventStoreTests(IngestTestBase):
+    """R7 落表修复：治理放行后 normalized 映射落 ext_alert_events。"""
+
+    def _stored(self):
+        return self.repo._q(
+            "SELECT * FROM ext_alert_events WHERE tenant=?", (TENANT,))
+
+    def test_ingest_stores_alert_event_row(self):
+        _, body = self.create_channel()
+        code, resp = self.svc.ingest(TENANT, "web-1", body["token"], [
+            {"system": "crm", "rule": "cpu_high", "level": "high",
+             "message": "CPU 使用率 95%"}])
+        self.assertEqual(code, 200)
+        self.assertEqual(resp["alerts_stored"], 1)
+        rows = self._stored()
+        self.assertEqual(len(rows), 1, "放行事件应落 ext_alert_events")
+        self.assertEqual(rows[0]["level_final"], "SEV2", "level 应映射 level_final")
+        self.assertEqual(rows[0]["level"], "严重")
+        self.assertEqual(rows[0]["system"], "crm")
+        self.assertEqual(rows[0]["source"], "web-1", "source 应为通道 key")
+        self.assertEqual(rows[0]["fingerprint"], "cpu_high")
+        labels = json.loads(rows[0]["labels"])
+        self.assertEqual(labels["origin"], "ingest")
+        self.assertEqual(labels["channel"], "web-1")
+
+    def test_ingest_silenced_skips_alert_event_store(self):
+        self.alertgov.actions = ["silenced"]
+        _, body = self.create_channel()
+        code, resp = self.svc.ingest(TENANT, "web-1", body["token"], [
+            {"system": "crm", "rule": "cpu_high", "level": "high"}])
+        self.assertEqual(code, 200)
+        self.assertEqual(resp["accepted"], 1)
+        self.assertEqual(resp["alerts_stored"], 0)
+        self.assertEqual(self._stored(), [], "静默事件不落 ext_alert_events")
+
+    def test_ingest_compressed_still_stores_with_group(self):
+        self.alertgov.actions = ["compressed"]
+        _, body = self.create_channel()
+        code, resp = self.svc.ingest(TENANT, "web-1", body["token"], [
+            {"system": "crm", "rule": "cpu_high", "level": "high"}])
+        self.assertEqual(code, 200)
+        self.assertEqual(resp["alerts_stored"], 1, "压缩条仍落表计数")
+        rows = self._stored()
+        self.assertEqual(len(rows), 1)
+        labels = json.loads(rows[0]["labels"])
+        self.assertEqual(labels["gov"], "compressed")
+        self.assertIn("compress_group", labels)
 
 
 if __name__ == "__main__":

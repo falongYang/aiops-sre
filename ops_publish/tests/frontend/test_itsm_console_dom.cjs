@@ -169,7 +169,8 @@ async function main() {
     return json({ ok: true });
   };
 
-  ["ds-tokens.js", "form-engine.js", "icons.js", "confirm-modal.js", "itsm-console.js"]
+  /* R7-C：itsm-console.js 的 esc/http/toast 收敛到 OpsKit，加载序列须先 eval ops-kit.js */
+  ["ds-tokens.js", "ops-kit.js", "form-engine.js", "icons.js", "confirm-modal.js", "itsm-console.js"]
     .forEach((name) => w.eval(read(name)));
 
   const waitFor = async (fn, label, timeout) => {
@@ -185,10 +186,10 @@ async function main() {
   const ok = (cond, label) => { assert.ok(cond, label); passed++; };
 
   const html = read("itsm-console.html");
-  const scripts = ["ds-tokens.js", "form-engine.js", "icons.js", "confirm-modal.js", "itsm-console.js"]
+  const scripts = ["ds-tokens.js", "ops-kit.js", "form-engine.js", "icons.js", "confirm-modal.js", "itsm-console.js"]
     .map((s) => html.indexOf("/static/" + s));
   ok(scripts.every((n) => n > 0) && scripts.join(",") === scripts.slice().sort((a, b) => a - b).join(","),
-    "脚本按 ds-tokens → form-engine → icons → confirm-modal → itsm-console 顺序加载");
+    "脚本按 ds-tokens → ops-kit → form-engine → icons → confirm-modal → itsm-console 顺序加载");
 
   const tabs = [...doc.querySelectorAll("#itsmTabs [data-tab]")];
   ok(tabs.length === 4 && tabs.map((b) => b.dataset.tab).join(",") === "tickets,board,queues,stats",

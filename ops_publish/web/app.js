@@ -42,11 +42,11 @@ function overviewIcon(label, module){
 }
 
 // R3.2：emoji → DS.icon 映射（后端菜单/命令面板图标 SVG 化；未映射时转义回退原字符）
-// 键与 service/iam.py MENU 15 个 icon emoji 一一对应（变体选择符 U+FE0F 已剥离）
+// 键与 service/iam.py MENU 的 icon emoji 一一对应（变体选择符 U+FE0F 已剥离）
 const EMOJI2ICON = {
   "🏠":"home","💚":"heart","⏱":"clock","🔔":"bell","📜":"scroll","📈":"trending-up",
   "🗂":"archive","📺":"monitor","🛡":"shield","📊":"chart","🛰":"satellite","⚙":"settings",
-  "📖":"book","❓":"help-circle","🔧":"wrench"
+  "📖":"book","❓":"help-circle","🔧":"wrench","📡":"satellite"
 };
 function menuIcon(ico, size){
   if(ico == null || ico === "") return "";
@@ -1015,6 +1015,7 @@ async function renderView(module, sub, params){
     if(v.cat) q3.set("cat", v.cat);
     if(module==="sys") q3.set("solo", "系统");
     if(module==="task") q3.set("solo", "任务");
+    if(module==="telecom") q3.set("solo", "电信增强");
     viewEl.innerHTML=`<iframe class="screen-wrap" src="/ops-console?${q3.toString()}" frameborder="0"></iframe>`;
     return;
   }
