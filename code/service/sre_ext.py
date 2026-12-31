@@ -14,6 +14,7 @@ import time
 from datetime import datetime, timezone
 from urllib.parse import quote
 
+from service import common
 from service.sre_catalog import CatalogError
 
 IMPACTS = ("low", "medium", "high", "critical")
@@ -94,15 +95,9 @@ def _parse_ts(value):
         return None
 
 
-def _json_load(value, default):
-    if isinstance(value, (dict, list)):
-        return value
-    if isinstance(value, str) and value.strip():
-        try:
-            return json.loads(value)
-        except (TypeError, ValueError):
-            return default
-    return default
+# R7：统一工具层——原本地 _json_load 实现收敛至 service.common
+# （两处调用点均显式传非 None default，输入域为 DB TEXT 的 str/None，行为等价）。
+_json_load = common.jload
 
 
 def _identifier(value, field="标识"):

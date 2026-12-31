@@ -17,6 +17,7 @@ const html = fs.readFileSync(path.join(root, "web/telecom-console.html"), "utf8"
 const inlineScript = html.match(/<script>([\s\S]*?)<\/script>/)[1];
 const tokens = fs.readFileSync(path.join(root, "web/ds-tokens.js"), "utf8");
 const icons = fs.readFileSync(path.join(root, "web/icons.js"), "utf8");
+const formEngine = fs.readFileSync(path.join(root, "web/form-engine.js"), "utf8");
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms || 10));
 
 /* ---------------------------------------------------------------- fixtures */
@@ -157,7 +158,6 @@ function makeWindow(search) {
     virtualConsole
   });
   const w = dom.window;
-  w.prompt = () => "已整改：联系安全组补齐哈希链";
 
   w.fetch = async (url, options) => {
     const parsed = new URL(String(url), w.location.href);
@@ -259,6 +259,7 @@ function makeWindow(search) {
 
   w.eval(tokens);
   w.eval(icons);
+  w.eval(formEngine);
   w.eval(inlineScript);
   return { dom, w, d: w.document, errors, calls };
 }
@@ -328,14 +329,16 @@ async function main() {
     );
     d.getElementById("tcModalX").click();
 
-    /* 5. 新建重保：POST /api/ext/assurance/plan，中文等级 / epoch 时间戳 / 系统多选 */
-    d.getElementById("tcPlanName").value = "中秋重保";
-    d.getElementById("tcPlanLevel").value = "一级";
-    d.getElementById("tcPlanStart").value = "2026-09-24T00:00";
-    d.getElementById("tcPlanEnd").value = "2026-09-28T00:00";
-    d.getElementById("tcPlanOwner").value = "赵六";
-    d.getElementById("tcPlanSystems").value = "boss, crm";
+    /* 5. 新建重保（R7 D 批 FormEngine 弹窗）：POST /api/ext/assurance/plan，中文等级 / epoch 时间戳 / 系统多选 */
     d.querySelector('[data-act="plan-create"]').click();
+    await waitFor(() => !d.getElementById("tcModalMask").hidden, "plan create modal open");
+    d.getElementById("fe_name").value = "中秋重保";
+    d.getElementById("fe_level").value = "一级";
+    d.getElementById("fe_start_ts").value = "2026-09-24T00:00";
+    d.getElementById("fe_end_ts").value = "2026-09-28T00:00";
+    d.getElementById("fe_owner").value = "赵六";
+    d.getElementById("fe_systems").value = "boss, crm";
+    d.querySelector('[data-act="plan-save"]').click();
     await waitFor(() => d.querySelectorAll("[data-plan-card]").length === 4, "plan created render");
     const createCall = calls.find((c) => c.path === "/api/ext/assurance/plan" && c.method === "POST");
     assert.ok(
@@ -393,13 +396,15 @@ async function main() {
     const rcaCall = calls.find((c) => c.path === "/api/ext/alertgov/rca/confirm");
     assert.ok(rcaCall && json(rcaCall).id === 1, "确认根因应 POST /api/ext/alertgov/rca/confirm 携带 id");
 
-    /* 10. 静默规则：新建（POST silence，系统/级别/epoch 时间窗）+ 停用按钮 */
-    d.getElementById("tcSilSys").value = "crm";
-    d.getElementById("tcSilLevel").value = "SEV1";
-    d.getElementById("tcSilStart").value = "2026-12-31T00:00";
-    d.getElementById("tcSilEnd").value = "2027-01-01T00:00";
-    d.getElementById("tcSilReason").value = "跨年窗口静默";
+    /* 10. 静默规则（R7 D 批 FormEngine 弹窗）：新建（POST silence，系统/级别/epoch 时间窗）+ 停用按钮 */
     d.querySelector('[data-act="silence-create"]').click();
+    await waitFor(() => !d.getElementById("tcModalMask").hidden, "silence create modal open");
+    d.getElementById("fe_sys").value = "crm";
+    d.getElementById("fe_level").value = "SEV1";
+    d.getElementById("fe_start_ts").value = "2026-12-31T00:00";
+    d.getElementById("fe_end_ts").value = "2027-01-01T00:00";
+    d.getElementById("fe_reason").value = "跨年窗口静默";
+    d.querySelector('[data-act="silence-save"]').click();
     await waitFor(() => d.querySelectorAll('[data-act="silence-disable"]').length === 2, "silence created");
     const silCall = calls.find((c) => c.path === "/api/ext/alertgov/silence" && c.method === "POST");
     assert.ok(
@@ -494,15 +499,18 @@ async function main() {
       "脱敏演示应调 GET /api/ext/security/mask-text 并展示 138****5678"
     );
 
-    /* 18. 备注留痕：prompt → POST checklist/note 携带 item_id 与 note */
+    /* 18. 备注留痕（R7 D 批 FormEngine 弹窗替代 prompt）：POST checklist/note 携带 item_id 与 note */
     d.querySelector('[data-act="cl-note"]').click();
+    await waitFor(() => !d.getElementById("tcModalMask").hidden, "note modal open");
+    d.getElementById("fe_note").value = "已整改：联系安全组补齐哈希链";
+    d.querySelector('[data-act="note-save"]').click();
     await waitFor(() => calls.some((c) => c.path === "/api/ext/security/checklist/note"), "note call");
     const noteCall = calls.find((c) => c.path === "/api/ext/security/checklist/note");
     assert.ok(
       noteCall &&
       json(noteCall).item_id === "sec-01" &&
       json(noteCall).note === "已整改：联系安全组补齐哈希链",
-      "备注按钮应 POST /api/ext/security/checklist/note 携带 item_id 与备注内容"
+      "备注弹窗应 POST /api/ext/security/checklist/note 携带 item_id 与备注内容"
     );
 
     /* 19. API 契约路径（≥8）：assurance / alertgov / ingest / security */
@@ -523,16 +531,51 @@ async function main() {
       "内嵌 JS 应包含全部 10 个 API 契约路径（assurance/alertgov/ingest/security）"
     );
 
-    /* 20. 零第三方依赖：仅 ds-tokens.js / icons.js 本地脚本 */
+    /* 20. 零第三方依赖：仅本地脚本（R7 D 批白名单 + ops-kit.js / form-engine.js），禁止 CDN */
     const srcScripts = Array.from(html.matchAll(/<script src="([^"]+)"/g), (m) => m[1]);
     assert.ok(
-      srcScripts.length === 2 &&
-      srcScripts.every((s) => /ds-tokens\.js$/.test(s) || /icons\.js$/.test(s)) &&
+      srcScripts.length === 4 &&
+      srcScripts.every((s) => /ds-tokens\.js$/.test(s) || /icons\.js$/.test(s) ||
+        /ops-kit\.js$/.test(s) || /form-engine\.js$/.test(s)) &&
       !/cdn\.|echarts|jquery/i.test(html),
-      "仅允许 ds-tokens.js / icons.js 本地脚本，禁止 CDN / ECharts / jQuery 第三方依赖"
+      "仅允许 ds-tokens.js / icons.js / ops-kit.js / form-engine.js 本地脚本，禁止 CDN / ECharts / jQuery 第三方依赖"
     );
 
-    /* 21. ?sec=ingest 深链直达 */
+    /* 21. R7 D 批：form-engine.js / ops-kit.js 引入且在主逻辑之前 */
+    const mainPos = html.indexOf("telecom-console 主逻辑");
+    assert.ok(
+      html.includes('src="/static/form-engine.js"') &&
+      html.includes('src="/static/ops-kit.js"') &&
+      html.indexOf('src="/static/form-engine.js"') < mainPos &&
+      html.indexOf('src="/static/ops-kit.js"') < mainPos,
+      "应在主逻辑前引入 ops-kit.js + form-engine.js"
+    );
+
+    /* 22. R7 D 批：FormEngine.render 调用（新建重保/静默/通道/备注四表单 schema 化） */
+    assert.ok(
+      inlineScript.includes("FormEngine.render") &&
+      inlineScript.includes('data-act="plan-save"') &&
+      inlineScript.includes('data-act="silence-save"') &&
+      inlineScript.includes('data-act="ch-save"') &&
+      inlineScript.includes('data-act="note-save"'),
+      "新建重保/静默/通道/备注四表单应经 FormEngine.render schema 化并保留原保存路径"
+    );
+
+    /* 23. R7 D 批：deprecated 横幅不在本页（dashboard-view 专属弃用标记） */
+    assert.ok(
+      !html.includes("dv-deprecated") && !html.includes("该预览页已由大屏展示端取代"),
+      "telecom-console 不应出现 dashboard-view 的 deprecated 横幅"
+    );
+
+    /* 24. R7 D 批：OpsKit 优先双保险别名存在（本地实现兜底，不硬依赖 C 批时序） */
+    assert.ok(
+      inlineScript.includes("esc = (global.OpsKit && global.OpsKit.esc) || esc;") &&
+      /const opsHttp = global\.OpsKit && global\.OpsKit\.http;/.test(inlineScript) &&
+      /const opsToast = global\.OpsKit && global\.OpsKit\.toast;/.test(inlineScript),
+      "esc/http/toast 应写 OpsKit 优先双保险别名（本地实现保留兜底）"
+    );
+
+    /* 25. ?sec=ingest 深链直达 */
     second = makeWindow("?sec=ingest");
     await waitFor(
       () => second.d.getElementById("sec-ingest").hidden === false &&
@@ -547,7 +590,7 @@ async function main() {
       "?sec=ingest 应直达数据接入分区且双窗口零脚本错误"
     );
 
-    console.log("PASS: 22 assertions (4 tabs, plan badges/detail/close, gov KPI/storm/RCA/silence, channel token/test/rotate, security mask/policy/checklist/note, 10 API paths, no 3rd-party, deep link)");
+    console.log("PASS: 26 assertions (4 tabs, plan badges/detail/close, gov KPI/storm/RCA/silence, channel token/test/rotate, security mask/policy/checklist/note, 10 API paths, no 3rd-party, deep link, R7-D FormEngine modal + OpsKit alias)");
   } finally {
     if (second) second.dom.window.close();
     dom.window.close();
@@ -557,4 +600,8 @@ async function main() {
 main().catch((error) => {
   console.error(error);
   process.exitCode = 1;
+}).finally(() => {
+  // jsdom 解析 <link rel="stylesheet"> 时会对 .invalid 域名发起内部请求，
+  // DNS 挂起导致进程不退出（断言已全部完成）；显式退出避免悬挂。
+  process.exit(process.exitCode || 0);
 });

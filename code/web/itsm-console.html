@@ -62,9 +62,11 @@
   </div>
 </div>
 
-<div id="toast" role="status" aria-live="polite"></div>
+<!-- R7-C：本地 #toast 专有 DOM 已删除，统一走 OpsKit.toast 自建单 DOM（ops-kit.js） -->
 
 <script src="/static/ds-tokens.js"></script>
+<!-- R7-C：前端工具层单源（esc/http/toast/fmtTime/$/$$/debounce），须在 itsm-console 之前 -->
+<script src="/static/ops-kit.js"></script>
 <script src="/static/form-engine.js"></script>
 <script src="/static/icons.js"></script>
 <script src="/static/confirm-modal.js"></script>

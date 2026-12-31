@@ -14,6 +14,7 @@ const script = fs.readFileSync(path.join(root, "web/sre-console.js"), "utf8");
 const tokens = fs.readFileSync(path.join(root, "web/ds-tokens.js"), "utf8");
 const icons = fs.readFileSync(path.join(root, "web/icons.js"), "utf8");
 const confirmJs = fs.readFileSync(path.join(root, "web/confirm-modal.js"), "utf8");
+const formEngine = fs.readFileSync(path.join(root, "web/form-engine.js"), "utf8");
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms || 10));
 
 const IMPACTS = ["low", "medium", "high", "critical"];
@@ -200,6 +201,7 @@ function makeWindow(search) {
   const responses = {
     "/api/ext/sre/severity/matrix": matrixFixture(),
     "/api/ext/sre/escalation/policies": POLICIES,
+    "/api/ext/sre/escalation/policy": POLICIES,
     "/api/ext/sre/escalation/preview": PREVIEW,
     "/api/ext/sre/catalog/overview": CATALOG,
     "/api/ext/sre/slo/cards": SLO,
@@ -219,6 +221,7 @@ function makeWindow(search) {
   w.eval(tokens);
   w.eval(icons);
   w.eval(confirmJs);
+  w.eval(formEngine);
   w.eval(script);
   return { dom, w, d: w.document, errors, calls };
 }
@@ -291,6 +294,56 @@ async function main() {
     assert.equal(d.querySelectorAll('.sre-timeline [data-testid="preview-step"]').length, 3, "预览时间轴应渲染 3 个步骤");
     d.getElementById("sreModalX").click();
 
+    /* 7a. R7 D 批：sre-console.html 应在 sre-console.js 前引入 ops-kit.js + form-engine.js */
+    const consolePos = html.indexOf('src="/static/sre-console.js"');
+    assert.ok(
+      html.includes('src="/static/form-engine.js"') &&
+      html.includes('src="/static/ops-kit.js"') &&
+      html.indexOf('src="/static/form-engine.js"') < consolePos &&
+      html.indexOf('src="/static/ops-kit.js"') < consolePos,
+      "sre-console.html 应在 sre-console.js 前引入 ops-kit.js + form-engine.js"
+    );
+
+    /* 7b. R7 D 批：policy 表单弹窗由 openModal(body 函数) 走 FormEngine.render 渲染 */
+    d.querySelector('[data-act="new-policy"]').click();
+    await waitFor(() => !d.getElementById("sreModalMask").hidden, "policy modal open");
+    const feModalBody = d.getElementById("sreModalBody");
+    assert.ok(
+      feModalBody.querySelector(".fe-grid") &&
+      d.getElementById("fe_name") && d.getElementById("fe_service_code") &&
+      d.getElementById("fe_ack_timeout_min") && d.getElementById("fe_repeat_min") &&
+      d.getElementById("fe_enabled") && d.getElementById("sreSteps") &&
+      d.querySelectorAll("#sreSteps [data-step-row]").length === 1,
+      "policy 弹窗应由 FormEngine.render 渲染 schema（name/service_code/ack_timeout_min/repeat_min/enabled + 默认 1 步骤行）"
+    );
+
+    /* 7c. R7 D 批：FormEngine required 校验——空策略名标红且不发请求 */
+    d.querySelector('[data-act="save-policy"]').click();
+    assert.ok(
+      feModalBody.querySelector('.fe-fld[data-key="name"]').classList.contains("fe-bad") &&
+      !calls.some((call) => call.path === "/api/ext/sre/escalation/policy" && call.method === "POST"),
+      "空策略名应被 FormEngine required 校验拦截（fe-bad 且不发请求）"
+    );
+
+    /* 7d. R7 D 批：保存路径不变——填名保存 → 确认 → POST /api/ext/sre/escalation/policy */
+    d.getElementById("fe_name").value = "FE 收敛策略";
+    d.querySelector('[data-act="save-policy"]').click();
+    await waitFor(() => d.querySelector(".cx-mask"), "save policy confirm modal");
+    d.querySelector('.cx-mask [data-r="1"]').click();
+    await waitFor(
+      () => calls.some((call) => call.path === "/api/ext/sre/escalation/policy" && call.method === "POST"),
+      "save policy call"
+    );
+    const savedCall = calls.find((call) => call.path === "/api/ext/sre/escalation/policy" && call.method === "POST");
+    const savedBody = savedCall && JSON.parse(savedCall.body);
+    assert.ok(
+      savedBody && savedBody.name === "FE 收敛策略" &&
+      Array.isArray(savedBody.steps) && savedBody.steps.length === 1 &&
+      savedBody.ack_timeout_min === 15 && savedBody.repeat_min === 30 &&
+      savedBody.enabled === true,
+      "保存路径应保持 POST /api/ext/sre/escalation/policy 且 body 字段语义不变"
+    );
+
     /* 8. 服务目录卡片 + CMDB 跳转 */
     tab(d, "catalog").click();
     await waitFor(() => d.querySelectorAll(".sre-cat-card").length === 2, "catalog");
@@ -321,6 +374,20 @@ async function main() {
       "复盘模板应展示 2 个模板与 4 个章节"
     );
 
+    /* 10b. R7 D 批：postmortem 表单弹窗 FormEngine schema 化（schema 字段存在） */
+    d.querySelector('[data-act="new-postmortem"]').click();
+    await waitFor(() => !d.getElementById("sreModalMask").hidden, "postmortem modal open");
+    assert.ok(
+      d.getElementById("fe_ticket") && d.getElementById("fe_incident") &&
+      d.getElementById("fe_template") && d.getElementById("fe_service") &&
+      d.getElementById("fe_impact") && d.getElementById("fe_root_cause") &&
+      d.getElementById("fe_recovery") && d.getElementById("fe_improvement") &&
+      d.getElementById("srePmErr") &&
+      script.includes("/api/ext/sre/postmortem/from_ticket"),
+      "postmortem 弹窗 schema 应含 ticket/incident/template/service + impact/root_cause/recovery/improvement，保存路径 /api/ext/sre/postmortem/from_ticket 不变"
+    );
+    d.getElementById("sreModalX").click();
+
     /* 11. 主题桥：ops:theme 切换暗色与品牌 */
     w.dispatchEvent(new w.MessageEvent("message", {
       data: { type: "ops:theme", theme: "dark", brand: "#2563EB" }
@@ -348,7 +415,7 @@ async function main() {
       "?sec=slo 应直达 SLO 分区且保持零脚本错误"
     );
 
-    console.log("PASS: 12 assertions (5 sections, 16 cells, preview timeline, classify dedupe, theme bridge, deep link)");
+    console.log("PASS: 17 assertions (5 sections, 16 cells, preview timeline, classify dedupe, theme bridge, deep link, R7-D FormEngine modal/schema/save-path)");
   } finally {
     if (second) second.dom.window.close();
     dom.window.close();

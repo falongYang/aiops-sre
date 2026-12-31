@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>电信增强工作台 · 智能运维监控平台</title>
+<link rel="stylesheet" href="/static/design-tokens.css">
+
 <style>
 /* ==========================================================================
  * telecom-console.html —— R6 电信增强工作台（单文件：内嵌 CSS + JS）
@@ -293,10 +295,22 @@ table.tc-tb{width:100%;border-collapse:collapse;font-size:12px}
 .tc-modal-body{padding:14px 16px;overflow:auto;line-height:1.7}
 .tc-modal-foot{display:flex;justify-content:flex-end;gap:8px;padding:11px 16px;
   border-top:1px solid var(--ds-line);background:var(--ds-surface-2)}
-.tc-modal-sec{margin:16px 0 8px;font-size:13px;color:var(--ds-ink);font-weight:700;
-  border-left:3px solid var(--ds-brand);padding-left:8px}
-.tc-modal-sec:first-child{margin-top:0}
-</style>
+ .tc-modal-sec{margin:16px 0 8px;font-size:13px;color:var(--ds-ink);font-weight:700;
+   border-left:3px solid var(--ds-brand);padding-left:8px}
+ .tc-modal-sec:first-child{margin-top:0}
+
+/* ---------- R7 D 批：FormEngine（fe-*）表单在暗色主题下的令牌适配 ---------- */
+html[data-theme="dark"] .tc-modal .fe-desc,
+html[data-theme="dark"] .tc-modal .fe-help,
+html[data-theme="dark"] .tc-modal .fe-err{color:var(--ds-muted)}
+html[data-theme="dark"] .tc-modal .fe-fld input,
+html[data-theme="dark"] .tc-modal .fe-fld select,
+html[data-theme="dark"] .tc-modal .fe-fld textarea{background:var(--ds-surface-2);
+   color:var(--ds-ink);border-color:var(--ds-line)}
+html[data-theme="dark"] .tc-modal .fe-fld input:focus,
+html[data-theme="dark"] .tc-modal .fe-fld select:focus,
+html[data-theme="dark"] .tc-modal .fe-fld textarea:focus{border-color:var(--ds-brand)}
+ </style>
 </head>
 <body>
 <div class="tc-wrap">
@@ -350,6 +364,9 @@ table.tc-tb{width:100%;border-collapse:collapse;font-size:12px}
 
 <script src="/static/ds-tokens.js"></script>
 <script src="/static/icons.js"></script>
+<!-- R7 D 批：ops-kit.js（C 批产出，缺失时 404 不阻塞）+ form-engine.js 表单引擎，均在主逻辑之前 -->
+<script src="/static/ops-kit.js"></script>
+<script src="/static/form-engine.js"></script>
 <script>
 /* ==========================================================================
  * telecom-console 主逻辑（原生 JS，模板字符串渲染 + 事件委托，零第三方）
@@ -381,6 +398,12 @@ table.tc-tb{width:100%;border-collapse:collapse;font-size:12px}
       { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]
     ));
   }
+  /* R7 C/D 批 OpsKit 收敛（双保险）：ops-kit.js 已加载时优先复用 esc/http/toast/fmtTime
+   * 单实现；C 批未产出时本地实现兜底，不硬依赖 C 批时序。
+   * fmtTs 与 C 批 OpsKit.fmtTime 契约一致（秒/毫秒/ISO/相对输入 → 绝对时间
+   * "MM-DD HH:MM"，时间格式收敛为全站单源口径）；fmtDay 无 OpsKit 对应物，保留本地 */
+  esc = (global.OpsKit && global.OpsKit.esc) || esc;
+  fmtTs = (global.OpsKit && global.OpsKit.fmtTime) || fmtTs;
   function hit(event, selector) {
     const target = event && event.target;
     return target && target.closest ? target.closest(selector) : null;
@@ -459,7 +482,7 @@ table.tc-tb{width:100%;border-collapse:collapse;font-size:12px}
     return !(value === false || value === 0 || value === "0");
   }
 
-  function toast(message, bad) {
+  function localToast(message, bad) {
     const el = $("tcToast");
     if (!el) return;
     el.textContent = String(message == null ? "" : message);
@@ -468,6 +491,16 @@ table.tc-tb{width:100%;border-collapse:collapse;font-size:12px}
     if (toastTimer) clearTimeout(toastTimer);
     toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
   }
+
+  /* R7 C/D 批 toast 单 DOM 收敛（双保险）：OpsKit.toast 存在时委托（message/bad
+   * 语义保持，提示 DOM 由 OpsKit 单例管理）；未加载或委托异常时回退本地 tcToast */
+  const opsToast = global.OpsKit && global.OpsKit.toast;
+  const toast = typeof opsToast === "function"
+    ? (message, bad) => {
+        try { opsToast(message, !!bad); }
+        catch (e) { localToast(message, bad); }
+      }
+    : localToast;
 
   function withBusy(key, button, work) {
     if (S.busy[key]) return Promise.resolve();
@@ -499,6 +532,24 @@ table.tc-tb{width:100%;border-collapse:collapse;font-size:12px}
         return data;
       })
     );
+  }
+
+  /* R7 C/D 批 OpsKit.http 双保险：ops-kit.js 已加载时优先复用统一封装。
+   * C 批契约核对（ops-kit.js:19-47）：非 2xx 默认自动 toast，opts.silent=true 关闭——
+   * 本页错误契约为「静默 throw，由调用方 catch 后自行提示」，故显式传 silent:true 避免双重 toast；
+   * 本页独有的 `data.ok === false`（200 但业务失败）语义在包装层补齐，保存路径不变；
+   * C 批未产出时走本地实现兜底，不硬依赖 C 批时序 */
+  const opsHttp = global.OpsKit && global.OpsKit.http;
+  if (typeof opsHttp === "function") {
+    http = function (path, opts) {
+      return opsHttp(path, Object.assign({ silent: true }, opts || {}))
+        .then(function (data) {
+          if (data && data.ok === false) {
+            throw new Error((data.error || data.message) || "HTTP 200 ok:false");
+          }
+          return data;
+        });
+    };
   }
 
   /* ------------------------------------------------------------ 分区切换 */
@@ -608,40 +659,49 @@ table.tc-tb{width:100%;border-collapse:collapse;font-size:12px}
       "</div>" +
       '<div class="tc-panel"><h2>' + ico("plus") + " 新建重保</h2>" +
       '<p class="hint">时间窗内自动升档标记告警；关闭后生成战报（窗口内告警分布、MTTA / MTTR、vs 前 7 天基线）。</p>' +
-      '<div class="tc-form-grid">' +
-      '<label class="tc-fld">名称<input class="tc-in" id="tcPlanName" maxlength="120" placeholder="如：国庆重保"></label>' +
-      '<label class="tc-fld">等级<select class="tc-sel" id="tcPlanLevel">' +
-      '<option value="特级">特级（SEV 全量升 1 档）</option>' +
-      '<option value="一级">一级（SEV2 → SEV1）</option>' +
-      '<option value="二级">二级（仅标记）</option></select></label>' +
-      '<label class="tc-fld">开始时间<input class="tc-in" id="tcPlanStart" type="datetime-local"></label>' +
-      '<label class="tc-fld">结束时间<input class="tc-in" id="tcPlanEnd" type="datetime-local"></label>' +
-      '<label class="tc-fld">负责人<input class="tc-in" id="tcPlanOwner" maxlength="60" placeholder="如：张三"></label>' +
-      '<label class="tc-fld">覆盖系统（逗号分隔）<input class="tc-in" id="tcPlanSystems" maxlength="240" placeholder="boss, crm, checkout"></label>' +
-      "</div>" +
-      '<div class="tc-form-foot"><button type="button" class="tc-btn pri" data-act="plan-create">创建重保</button></div>' +
+      '<div class="tc-form-foot"><button type="button" class="tc-btn pri" data-act="plan-create">' +
+      ico("plus") + " 新建重保</button></div>" +
       "</div>";
     renderHead(S.plans.length + " 个重保计划");
   }
 
-  function createPlan(button) {
-    const name = String(($("tcPlanName") || {}).value || "").trim();
-    const start = String(($("tcPlanStart") || {}).value || "").trim();
-    const end = String(($("tcPlanEnd") || {}).value || "").trim();
-    if (!name) { toast("请填写重保名称", true); return; }
-    if (!start || !end) { toast("请填写完整的重保时间窗", true); return; }
+  /* R7 D 批 FormEngine 收敛：新建重保表单 schema 化（弹窗渲染，itsm 已示范路线），
+   * 保存路径 POST /api/ext/assurance/plan 与字段语义不变（中文等级 / epoch 时间窗 / 系统多选） */
+  function openPlanCreate() {
+    openModal("新建重保", host => FormEngine.render(host, {
+      desc: "时间窗内自动升档标记告警；关闭后生成战报（窗口内告警分布、MTTA / MTTR、vs 前 7 天基线）。",
+      fields: [
+        { key: "name", label: "名称", required: true, full: true, maxlen: 120, placeholder: "如：国庆重保" },
+        { key: "level", label: "等级", type: "select", options: [
+          ["特级", "特级（SEV 全量升 1 档）"],
+          ["一级", "一级（SEV2 → SEV1）"],
+          ["二级", "二级（仅标记）"]
+        ], default: "二级", required: true, full: true },
+        { key: "start_ts", label: "开始时间", type: "datetime", required: true },
+        { key: "end_ts", label: "结束时间", type: "datetime", required: true },
+        { key: "owner", label: "负责人", maxlen: 60, placeholder: "如：张三" },
+        { key: "systems", label: "覆盖系统（逗号分隔）", type: "tags", full: true, placeholder: "boss, crm, checkout" }
+      ]
+    }, { values: { level: "二级" } }),
+      '<button type="button" class="tc-btn" data-act="modal-close">取消</button>' +
+      '<button type="button" class="tc-btn pri" data-act="plan-save">创建重保</button>');
+  }
+
+  function savePlan(button) {
+    const v = modalValues();
+    if (!v) return;
     const body = {
-      name: name,
-      level: String(($("tcPlanLevel") || {}).value || "二级"),
-      start_ts: toEpoch(start),
-      end_ts: toEpoch(end),
-      owner: String(($("tcPlanOwner") || {}).value || "").trim(),
-      systems: String(($("tcPlanSystems") || {}).value || "")
+      name: String(v.name || "").trim(),
+      level: String(v.level || "二级"),
+      start_ts: toEpoch(v.start_ts),
+      end_ts: toEpoch(v.end_ts),
+      owner: String(v.owner || "").trim(),
+      systems: Array.isArray(v.systems) ? v.systems : String(v.systems || "")
         .split(/[,，]/).map(s => s.trim()).filter(Boolean)
     };
     return withBusy("plan-create", button, () =>
       http("/api/ext/assurance/plan", { method: "POST", body: body })
-        .then(() => { toast("重保计划已创建"); loadAssurance(true); })
+        .then(() => { closeModal(); toast("重保计划已创建"); loadAssurance(true); })
         .catch(err => toast("创建失败：" + err.message, true)));
   }
 
@@ -921,17 +981,8 @@ table.tc-tb{width:100%;border-collapse:collapse;font-size:12px}
       "<th>系统</th><th>级别</th><th>时间窗</th><th>原因</th><th>状态</th><th>操作</th>" +
       "</tr></thead><tbody>" + silRows + "</tbody></table></div>" +
       '<h3>新建静默</h3>' +
-      '<div class="tc-form-grid">' +
-      '<label class="tc-fld">系统<input class="tc-in" id="tcSilSys" maxlength="60" placeholder="如 boss"></label>' +
-      '<label class="tc-fld">级别<select class="tc-sel" id="tcSilLevel">' +
-      '<option value="all">all（全部级别）</option><option value="SEV1">SEV1</option>' +
-      '<option value="SEV2">SEV2</option><option value="SEV3">SEV3</option>' +
-      '<option value="SEV4">SEV4</option></select></label>' +
-      '<label class="tc-fld">开始时间<input class="tc-in" id="tcSilStart" type="datetime-local"></label>' +
-      '<label class="tc-fld">结束时间<input class="tc-in" id="tcSilEnd" type="datetime-local"></label>' +
-      '<label class="tc-fld">原因<input class="tc-in" id="tcSilReason" maxlength="120" placeholder="如：变更窗口静默"></label>' +
-      "</div>" +
-      '<div class="tc-form-foot"><button type="button" class="tc-btn pri" data-act="silence-create">创建静默</button></div>' +
+      '<p class="hint">R7 D 批：表单弹窗化（FormEngine schema）；系统 / 级别 / epoch 时间窗 / 原因字段语义不变。</p>' +
+      '<div class="tc-form-foot"><button type="button" class="tc-btn pri" data-act="silence-create">新建静默</button></div>' +
       "</div>";
     renderHead("近 " + num(S.gov.days, 7) + " 天接收 " + fmtNum(t.received, 0) + " 条");
   }
@@ -950,22 +1001,39 @@ table.tc-tb{width:100%;border-collapse:collapse;font-size:12px}
         .catch(err => toast("操作失败：" + err.message, true)));
   }
 
-  function silenceCreate(button) {
-    const sys = String(($("tcSilSys") || {}).value || "").trim();
-    const start = String(($("tcSilStart") || {}).value || "").trim();
-    const end = String(($("tcSilEnd") || {}).value || "").trim();
-    if (!sys) { toast("请填写静默系统", true); return; }
-    if (!start || !end) { toast("请填写完整的静默时间窗", true); return; }
+  /* R7 D 批 FormEngine 收敛：新建静默表单 schema 化（弹窗渲染），
+   * 保存路径 POST /api/ext/alertgov/silence 与字段语义不变 */
+  function openSilenceCreate() {
+    openModal("新建静默", host => FormEngine.render(host, {
+      desc: "静默规则在治理管道最前置：命中系统的对应级别告警将被丢弃（不落表、不通知）。",
+      fields: [
+        { key: "sys", label: "系统", required: true, maxlen: 60, placeholder: "如 boss" },
+        { key: "level", label: "级别", type: "select", options: [
+          ["all", "all（全部级别）"], ["SEV1", "SEV1"], ["SEV2", "SEV2"],
+          ["SEV3", "SEV3"], ["SEV4", "SEV4"]
+        ], default: "all" },
+        { key: "start_ts", label: "开始时间", type: "datetime", required: true },
+        { key: "end_ts", label: "结束时间", type: "datetime", required: true },
+        { key: "reason", label: "原因", full: true, maxlen: 120, placeholder: "如：变更窗口静默" }
+      ]
+    }, { values: { level: "all" } }),
+      '<button type="button" class="tc-btn" data-act="modal-close">取消</button>' +
+      '<button type="button" class="tc-btn pri" data-act="silence-save">创建静默</button>');
+  }
+
+  function saveSilence(button) {
+    const v = modalValues();
+    if (!v) return;
     const body = {
-      sys: sys,
-      level: String(($("tcSilLevel") || {}).value || "all"),
-      start_ts: toEpoch(start),
-      end_ts: toEpoch(end),
-      reason: String(($("tcSilReason") || {}).value || "").trim()
+      sys: String(v.sys || "").trim(),
+      level: String(v.level || "all"),
+      start_ts: toEpoch(v.start_ts),
+      end_ts: toEpoch(v.end_ts),
+      reason: String(v.reason || "").trim()
     };
     return withBusy("silence-create", button, () =>
       http("/api/ext/alertgov/silence", { method: "POST", body: body })
-        .then(() => { toast("静默规则已创建"); loadGov(true); })
+        .then(() => { closeModal(); toast("静默规则已创建"); loadGov(true); })
         .catch(err => toast("创建失败：" + err.message, true)));
   }
 
@@ -1056,18 +1124,9 @@ table.tc-tb{width:100%;border-collapse:collapse;font-size:12px}
       (cards ? '<div class="tc-card-grid">' + cards + "</div>"
         : '<div class="tc-empty sm">暂无接入通道，可在下方新建。</div>') + "</div>" +
       '<div class="tc-panel"><h2>' + ico("wrench") + " 新建通道</h2>" +
-      '<p class="hint">创建后令牌仅完整展示一次，请立即复制保存；Webhook 推送地址见接口文档 /api/ext/ingest/channel。</p>' +
-      '<div class="tc-form-grid">' +
-      '<label class="tc-fld">通道 key<input class="tc-in" id="tcChKey" maxlength="60" placeholder="如 nm-north"></label>' +
-      '<label class="tc-fld">名称<input class="tc-in" id="tcChName" maxlength="120" placeholder="如 网管北向"></label>' +
-      '<label class="tc-fld">协议<select class="tc-sel" id="tcChProto">' +
-      '<option value="webhook">webhook（HTTP 推送）</option>' +
-      '<option value="syslog">syslog（UDP 转发）</option>' +
-      '<option value="pull">pull（主动拉取）</option></select></label>' +
-      '<label class="tc-fld">限速（条/秒）<input class="tc-in" id="tcChRate" type="number" min="1" max="10000" value="50"></label>' +
-      '<label class="tc-fld">说明<input class="tc-in" id="tcChDesc" maxlength="240" placeholder="可选"></label>' +
-      "</div>" +
-      '<div class="tc-form-foot"><button type="button" class="tc-btn pri" data-act="ch-create">创建通道</button></div>' +
+      '<p class="hint">R7 D 批：表单弹窗化（FormEngine schema）；创建后令牌仅完整展示一次，请立即复制保存；Webhook 推送地址见接口文档 /api/ext/ingest/channel。</p>' +
+      '<div class="tc-form-foot"><button type="button" class="tc-btn pri" data-act="ch-create">' +
+      ico("plus") + " 新建通道</button></div>" +
       "</div>" +
       '<div class="tc-panel"><h2>' + ico("warn") + " 丢弃原因（drops_by_reason）</h2>" +
       '<p class="hint">限流超限与非法令牌等丢弃按原因计数，用于调通道限速与令牌治理。</p>' +
@@ -1082,19 +1141,41 @@ table.tc-tb{width:100%;border-collapse:collapse;font-size:12px}
       '<button type="button" class="tc-btn pri" data-act="modal-close">我已保存</button>');
   }
 
-  function channelCreate(button) {
-    const key = String(($("tcChKey") || {}).value || "").trim();
-    if (!key) { toast("请填写通道 key", true); return; }
+  /* R7 D 批 FormEngine 收敛：新建通道表单 schema 化（弹窗渲染），
+   * 保存路径 POST /api/ext/ingest/channel 与字段语义不变 */
+  function openChannelCreate() {
+    openModal("新建通道", host => FormEngine.render(host, {
+      desc: "创建后令牌仅完整展示一次，请立即复制保存；Webhook 推送地址见接口文档 /api/ext/ingest/channel。",
+      fields: [
+        { key: "key", label: "通道 key", required: true, maxlen: 60, placeholder: "如 nm-north" },
+        { key: "name", label: "名称", maxlen: 120, placeholder: "如 网管北向" },
+        { key: "protocol", label: "协议", type: "select", options: [
+          ["webhook", "webhook（HTTP 推送）"],
+          ["syslog", "syslog（UDP 转发）"],
+          ["pull", "pull（主动拉取）"]
+        ], default: "webhook" },
+        { key: "rate_per_sec", label: "限速（条/秒）", type: "number", min: 1, max: 10000, default: 50 },
+        { key: "desc", label: "说明", full: true, maxlen: 240, placeholder: "可选" }
+      ]
+    }, { values: { protocol: "webhook", rate_per_sec: 50 } }),
+      '<button type="button" class="tc-btn" data-act="modal-close">取消</button>' +
+      '<button type="button" class="tc-btn pri" data-act="ch-save">创建通道</button>');
+  }
+
+  function saveChannel(button) {
+    const v = modalValues();
+    if (!v) return;
     const body = {
-      key: key,
-      name: String(($("tcChName") || {}).value || "").trim(),
-      protocol: String(($("tcChProto") || {}).value || "webhook"),
-      rate_per_sec: num(($("tcChRate") || {}).value, 50),
-      desc: String(($("tcChDesc") || {}).value || "").trim()
+      key: String(v.key || "").trim(),
+      name: String(v.name || "").trim(),
+      protocol: String(v.protocol || "webhook"),
+      rate_per_sec: num(v.rate_per_sec, 50),
+      desc: String(v.desc || "").trim()
     };
     return withBusy("ch-create", button, () =>
       http("/api/ext/ingest/channel", { method: "POST", body: body })
         .then(data => {
+          closeModal();
           toast("通道已创建");
           if (data && data.token) openTokenModal(data.token);
           loadIngest(true);
@@ -1283,36 +1364,75 @@ table.tc-tb{width:100%;border-collapse:collapse;font-size:12px}
         .catch(err => toast("保存失败：" + err.message, true)));
   }
 
+  /* R7 D 批 FormEngine 收敛：等保自查备注从原生 prompt 改弹窗表单（schema 化），
+   * 保存路径 POST /api/ext/security/checklist/note 携带 item_id 与备注内容不变 */
+  let NOTE_CTX = null;
+
   function noteItem(id, title) {
-    let note = null;
-    try {
-      note = global.prompt("等保自查项「" + (title || id) + "」备注（留痕）：", "");
-    } catch (e) { note = null; }
-    if (note == null) return;
-    const text = String(note).trim();
+    NOTE_CTX = { id: id, title: title || id };
+    openModal("等保自查项备注", host => FormEngine.render(host, {
+      desc: "自查项「" + NOTE_CTX.title + "」备注留痕。",
+      fields: [
+        { key: "note", label: "备注（留痕）", type: "textarea", rows: 3, full: true, required: true,
+          placeholder: "如：已整改：联系安全组补齐哈希链" }
+      ]
+    }),
+      '<button type="button" class="tc-btn" data-act="modal-close">取消</button>' +
+      '<button type="button" class="tc-btn pri" data-act="note-save">保存备注</button>');
+  }
+
+  function saveNote(button) {
+    const v = modalValues();
+    if (!v || !NOTE_CTX) return;
+    const text = String(v.note || "").trim();
     if (!text) { toast("备注为空，未提交", true); return; }
+    const id = NOTE_CTX.id;
     return withBusy("cl-note-" + id, null, () =>
       http("/api/ext/security/checklist/note",
         { method: "POST", body: { item_id: id, note: text } })
-        .then(() => { toast("备注已保存"); loadSecurity(true); })
+        .then(() => { closeModal(); toast("备注已保存"); loadSecurity(true); })
         .catch(err => toast("保存备注失败：" + err.message, true)));
   }
 
   /* ------------------------------------------------------------ 弹窗 */
+  /* R7 D 批 FormEngine 收敛：body 为函数时走 FormEngine 渲染（itsm 已示范路线），
+   * 返回的 ctrl 存入 MODAL_CTRL 供保存逻辑 getValues()/validate()；
+   * body 为字符串时仍为纯展示弹窗（战报 / 详情 / 令牌）。tc-modal 外壳不变 */
+  let MODAL_CTRL = null;
+
   function openModal(title, body, foot) {
     const mask = $("tcModalMask");
     if (!mask) return;
+    MODAL_CTRL = null;
     const titleEl = $("tcModalTitle");
     if (titleEl) titleEl.textContent = title || "详情";
     const bodyEl = $("tcModalBody");
-    if (bodyEl) bodyEl.innerHTML = body || "";
+    if (bodyEl) {
+      bodyEl.innerHTML = "";
+      if (typeof body === "function") {
+        MODAL_CTRL = body(bodyEl) || null;
+      } else {
+        bodyEl.innerHTML = body || "";
+      }
+    }
     const footEl = $("tcModalFoot");
     if (footEl) footEl.innerHTML = foot || "";
     mask.hidden = false;
   }
+
   function closeModal() {
     const mask = $("tcModalMask");
     if (mask) mask.hidden = true;
+    MODAL_CTRL = null;
+    NOTE_CTX = null;
+  }
+
+  /* 弹窗表单统一提交入口：FormEngine 字段级校验失败返回 null（不发请求），
+   * 通过则返回 getValues()，由各 save* 走原保存路径（保存路径不变） */
+  function modalValues() {
+    if (!MODAL_CTRL) return {};
+    if (!MODAL_CTRL.validate()) return null;
+    return MODAL_CTRL.getValues();
   }
 
   /* ------------------------------------------------------------ 事件绑定 */
@@ -1348,15 +1468,15 @@ table.tc-tb{width:100%;border-collapse:collapse;font-size:12px}
       const id = el.getAttribute("data-id");
       if (act === "retry") { loadSection(el.getAttribute("data-sec") || S.sec, true); return; }
       if (act === "reload-assurance") { loadAssurance(true); return; }
-      if (act === "plan-create") { createPlan(el); return; }
+      if (act === "plan-create") { openPlanCreate(); return; }
       if (act === "plan-detail") { openPlanDetail(id, el); return; }
       if (act === "plan-close") { closePlan(id, el); return; }
       if (act === "storm-ack") { stormAck(id, el); return; }
       if (act === "rca-confirm") { rcaDecide(id, "confirm", el); return; }
       if (act === "rca-dismiss") { rcaDecide(id, "dismiss", el); return; }
-      if (act === "silence-create") { silenceCreate(el); return; }
+      if (act === "silence-create") { openSilenceCreate(); return; }
       if (act === "silence-disable") { silenceDisable(id, el); return; }
-      if (act === "ch-create") { channelCreate(el); return; }
+      if (act === "ch-create") { openChannelCreate(); return; }
       if (act === "ch-rotate") { channelRotate(id, el); return; }
       if (act === "ch-test") { channelTest(id, el); return; }
       if (act === "mask-demo") { maskDemo(el); return; }
@@ -1377,7 +1497,14 @@ table.tc-tb{width:100%;border-collapse:collapse;font-size:12px}
     mask.addEventListener("click", event => {
       if (event.target === mask) { closeModal(); return; }
       const el = hit(event, "[data-act]");
-      if (el && el.getAttribute("data-act") === "modal-close") closeModal();
+      if (!el) return;
+      const act = el.getAttribute("data-act");
+      /* R7 D 批：弹窗表单提交统一走 modalValues() → FormEngine 校验 → 原保存路径 */
+      if (act === "modal-close") { closeModal(); return; }
+      if (act === "plan-save") { savePlan(el); return; }
+      if (act === "silence-save") { saveSilence(el); return; }
+      if (act === "ch-save") { saveChannel(el); return; }
+      if (act === "note-save") { saveNote(el); return; }
     });
     document.addEventListener("keydown", event => {
       if (event.key !== "Escape") return;

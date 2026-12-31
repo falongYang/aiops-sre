@@ -111,8 +111,7 @@ tr:hover td{background:var(--ds-surface-2)}
 .modal .mb{padding:16px 18px;display:grid;gap:12px}
 .modal .mf{padding:12px 18px;border-top:1px solid var(--line);display:flex;
   justify-content:flex-end;gap:8px}
-.toast{position:fixed;right:20px;bottom:20px;background:#173d29;color:#fff;padding:10px 16px;
-  border-radius:8px;font-size:12px;z-index:99;box-shadow:0 6px 20px rgba(0,0,0,.18)}
+/* R7-C：.toast 专有 CSS 已删除，统一走 OpsKit.toast 自建单 DOM（ops-kit.js） */
 .checkline{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:#3d4a43}
 .checkline label{display:flex;align-items:center;gap:4px}
 .small{font-size:11px;color:var(--muted)}
@@ -293,6 +292,8 @@ tr:hover td{background:var(--ds-surface-2)}
 <datalist id="ciList2"></datalist>
 <div id="modalRoot"></div>
 <script src="/static/confirm-modal.js"></script>
+<!-- R7-C：前端工具层单源（esc/http/toast/fmtTime/$/$$/debounce），须在 cmdb-console 之前 -->
+<script src="/static/ops-kit.js"></script>
 <script src="/static/icons.js"></script>
 <script src="/static/form-engine.js"></script>
 <script src="/static/ds-tokens.js"></script>

@@ -9,10 +9,11 @@
     ["#0A7F4B", "#3b7fd4", "#e9871a", "#9b59b6", "#d94b3d",
      "#00a8a8", "#c9740b", "#6c7bd4"]);
 
+  /* R7-C 前端工具层收敛：esc / fmtTime 惰性委托 OpsKit 单源实现
+   *（本地实现体已删除，调用点不动；ops-kit.js 需先于本脚本加载。
+   *  惰性委托保证独立 JSDOM 验证场景无 OpsKit 时不阻断本文件求值） */
   function esc(s) {
-    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
-      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
-    });
+    return global.OpsKit.esc(s);
   }
   function num(v, d) {
     var x = Number(v);
@@ -26,48 +27,21 @@
     return x.toFixed(2);
   }
   function fmtTime(v) {
-    if (!v) return "-";
-    var t = Number(v);
-    if (!isNaN(t) && t > 1e9) {
-      var d = new Date(t * 1000);
-      if (!isNaN(d.getTime())) {
-        return d.toLocaleString("zh-CN", { hour12: false, month: "2-digit",
-          day: "2-digit", hour: "2-digit", minute: "2-digit" });
-      }
-    }
-    return String(v);
+    return global.OpsKit.fmtTime(v);
   }
   function q(name, def) {
     return new URLSearchParams(location.search).get(name) || def || "";
   }
+  /* P1 交互件收敛：时长统一 2600ms（与 OpsUI.toast 一致）
+   * R7-C：本地 #v2toast 动态 DOM 收敛到 OpsKit.toast（单 DOM / 3s / 同 msg 合并计数），
+   * 门户内嵌场景仍优先委托 OpsUI.toast */
   function toast(msg) {
     if (global.OpsUI && global.OpsUI.toast) { global.OpsUI.toast(msg); return; }
-    var el = document.getElementById("v2toast");
-    if (!el) {
-      el = document.createElement("div"); el.id = "v2toast";
-      el.style.cssText = "position:fixed;right:18px;bottom:18px;z-index:2000;" +
-        "background:#11271c;color:#eaf6ee;padding:10px 16px;border-radius:9px;" +
-        "font-size:12.5px;box-shadow:0 10px 30px rgba(0,0,0,.25);opacity:0;transition:.2s";
-      document.body.appendChild(el);
-    }
-    el.textContent = msg; el.style.opacity = "1";
-    clearTimeout(el._t);
-    /* P1 交互件收敛：时长统一 2600ms（与 OpsUI.toast 一致） */
-    el._t = setTimeout(function () { el.style.opacity = "0"; }, 2600);
+    global.OpsKit.toast(msg);
   }
+  /* R7-C：内部 fetch 封装收敛到 OpsKit.http（保留 V2.api 外壳，调用点不动） */
   async function api(path, opts) {
-    var o = Object.assign({ credentials: "same-origin" }, opts || {});
-    if (o.body && typeof o.body !== "string") {
-      o.headers = Object.assign({ "Content-Type": "application/json" }, o.headers || {});
-      o.body = JSON.stringify(o.body);
-    }
-    var r = await fetch(path, o);
-    if (!r.ok) {
-      var msg = "HTTP " + r.status;
-      try { var j = await r.json(); msg = j.error || msg; } catch (e) { }
-      throw new Error(msg);
-    }
-    return r.json();
+    return global.OpsKit.http(path, opts);
   }
   async function download(url, filename) {
     var r = await fetch(url, { credentials: "same-origin" });

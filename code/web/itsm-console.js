@@ -5,11 +5,9 @@
 
   var API = "/api/ext/itsm/";
   var $ = function (id) { return document.getElementById(id); };
-  var esc = function (s) {
-    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
-      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
-    });
-  };
+  /* R7-C 前端工具层收敛：esc / toast / api 别名指向 OpsKit 单源实现
+   *（本地实现体已删除，调用点不动；ops-kit.js 需先于本脚本加载） */
+  var esc = OpsKit.esc;
   var qs = new URLSearchParams(location.search);
 
   var TYPE_LABEL = { incident: "事件", request: "服务请求", change: "变更", problem: "问题" };
@@ -53,30 +51,14 @@
   var MODAL = { submit: null, ctrl: null, busy: false };
   var tickTimer = null;
 
+  /* R7-C：本地 #toast DOM 实现收敛到 OpsKit.toast（单 DOM / 3s / 同 msg 合并计数） */
   function toast(msg, err) {
-    var t = $("toast");
-    if (!t) return;
-    t.textContent = String(msg == null ? "" : msg);
-    t.className = err ? "err" : "";
-    t.style.display = "block";
-    clearTimeout(toast._timer);
-    toast._timer = setTimeout(function () { t.style.display = "none"; }, 2800);
+    return OpsKit.toast(msg, err);
   }
 
+  /* R7-C：内部 fetch 封装收敛到 OpsKit.http（JSON 头 / 同源会话 / 非 2xx 统一抛错） */
   function api(path, opts) {
-    opts = opts || {};
-    var init = { credentials: "same-origin", headers: {} };
-    if (opts.body !== undefined) {
-      init.method = "POST";
-      init.headers["Content-Type"] = "application/json";
-      init.body = JSON.stringify(opts.body);
-    }
-    return fetch(API + path, init).then(function (r) {
-      return r.json().catch(function () { return {}; }).then(function (j) {
-        if (!r.ok) throw new Error(j.error || j.message || ("HTTP " + r.status));
-        return j;
-      });
-    });
+    return OpsKit.http(API + path, opts);
   }
 
   function fmtMin(v) {

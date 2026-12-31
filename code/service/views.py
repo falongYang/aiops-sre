@@ -196,6 +196,11 @@ OPS_CONSOLE_SUBS = {
     ("itsm", "board"): "itsm-board",
     ("itsm", "queues"): "itsm-queues",
     ("itsm", "stats"): "itsm-stats",
+    # 电信增强（R6）：门户顶级模块 → 运维控制台内嵌 telecom-console 四分区
+    ("telecom", "assurance"): "telecom-assurance",
+    ("telecom", "gov"): "telecom-gov",
+    ("telecom", "ingest"): "telecom-ingest",
+    ("telecom", "security"): "telecom-security",
     ("config", "objects"): "config-center",
     # 三类归档原为三个独立菜单，合并到配置中心「归档策略」一个入口（cat 区分数据类别）
     ("config", "archive"): "archive-policy",
@@ -225,6 +230,8 @@ OPS_CONSOLE_TITLES = {
     "sre-service": "SRE 服务与策略",
     "itsm-tickets": "ITSM 工单列表", "itsm-board": "ITSM 工单看板",
     "itsm-queues": "ITSM 队列与 SLA", "itsm-stats": "ITSM 服务统计",
+    "telecom-assurance": "重保模式", "telecom-gov": "告警治理",
+    "telecom-ingest": "数据接入", "telecom-security": "安全合规",
     "config-center": "配置对象管理",
 }
 

@@ -3,30 +3,17 @@
 (function () {
   "use strict";
   var $ = function (id) { return document.getElementById(id); };
-  var esc = function (s) {
-    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
-      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
-    });
-  };
-  var fmtTime = function (t) {
-    if (!t) return "-";
-    var d = new Date(Number(t) * 1000);
-    return isNaN(d.getTime()) ? String(t) : d.toLocaleString("zh-CN", { hour12: false });
-  };
+  /* R7-C 前端工具层收敛：esc / fmtTime / toast 别名指向 OpsKit 单源实现
+   *（本地实现体已删除，调用点不动；ops-kit.js 需先于本脚本加载） */
+  var esc = OpsKit.esc;
+  var fmtTime = OpsKit.fmtTime;
   var short = function (s, n) {
     s = String(s == null ? "" : s);
     return s.length > (n || 40) ? s.slice(0, n) + "…" : s;
   };
-  var toastTimer = null;
-  function toast(msg, err) {
-    var t = $("toast");
-    t.textContent = String(msg);
-    t.className = err ? "err" : "";
-    t.style.display = "block";
-    clearTimeout(toastTimer);
-    /* P1 交互件收敛：Toast 时长统一 2600ms（与 OpsUI.toast 一致） */
-    toastTimer = setTimeout(function () { t.style.display = "none"; }, 2600);
-  }
+  /* P1 交互件收敛：Toast 时长统一 2600ms（与 OpsUI.toast 一致）
+   * R7-C：本地 #toast DOM 实现收敛到 OpsKit.toast（单 DOM / 3s / 同 msg 合并计数） */
+  var toast = function (msg, err) { return OpsKit.toast(msg, err); };
   /* P3 暗色闭环 + T1 品牌色：统一走 DS.bindThemeBridge 接收门户 ops:theme 广播
    * （payload 含 theme + brand），自动切换 data-theme 并注入品牌色令牌 */
   if (window.DS && DS.bindThemeBridge) DS.bindThemeBridge();
@@ -75,20 +62,17 @@
     if (q) $("glosstip").style.display = "none";
   });
   var shareCode = new URLSearchParams(location.search).get("sharecode");
+  /* R7-C：内部 fetch 封装收敛到 OpsKit.http（JSON 头 / 同源会话 / 非 2xx 统一抛错），
+   * 保留 sharecode 透传的本地差异逻辑 */
   async function api(path, opts) {
-    opts = opts || {};
-    var init = { credentials: "same-origin", headers: {} };
-    if (opts.body !== undefined) {
-      init.method = "POST";
-      init.headers["Content-Type"] = "application/json";
-      init.body = JSON.stringify(opts.body);
+    if (shareCode) {
+      var url = new URL(path, location.origin);
+      if (url.origin === location.origin) {
+        url.searchParams.set("sharecode", shareCode);
+        path = url.pathname + url.search;
+      }
     }
-    var url = new URL(path, location.origin);
-    if (shareCode && url.origin === location.origin) url.searchParams.set("sharecode", shareCode);
-    var r = await fetch(url, init);
-    var j = await r.json().catch(function () { return {}; });
-    if (!r.ok) throw new Error(j.error || ("HTTP " + r.status));
-    return j;
+    return OpsKit.http(path, opts);
   }
   /* R3.2：概览卡 emoji → icons.js SVG 图标名（渲染走 dsIco，保留 emoji 回退） */
   var CARD_ICONS = [
@@ -1793,7 +1777,9 @@
     return h;
   }
 
-  R["sys-console"] = async function (el) {
+  /* R7-C：sys-console 双定义收敛——原直接注册到路由表的 legacy 实现
+   * 改名为内部函数（不再占用 R 路由键），由下方唯一包装版组合调用 */
+  var sysConsoleLegacy = async function (el) {
     var ov = await api(P + "sys/overview");
     var users = await api(P + "sys/users");
     var roles = await api(P + "sys/roles");
@@ -1965,13 +1951,13 @@
         ]));
     bindActs(el, { syncPortal: function () { permChanged(); toast("已通知门户刷新权限"); } });
   }
-  var _sysConsoleLegacy = R["sys-console"];
+  /* R7-C：sys-console 唯一注册点（原双定义已收敛：legacy 改内部函数 + 本包装版） */
   R["sys-console"] = async function (el) {
     el.innerHTML = "";
     var top = document.createElement("div"), body = document.createElement("div");
     el.appendChild(top); el.appendChild(body);
     await renderSysOverview(top);
-    await _sysConsoleLegacy(body);
+    await sysConsoleLegacy(body);
   };
 
   /* 用户管理 */
@@ -2386,6 +2372,13 @@
       var thsub = document.querySelector("header .sub");
       if (thsub) thsub.textContent = "采集 · 解析 · 算法 · 告警 · 指标 · 日志 · 归档 · 报表 · 健康　|　运行全程可视、可追踪、可管理";
       document.title = "统一任务中心 · 智能运维监控平台";
+    }
+    if (soloMain() === "电信增强") {
+      var ch1 = document.querySelector("header h1");
+      if (ch1) ch1.textContent = "电信增强工作台";
+      var chsub = document.querySelector("header .sub");
+      if (chsub) chsub.textContent = "重保模式 · 告警治理 · 数据接入 · 安全合规　|　面向电信运营商的重保保障与安全合规能力";
+      document.title = "电信增强工作台 · 智能运维监控平台";
     }
     STATE.tab = currentTab();
     renderNav();

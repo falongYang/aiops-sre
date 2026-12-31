@@ -144,6 +144,41 @@ class AlertMixin:
                                "state", "cluster_id", "level_final", "created"], [row])
         return row
 
+    def _gov_pipeline(self, tenant, rows):
+        """告警治理管道：silenced 丢弃 / compressed 通知去重 / 通过带标记落表。
+
+        返回 (store_rows, notify_rows)；``platform.alertgov`` 缺失或 ``process``
+        异常时整批回退旧行为（全部直落 + 全部通知），主链可用性优先。
+        """
+        gov = getattr(self, "alertgov", None)
+        if gov is None:
+            return rows, rows
+        store, notify = [], []
+        try:
+            for row in rows:
+                result = gov.process(tenant, dict(row)) or {}
+                actions = result.get("actions") or []
+                alert = result.get("alert") or row
+                if "silenced" in actions:      # 静默：不落表、不进通知
+                    continue
+                labels = dict(row.get("labels") or {})
+                if "compressed" in actions:    # 压缩：仍落表、不进通知扇出（去重）
+                    labels["compress_group"] = alert.get("compress_group") or ""
+                    labels["gov"] = "compressed"
+                else:                          # 通过：合并重保 / RCA 标记，进通知
+                    if alert.get("assurance") is not None:
+                        labels["assurance"] = alert["assurance"]
+                    if alert.get("rca_score") is not None:
+                        labels["rca_score"] = alert["rca_score"]
+                    if alert.get("rca_case"):
+                        labels["rca_case"] = alert["rca_case"]
+                    notify.append(row)
+                row["labels"] = labels
+                store.append(row)
+        except Exception:
+            return rows, rows
+        return store, notify
+
     def alert_push(self, tenant, source_code, token, events, user=""):
         srcs = [s for s in self.entities(tenant, "alert_source")
                 if s.get("code") == source_code or s.get("id") == source_code]
@@ -159,20 +194,21 @@ class AlertMixin:
         if not isinstance(events, list):
             raise ValueError("events 必须是数组")
         rows = [self._normalize_event(tenant, src, e, i) for i, e in enumerate(events[:500])]
+        store_rows, notify_rows = self._gov_pipeline(tenant, rows)
         self.repo.bulk_insert("ext_alert_events",
                               ["id", "tenant", "ts", "source", "system", "dept", "level",
                                "title", "message", "fingerprint", "labels", "value",
-                               "state", "cluster_id", "level_final", "created"], rows)
+                               "state", "cluster_id", "level_final", "created"], store_rows)
         # 告警接入后自动按订阅策略分发通知（失败静默，不影响接入主流程）
-        if getattr(self, "notify", None):
+        if getattr(self, "notify", None) and notify_rows:
             try:
-                self.notify.on_alert(tenant, rows)
+                self.notify.on_alert(tenant, notify_rows)
             except Exception:
                 pass
         # 告警接入后自动匹配并执行「告警触发」类自愈剧本（失败静默）
-        if getattr(self, "sre_auto_on_alert", None):
+        if getattr(self, "sre_auto_on_alert", None) and notify_rows:
             try:
-                self.sre_auto_on_alert(tenant, rows, user)
+                self.sre_auto_on_alert(tenant, notify_rows, user)
             except Exception:
                 pass
         self.save_entity(tenant, "alert_source", {

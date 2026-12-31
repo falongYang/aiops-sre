@@ -7,17 +7,11 @@
   var G = (window.DS ? DS.get("brand") : "#0A7F4B"), G2 = (window.DS ? DS.get("brand-2") : "#2AB381"),
       AM = (window.DS ? DS.get("warn") : "#e9871a"), RD = (window.DS ? DS.get("danger") : "#d94b3d"),
       BL = (window.DS ? DS.get("info") : "#3b7fd4");
-  var esc0 = function (s) {
-    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
-      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
-    });
-  };
+  /* R7-C 前端工具层收敛：esc0 / fmt 别名指向 OpsKit 单源实现
+   *（本地实现体已删除，调用点不动；ops-kit.js 需先于本脚本加载） */
+  var esc0 = OpsKit.esc;
   var num = function (v, d) { var x = Number(v); return isNaN(x) ? (d || 0) : x; };
-  var fmt = function (t) {
-    if (!t) return "-";
-    var d = new Date(Number(t) * 1000);
-    return isNaN(d.getTime()) ? String(t) : d.toLocaleString("zh-CN", { hour12: false });
-  };
+  var fmt = OpsKit.fmtTime;
   var short = function (s, n) { s = String(s == null ? "" : s); n = n || 40; return s.length > n ? s.slice(0, n) + "…" : s; };
 
   function qs(name, def) { return new URLSearchParams(location.search).get(name) || def || ""; }
